@@ -1,0 +1,71 @@
+{
+  "chartType": "chordFlowChart",
+  "name": "Investigate & Audit",
+  "xAxe": [
+    "source"
+  ],
+  "yAxe": [
+    "events"
+  ],
+  "groupBy": [
+    "outcome"
+  ],
+  "axisDetails": {
+    "source": {
+      "label": "Events in, by source"
+    },
+    "outcome": {
+      "label": "What the step did"
+    },
+    "events": {
+      "label": "Events"
+    }
+  },
+  "data": [
+    {
+      "source": "Rule evaluation",
+      "outcome": "Closed with signed evidence",
+      "events": 4
+    },
+    {
+      "source": "Identity",
+      "outcome": "Closed with signed evidence",
+      "events": 2
+    },
+    {
+      "source": "Primary Mesh",
+      "outcome": "Closed with signed evidence",
+      "events": 1
+    },
+    {
+      "source": "Signature",
+      "outcome": "Closed with signed evidence",
+      "events": 2
+    },
+    {
+      "source": "Anomaly",
+      "outcome": "Closed with signed evidence",
+      "events": 1
+    },
+    {
+      "source": "Anomaly",
+      "outcome": "Waiting on a person",
+      "events": 2
+    },
+    {
+      "source": "Threat intel",
+      "outcome": "Closed with signed evidence",
+      "events": 1
+    },
+    {
+      "source": "File analysis",
+      "outcome": "Closed with signed evidence",
+      "events": 1
+    },
+    {
+      "source": "File analysis",
+      "outcome": "Waiting on a person",
+      "events": 1
+    }
+  ]
+}

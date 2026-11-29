@@ -67,6 +67,7 @@ Payload: keep `mapDataLinkPayloadToFuseWidget` — pass the peeled widget JSON o
 | `waterfall-chart` | `waterfallChart` |
 | `violin-chart` | `violinChart` |
 | `sankey-chart` | `sankeyChart` |
+| `chord-flow-chart` | `chordFlowChart` |
 | `kpi-widget` | `KPI`, `KPIs` |
 | `gini-impurity-entropy-chart` | `giniImpurityEntropyChart` (PR widgets#6) |
 | `matrix-chart` | `matrixChart` (FUS-3992) |

@@ -292,6 +292,9 @@ const ICONS = {
     [4, 2, 9], [4, 13, 8], [32, 2, 10], [32, 13, 9],
   ].map(([x, y, h]) => tile(x, y, 2.5, h))}`,
 
+  /** Chord flow: sources on the left half of a ring, targets on the right, ribbons across the middle. */
+  chord: svg`<circle cx="20" cy="12" r="10" stroke-width="1" opacity=${GUIDE} /><path d="M12.6 5.4Q20 12 27.4 4.6L29.8 8.4Q20 12 11 9.2Z" fill="currentColor" stroke="none" opacity=${SECOND} /><path d="M11 13.4Q20 12 29.6 14.2L28 18.4Q20 13 12.4 18.6Z" fill="currentColor" stroke="none" opacity=${FILL} /><path d="M10 4.5a10 10 0 0 0-1.6 3.4M10.4 15a10 10 0 0 0 1.4 3.4M30 15.6a10 10 0 0 0 .6-3.2" stroke-width="2.5" />`,
+
   /** Waterfall: a starting total, steps up and down floating on it, and an end total. */
   waterfall: svg`${guide()}${bar(4, FLOOR, 9, 4)}${bar(10, 9, 5, 4, SECOND)}${bar(16, 5, 12, 4, SECOND)}${bar(22, 12, 8, 4, SECOND)}${bar(28, 8, 14, 4, SECOND)}${bar(
     33,

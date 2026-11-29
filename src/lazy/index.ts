@@ -17,6 +17,7 @@ export type ChartKind =
   | 'waterfall-chart'
   | 'sankey-chart'
   | 'flow-sankey-chart'
+  | 'chord-flow-chart'
   | 'parallel-coordinates-chart'
   | 'pie-chart'
   | 'band-utilization-chart'
@@ -138,6 +139,10 @@ const loaders: Record<ChartKind, () => Promise<LazyChartModule>> = {
   'flow-sankey-chart': async () => {
     const mod = await import('../components/flow-sankey-chart/index.js');
     return { register: mod.registerFlowSankeyChart };
+  },
+  'chord-flow-chart': async () => {
+    const mod = await import('../components/chord-flow-chart/index.js');
+    return { register: mod.registerChordFlowChart };
   },
   'parallel-coordinates-chart': async () => {
     const mod = await import('../components/parallel-coordinates-chart/index.js');
@@ -400,6 +405,10 @@ export async function loadSankeyChart(): Promise<LazyChartModule> {
 
 export async function loadFlowSankeyChart(): Promise<LazyChartModule> {
   return loadChart('flow-sankey-chart');
+}
+
+export async function loadChordFlowChart(): Promise<LazyChartModule> {
+  return loadChart('chord-flow-chart');
 }
 
 export async function loadParallelCoordinatesChart(): Promise<LazyChartModule> {

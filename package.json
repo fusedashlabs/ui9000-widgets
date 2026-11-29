@@ -104,6 +104,10 @@
       "types": "./dist/components/flow-sankey-chart/index.d.ts",
       "import": "./dist/components/flow-sankey-chart/index.js"
     },
+    "./chord-flow-chart": {
+      "types": "./dist/components/chord-flow-chart/index.d.ts",
+      "import": "./dist/components/chord-flow-chart/index.js"
+    },
     "./parallel-coordinates-chart": {
       "types": "./dist/components/parallel-coordinates-chart/index.d.ts",
       "import": "./dist/components/parallel-coordinates-chart/index.js"
@@ -299,6 +303,10 @@
     "./lazy/flow-sankey-chart": {
       "types": "./dist/lazy/flow-sankey-chart.d.ts",
       "import": "./dist/lazy/flow-sankey-chart.js"
+    },
+    "./lazy/chord-flow-chart": {
+      "types": "./dist/lazy/chord-flow-chart.d.ts",
+      "import": "./dist/lazy/chord-flow-chart.js"
     },
     "./lazy/parallel-coordinates-chart": {
       "types": "./dist/lazy/parallel-coordinates-chart.d.ts",

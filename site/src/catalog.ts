@@ -125,7 +125,11 @@ export const CATEGORIES: CategoryEntry[] = [
     id: 'flow',
     label: 'Flow',
     description: 'Visualize flow and quantities between categories or stages.',
-    types: [type('Flow sankey', ['stages', 'funnel']), type('Sankey', ['alluvial', 'flow diagram'])],
+    types: [
+      type('Flow sankey', ['stages', 'funnel']),
+      type('Sankey', ['alluvial', 'flow diagram']),
+      type('Chord flow', ['chord', 'circular flow', 'ribbons']),
+    ],
     // The multi-stage Flow sankey needs more room than a card; the plain Sankey reads at card size.
     preview: { typeId: 'sankey', load: () => asStoryModule(import('../../src/stories/SankeyChart.stories.js')), story: 'Default' },
   },

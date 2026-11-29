@@ -20,6 +20,7 @@ export {
   loadWaterfallChart,
   loadSankeyChart,
   loadFlowSankeyChart,
+  loadChordFlowChart,
   loadParallelCoordinatesChart,
   loadPieChart,
   loadBandUtilizationChart,
@@ -118,6 +119,10 @@ import {
   registerFlowSankeyChart,
   Ui9000FlowSankeyChart,
 } from './components/flow-sankey-chart/index.js';
+import {
+  registerChordFlowChart,
+  Ui9000ChordFlowChart,
+} from './components/chord-flow-chart/index.js';
 import {
   registerParallelCoordinatesChart,
   Ui9000ParallelCoordinatesChart,
@@ -320,6 +325,8 @@ export {
   registerSankeyChart,
   Ui9000FlowSankeyChart,
   registerFlowSankeyChart,
+  Ui9000ChordFlowChart,
+  registerChordFlowChart,
   Ui9000ParallelCoordinatesChart,
   registerParallelCoordinatesChart,
   Ui9000PieChart,
@@ -430,6 +437,7 @@ export function registerAllCharts(): void {
   registerWaterfallChart();
   registerSankeyChart();
   registerFlowSankeyChart();
+  registerChordFlowChart();
   registerParallelCoordinatesChart();
   registerPieChart();
   registerBandUtilizationChart();
@@ -659,6 +667,19 @@ export {
   type FlowSankeyModel,
   flowSankeyChartMetadata,
 } from './components/flow-sankey-chart/index.js';
+
+export {
+  normalizeChordFlowData,
+  renderChordFlowChart,
+  MAX_CHORD_LINKS,
+  type ChordFlowFusePayload,
+  type ChordFlowGraphPayload,
+  type ChordFlowHover,
+  type ChordFlowInput,
+  type ChordFlowLinkDatum,
+  type ChordFlowModel,
+  chordFlowChartMetadata,
+} from './components/chord-flow-chart/index.js';
 
 export {
   normalizeParallelCoordinatesData,

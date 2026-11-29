@@ -108,6 +108,10 @@
       "types": "./dist/components/chord-flow-chart/index.d.ts",
       "import": "./dist/components/chord-flow-chart/index.js"
     },
+    "./chord-network-chart": {
+      "types": "./dist/components/chord-network-chart/index.d.ts",
+      "import": "./dist/components/chord-network-chart/index.js"
+    },
     "./parallel-coordinates-chart": {
       "types": "./dist/components/parallel-coordinates-chart/index.d.ts",
       "import": "./dist/components/parallel-coordinates-chart/index.js"
@@ -307,6 +311,10 @@
     "./lazy/chord-flow-chart": {
       "types": "./dist/lazy/chord-flow-chart.d.ts",
       "import": "./dist/lazy/chord-flow-chart.js"
+    },
+    "./lazy/chord-network-chart": {
+      "types": "./dist/lazy/chord-network-chart.d.ts",
+      "import": "./dist/lazy/chord-network-chart.js"
     },
     "./lazy/parallel-coordinates-chart": {
       "types": "./dist/lazy/parallel-coordinates-chart.d.ts",

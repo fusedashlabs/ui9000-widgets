@@ -30,6 +30,7 @@ const CHART_ENTRIES = [
   'components/sankey-chart/index.js',
   'components/flow-sankey-chart/index.js',
   'components/chord-flow-chart/index.js',
+  'components/chord-network-chart/index.js',
   'components/parallel-coordinates-chart/index.js',
   'components/pie-chart/index.js',
   'components/band-utilization-chart/index.js',

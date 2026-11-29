@@ -21,6 +21,7 @@ export {
   loadSankeyChart,
   loadFlowSankeyChart,
   loadChordFlowChart,
+  loadChordNetworkChart,
   loadParallelCoordinatesChart,
   loadPieChart,
   loadBandUtilizationChart,
@@ -123,6 +124,10 @@ import {
   registerChordFlowChart,
   Ui9000ChordFlowChart,
 } from './components/chord-flow-chart/index.js';
+import {
+  registerChordNetworkChart,
+  Ui9000ChordNetworkChart,
+} from './components/chord-network-chart/index.js';
 import {
   registerParallelCoordinatesChart,
   Ui9000ParallelCoordinatesChart,
@@ -327,6 +332,8 @@ export {
   registerFlowSankeyChart,
   Ui9000ChordFlowChart,
   registerChordFlowChart,
+  Ui9000ChordNetworkChart,
+  registerChordNetworkChart,
   Ui9000ParallelCoordinatesChart,
   registerParallelCoordinatesChart,
   Ui9000PieChart,
@@ -438,6 +445,7 @@ export function registerAllCharts(): void {
   registerSankeyChart();
   registerFlowSankeyChart();
   registerChordFlowChart();
+  registerChordNetworkChart();
   registerParallelCoordinatesChart();
   registerPieChart();
   registerBandUtilizationChart();
@@ -680,6 +688,19 @@ export {
   type ChordFlowModel,
   chordFlowChartMetadata,
 } from './components/chord-flow-chart/index.js';
+
+export {
+  normalizeChordNetworkData,
+  renderChordNetwork,
+  MAX_NETWORK_LINKS,
+  type ChordNetworkFusePayload,
+  type ChordNetworkGraphPayload,
+  type ChordNetworkHover,
+  type ChordNetworkInput,
+  type ChordNetworkLinkDatum,
+  type ChordNetworkModel,
+  chordNetworkChartMetadata,
+} from './components/chord-network-chart/index.js';
 
 export {
   normalizeParallelCoordinatesData,

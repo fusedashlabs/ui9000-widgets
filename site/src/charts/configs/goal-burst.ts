@@ -1,6 +1,6 @@
-import { HEADER_CONTROLS } from '../shared.js';
+import { GOAL_HEADER_CONTROLS } from '../shared.js';
 import type { ChartConfig } from '../types.js';
-import { AGENT_GRAPH_SWITCHES, FLAT, HEADER_ALWAYS } from '../agent-graphs.js';
+import { AGENT_GRAPH_SWITCHES, CATEGORY_ITEM, FLAT } from '../agent-graphs.js';
 
 const story = (name: string) => () => import('../../../../src/stories/GoalBurst.stories.js').then((m) => m[name as 'Bare'].args?.data);
 
@@ -25,12 +25,17 @@ const goalBurst: ChartConfig = {
     { id: 'nothing-held', label: 'Nothing held', icon: 'burst-clear', data: story('AllFlowing') },
     { id: 'bare', label: 'Without kinds', icon: 'burst-plain', data: story('Bare') },
   ],
-  controls: [FLAT, ...AGENT_GRAPH_SWITCHES, HEADER_CONTROLS[0]],
-  hidden: [HEADER_ALWAYS],
+  controls: [FLAT, ...AGENT_GRAPH_SWITCHES, ...GOAL_HEADER_CONTROLS],
   dataFields: {
     goal: 'The goal: its name, its agents by state and its progress.',
     categories: 'The resource groups it draws on: each with its kind, its calls and their answer times, its assets and what holds them.',
     resourceGroupTotal: 'How many groups there are in all, for the count in the corner.',
+  },
+  dataShape: {
+    summary: 'One goal with the resource groups it draws on, each with its calls, answer times and assets.',
+    list: ['categories', 'data'],
+    listTitle: 'Each resource group',
+    item: CATEGORY_ITEM,
   },
   whenToUse: {
     useFor: ['Where one goal’s calls are slow or held, group by group.', 'How quickly each resource answers, against its usual time.'],

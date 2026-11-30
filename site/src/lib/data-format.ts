@@ -46,7 +46,59 @@ export function shortValue(value: unknown): string {
 
 const first = (value: unknown): string | undefined => (Array.isArray(value) ? value[0] : value) as string | undefined;
 
-export function describeData(data: unknown, dataFields: Record<string, string>): DataFormat {
+/**
+ * A payload that is not FuseDash rows, series or points (a graph's goals, a map's layers): the chart config says what
+ * it is, and which list's items get a table of their own.
+ */
+export interface DataShape {
+  /** One sentence on the shape as a whole. */
+  summary: string;
+  /**
+   * Path to the list whose first item is described, dot-separated, with numbers for array items: `goals`,
+   * `data.0.nodes`. Several: the first the data has (a payload may carry `goals` or only `agents`).
+   */
+  list?: string | string[];
+  /** Title over that list's table, e.g. "Each goal". */
+  listTitle?: string;
+  /** What each field of an item does. Fields not listed show as not read. */
+  item?: Record<string, string>;
+}
+
+function at(data: unknown, path: string): unknown {
+  return path.split('.').reduce<unknown>((value, key) => (value && typeof value === 'object' ? (value as Record<string, unknown>)[key] : undefined), data);
+}
+
+function describeShape(data: Record<string, unknown>, dataFields: Record<string, string>, shape: DataShape): DataFormat {
+  const fields = Object.entries(data).map(([field, value]) => ({
+    field,
+    example: shortValue(value),
+    meaning: dataFields[field] ?? COMMON[field] ?? UNUSED,
+    used: field in dataFields,
+  }));
+  const paths = typeof shape.list === 'string' ? [shape.list] : shape.list ?? [];
+  const list = paths.map((path) => at(data, path)).find(Array.isArray);
+  const item = Array.isArray(list) ? list[0] : undefined;
+  const meanings = shape.item ?? {};
+  return {
+    summary: shape.summary,
+    fields,
+    item:
+      isRecord(item) && shape.listTitle
+        ? {
+            title: shape.listTitle,
+            fields: Object.entries(item).map(([field, value]) => ({
+              field,
+              example: shortValue(value),
+              meaning: meanings[field] ?? 'Not read by this chart.',
+              used: field in meanings,
+            })),
+          }
+        : undefined,
+  };
+}
+
+export function describeData(data: unknown, dataFields: Record<string, string>, shape?: DataShape): DataFormat {
+  if (shape && isRecord(data)) return describeShape(data, dataFields, shape);
   // FuseDash payload: rows plus field names that say which column is what.
   if (isRecord(data) && Array.isArray(data.data) && ('xAxe' in data || 'chartType' in data)) {
     const fields = Object.entries(data).map(([field, value]) => ({

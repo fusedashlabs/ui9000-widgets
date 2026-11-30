@@ -24,9 +24,10 @@ yarn typecheck       # the library and the site
 
 - **Color, Typography and Motion pages, and Customize** (the header's gear in UI9000). They show UI9000's Figma
   palette chain, text styles and motion engine, which this repo's charts don't have yet.
-- **Pages for the Headline charts, the widgets and the playgrounds**: KPIs, status gauge, loss indicator, the
-  Widgets group (cards, custom widget, asset health overview) and Storybook's Playground entries. The sidebar doesn't
-  list them yet.
+- **Card pages.** The sidebar's Cards section (Storybook's Headline and Widgets groups: KPIs, status gauge, loss
+  indicator, the component asset, power path and incidents review cards, and the custom widget) lists them as "Soon".
+  Asset health overview, from the Widgets group, is a chart: it has its page under Graph.
+- **The playgrounds** (Render component, Test your chart JSON, Engine, Inspector) aren't listed.
 - **The checks.** UI9000 runs Playwright checks over every page (`site:check`); they need Playwright as a dev
   dependency here.
 
@@ -39,8 +40,9 @@ yarn typecheck       # the library and the site
   `.storybook/preview.ts`. The header's switch sets it.
 - Charts inherit nothing from the site: the site's text styles are set on its own blocks (`base.css`), never on an
   element that holds a chart, which carries `.chart-well`. Give that class to anything new that holds a chart.
-- Routes are hash routes: `#/introduction`, `#/foundations/<id>`, `#/charts/<id>`. A chart page keeps its settings
-  in the query (`#/charts/bar?preset=multiple-series&showGrid=false`), so a link reproduces the chart.
+- Routes are hash routes: `#/introduction`, `#/foundations/<id>`, `#/charts/<id>` and `#/cards/<id>` (a category's
+  `section` in `src/catalog.ts` says which). A page keeps its settings in the query
+  (`#/charts/bar?preset=multiple-series&showGrid=false`), so a link reproduces the chart.
 - Sample data comes from the same fixtures as the Storybook stories (`src/stories/fixtures/`), and the
   Introduction cards render through the stories themselves (`src/lib/stories.ts`), so nothing is copied.
 - The code block imports the element's own package entry, `@fusedashlabs/widgets/<name>` (`src/lib/chart-state.ts`).
@@ -50,6 +52,8 @@ yarn typecheck       # the library and the site
   in the deploy from the Storybook Mapbox secrets. Without a token the map says "Mapbox token required".
 - A chart that needs more room than 420px sets `stageHeight`; attributes a page sets that are not settings (the map's
   file folders and token) are its `setup`, shown in the code block with the value a page of your own would set.
+- A payload that isn't FuseDash rows, series or points (a graph's goals, a map's layers) describes itself with
+  `dataShape`, for the Data format section: a summary, and the list whose items get a table.
 - `vite.config.ts` marks the site's modules as having side effects: the package's `sideEffects` field lists only
   the library's registering modules, and without this the build drops the imports that define the site's elements.
 
@@ -57,7 +61,8 @@ yarn typecheck       # the library and the site
 
 One file: `src/charts/configs/<chart>.ts`, a `ChartConfig` (`src/charts/types.ts`; copy the shape of `bar.ts`).
 `src/charts/index.ts` collects every file in that folder, so the sidebar, the Introduction card, the route and the
-search index pick it up with no registration; the chart must be listed in `src/catalog.ts`.
+search index pick it up with no registration; the chart must be listed in `src/catalog.ts`. A card uses the same
+config, under a category in the Cards section.
 
 Settings order: preset, choices, switches, text, Scale, then the Header group. A control that changes nothing is
 not shown: either always (move it to `hidden`, with what rendering showed as the reason) or in some states

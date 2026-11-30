@@ -1,6 +1,8 @@
 /**
  * Site map: the sidebar and the Introduction cards read from here.
- * Chart categories and chart types follow the Storybook sidebar order and naming (.storybook/preview.ts storySort).
+ * Two sections list the elements: Charts (drawn data) and Cards (a few headline values in a card: KPIs, gauges, the
+ * asset and incident cards). Categories and types follow the Storybook sidebar order and naming
+ * (.storybook/preview.ts storySort), except that Storybook's Headline and Widgets groups make up Cards.
  */
 import { asStoryModule, type StoryModule } from './lib/stories.js';
 
@@ -19,8 +21,20 @@ export interface CategoryPreview {
   story: string;
 }
 
+/** The sidebar section a category is listed in, and the first segment of its pages' routes (`#/cards/kpis`). */
+export type SectionId = 'charts' | 'cards';
+
+export interface SectionEntry {
+  id: SectionId;
+  label: string;
+  /** Under the section's heading on the Introduction page. */
+  lead: string;
+  categories: CategoryEntry[];
+}
+
 export interface CategoryEntry {
   id: string;
+  section: SectionId;
   label: string;
   description: string;
   types: ChartTypeEntry[];
@@ -44,7 +58,7 @@ export const FOUNDATIONS: FoundationEntry[] = ['Spacing'].map((label) => ({
   label,
 }));
 
-export const CATEGORIES: CategoryEntry[] = [
+const CHART_CATEGORIES: Omit<CategoryEntry, 'section'>[] = [
   {
     id: 'comparison',
     label: 'Comparison',
@@ -155,6 +169,8 @@ export const CATEGORIES: CategoryEntry[] = [
       type('Goals perimeter', ['agents', 'clouds', 'orbit']),
       type('Network', ['node link', 'force', 'relationships']),
       type('Reasoning orchestration', ['reasoning', 'paths', 'models', 'tree search']),
+      // Storybook lists it under Widgets; it is the goal rings of the same Agent operations design as Goal burst.
+      type('Asset health overview', ['asset health', 'goal rings', 'arena', 'agents']),
     ],
     preview: { typeId: 'network', load: () => asStoryModule(import('../../src/stories/NetworkGraph.stories.js')), story: 'ChatGraph' },
   },
@@ -193,10 +209,78 @@ export const CATEGORIES: CategoryEntry[] = [
   },
 ];
 
+const CARD_CATEGORIES: Omit<CategoryEntry, 'section'>[] = [
+  {
+    id: 'headline',
+    label: 'Headline',
+    description: 'Lead with the numbers that matter: KPIs with their change, a status gauge, a loss on its scale.',
+    types: [
+      type('KPIs', ['kpi', 'metric', 'number', 'stat', 'scorecard', 'single value']),
+      type('Status gauge', ['gauge', 'dial', 'health', 'meter']),
+      type('Loss indicator', ['threshold', 'scale', 'loss', 'meter']),
+    ],
+    preview: { typeId: 'kpis', load: () => asStoryModule(import('../../src/stories/KpiWidget.stories.js')), story: 'Trend' },
+  },
+  {
+    id: 'assets-and-incidents',
+    label: 'Assets and incidents',
+    description: 'Sum up one piece of equipment, a power path or the incidents on a site in a single card.',
+    types: [
+      type('Component asset', ['asset', 'equipment', 'component', 'device']),
+      type('Power path', ['power', 'equipment', 'health score', 'fault']),
+      type('Incidents review', ['incidents', 'tickets', 'lifecycle', 'states']),
+    ],
+    preview: {
+      typeId: 'component-asset',
+      load: () => asStoryModule(import('../../src/stories/ComponentAssetCard.stories.js')),
+      story: 'ImageDeltaTrend',
+    },
+  },
+  {
+    id: 'composed',
+    label: 'Composed',
+    description: 'Put a title, a band of KPIs and up to two panes (chart, table, text or image) together in one card.',
+    types: [type('Custom widget', ['custom', 'layout', 'panes', 'dashboard tile', 'composite'])],
+    // The Storybook story drives the panes from Storybook's own args, which the site cannot load.
+    preview: { typeId: 'custom-widget', load: () => asStoryModule(import('./cards/custom-widget-preview.js')), story: 'Default' },
+  },
+];
+
+const inSection = (section: SectionId, categories: Omit<CategoryEntry, 'section'>[]): CategoryEntry[] =>
+  categories.map((category) => ({ ...category, section }));
+
+export const SECTIONS: SectionEntry[] = [
+  {
+    id: 'charts',
+    label: 'Charts',
+    lead: 'Charts are grouped by what they show, in the same order as the Storybook. Open a card to set up its chart.',
+    categories: inSection('charts', CHART_CATEGORIES),
+  },
+  {
+    id: 'cards',
+    label: 'Cards',
+    lead: 'Cards lead with a few values, each in a card of its own: KPIs, gauges, and cards about one asset or site.',
+    categories: inSection('cards', CARD_CATEGORIES),
+  },
+];
+
+/** Every category, Charts first. */
+export const CATEGORIES: CategoryEntry[] = SECTIONS.flatMap((section) => section.categories);
+
 export function findChartType(typeId: string): { category: CategoryEntry; type: ChartTypeEntry } | null {
   for (const category of CATEGORIES) {
     const found = category.types.find((t) => t.id === typeId);
     if (found) return { category, type: found };
   }
   return null;
+}
+
+/** A page's route: `/charts/bar`, `/cards/kpis`. */
+export function pagePath(typeId: string): string {
+  const section = findChartType(typeId)?.category.section ?? 'charts';
+  return `/${section}/${typeId}`;
+}
+
+export function isSectionId(value: string | undefined): value is SectionId {
+  return SECTIONS.some((section) => section.id === value);
 }

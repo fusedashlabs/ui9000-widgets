@@ -1,6 +1,6 @@
 import { HEADER_CONTROLS } from '../shared.js';
 import type { ChartConfig } from '../types.js';
-import { AGENT_GRAPH_SWITCHES } from '../agent-graphs.js';
+import { AGENT_GRAPH_SWITCHES, GOAL_ITEM } from '../agent-graphs.js';
 
 const goalsPerimeter: ChartConfig = {
   id: 'goals-perimeter',
@@ -41,6 +41,18 @@ const goalsPerimeter: ChartConfig = {
     agents: 'That goal’s agents, each with its state and, when held, why.',
     links: 'Agents held by something outside the goal, and what holds them.',
     exceptionCount: 'Open exceptions, for the count in the corner.',
+  },
+  dataShape: {
+    summary: 'The goals, each with the resource groups it draws on, or one goal with its agents and the links between them.',
+    list: ['goals', 'agents'],
+    listTitle: 'Each goal (each agent, for one goal)',
+    item: {
+      ...GOAL_ITEM,
+      state: 'Agent: healthy, idle, awaiting, blocked, failed or degraded.',
+      reason: 'Agent: why it is held, in its tip.',
+      blocker: 'Agent: what blocks it, such as a person.',
+      goal: 'Agent: the goal it works for.',
+    },
   },
   whenToUse: {
     useFor: ['The state of every live goal at a glance, and which ones share a resource.', 'One goal’s agents, each a point in the colour of its state.'],

@@ -1,6 +1,6 @@
 import { HEADER_CONTROLS } from '../shared.js';
 import type { ChartConfig } from '../types.js';
-import { AGENT_GRAPH_SWITCHES } from '../agent-graphs.js';
+import { AGENT_GRAPH_SWITCHES, GOAL_ITEM } from '../agent-graphs.js';
 
 const story = (name: string) => () => import('../../../../src/stories/GoalsDependencyGraph.stories.js').then((m) => m[name as 'FewerGoals'].args?.data);
 
@@ -32,6 +32,12 @@ const goalsDependencies: ChartConfig = {
     resourceGroups: 'The groups, in the order they line up, with their asset counts by health.',
     center: 'The code of the goal grown in full at the centre. Without it, the goal that holds the most agents.',
     exceptionCount: 'Open exceptions, for the count in the corner.',
+  },
+  dataShape: {
+    summary: 'The goals, each with its agents and the resource groups it draws on, plus the row of groups.',
+    list: 'goals',
+    listTitle: 'Each goal',
+    item: GOAL_ITEM,
   },
   whenToUse: {
     useFor: ['Tracing which resource holds up a goal, from the goal down to the cause.', 'Seeing every goal’s size and state side by side.'],

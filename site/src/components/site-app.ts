@@ -1,7 +1,7 @@
 import { html } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
-import { FOUNDATIONS, findChartType } from '../catalog.js';
+import { FOUNDATIONS, findChartType, isSectionId } from '../catalog.js';
 import { chartConfig } from '../charts/index.js';
 import { LightElement } from '../lib/light-element.js';
 import { parseHash, type Route } from '../lib/router.js';
@@ -129,14 +129,15 @@ export class SiteApp extends LightElement {
         content: html`<site-intro-page></site-intro-page>`,
       };
     }
-    if (section === 'charts' && id) {
+    if (isSectionId(section) && id) {
       const found = findChartType(id);
       const config = chartConfig(id);
-      if (found) {
+      // A page is found under its own section only: `#/charts/kpis` is not the KPIs card.
+      if (found && found.category.section === section) {
         return {
-          key: `charts/${id}`,
-          title: `${found.type.label} chart`,
-          path: config ? `/charts/${id}` : undefined,
+          key: `${section}/${id}`,
+          title: section === 'charts' ? `${found.type.label} chart` : found.type.label,
+          path: config ? `/${section}/${id}` : undefined,
           content: config
             ? keyed(
                 id,

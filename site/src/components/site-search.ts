@@ -240,6 +240,7 @@ export class SiteSearch extends LightElement {
   private icon(entry: SearchEntry) {
     if (entry.swatch) return html`<span class="search-swatch" style=${`background: ${entry.swatch}`}></span>`;
     if (entry.group === 'charts') return icons.chart;
+    if (entry.group === 'cards') return icons.card;
     if (entry.group === 'settings') return icons.sliders;
     return icons.page;
   }
@@ -297,7 +298,7 @@ export class SiteSearch extends LightElement {
             aria-controls=${LISTBOX_ID}
             aria-autocomplete="list"
             aria-activedescendant=${this.activeId ?? nothing}
-            placeholder="Search pages, charts, settings and tokens"
+            placeholder="Search pages, charts, cards and settings"
             autocomplete="off"
             autocapitalize="off"
             spellcheck="false"

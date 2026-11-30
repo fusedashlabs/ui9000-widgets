@@ -1,12 +1,17 @@
-import { HEADER_CONTROLS } from '../shared.js';
+import { GOAL_HEADER_CONTROLS } from '../shared.js';
 import type { ChartConfig } from '../types.js';
 import type { DataContext } from '../../lib/chart-state.js';
-import { HEADER_ALWAYS } from '../agent-graphs.js';
 
 /** Candidate paths to pick from: the payload names more than the active path (rendered: one path, nothing to pick). */
 const noCandidates = ({ data }: DataContext) => {
   const paths = data && typeof data === 'object' ? (data as { paths?: unknown }).paths : undefined;
   return !Array.isArray(paths) || paths.length < 2;
+};
+
+/** The panel under the plot holds the step entropy and the benchmarks: with neither in the data there is no panel (rendered). */
+const noPanel = ({ data }: DataContext) => {
+  const d = (data ?? {}) as { entropy?: unknown; benchmarks?: unknown };
+  return !d.entropy && !(Array.isArray(d.benchmarks) && d.benchmarks.length);
 };
 
 const story = (name: string) => () =>
@@ -44,13 +49,19 @@ const reasoningOrchestration: ChartConfig = {
       description: 'The candidate path highlighted; empty, the active path.',
       hiddenWhen: noCandidates,
     },
-    { property: 'showPanels', type: 'boolean', default: true, falseAttribute: true, description: 'The step entropy and benchmarks panel under the plot.' },
+    {
+      property: 'showPanels',
+      type: 'boolean',
+      default: true,
+      falseAttribute: true,
+      description: 'The step entropy and benchmarks panel under the plot.',
+      hiddenWhen: noPanel,
+    },
     { property: 'showAnnotations', type: 'boolean', default: true, falseAttribute: true, description: 'The refinement notes hung off their nodes.' },
     { property: 'showLegend', type: 'boolean', default: true, falseAttribute: true, description: 'Legend of the node states and link kinds.' },
     { property: 'showTooltip', type: 'boolean', default: true, falseAttribute: true, description: 'A node’s, a path’s or a stage’s detail in a tooltip when hovering.' },
-    HEADER_CONTROLS[0],
+    ...GOAL_HEADER_CONTROLS,
   ],
-  hidden: [HEADER_ALWAYS],
   dataFields: {
     title: 'Title of the graph.',
     metadata: 'Short facts shown under the title.',
@@ -64,6 +75,21 @@ const reasoningOrchestration: ChartConfig = {
     entropy: 'The step entropy series for the panel under the plot.',
     nodes: 'The steps: id, label, depth, state and score.',
     links: 'The links between steps, with an optional kind.',
+  },
+  dataShape: {
+    summary: 'The run as one object: its stages, models, steps (nodes) and links, the candidate paths and the active one.',
+    list: ['stages', 'nodes'],
+    listTitle: 'Each stage (each node, without stages)',
+    item: {
+      id: 'Unique id.',
+      label: 'Name on the right edge, or on the node.',
+      depth: 'Stage: its first and last depth. Node: its depth from the root.',
+      model: 'The model the stage or step uses.',
+      status: 'Stage: done, active or pending.',
+      metrics: 'Stage metrics; the stage metric is printed beside the name.',
+      state: 'Node: verified, pruned and so on. A link into a pruned node is red and dashed.',
+      score: 'Node score, in its tip.',
+    },
   },
   whenToUse: {
     useFor: ['How a model searched for an answer: what it tried, what it pruned and what it kept.', 'Comparing candidate paths and the models behind them.'],

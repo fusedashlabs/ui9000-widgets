@@ -208,7 +208,7 @@ export class SiteChartPage extends LightElement {
 
   private dataFormatSection(): AccordionSection {
     const { config, preset } = this;
-    const format = describeData(dataWithControls(this.controls, this.applied, preset.data), config.dataFields);
+    const format = describeData(dataWithControls(this.controls, this.applied, preset.data), config.dataFields, config.dataShape);
     return {
       id: 'data-format',
       headingId: `${config.id}-data-format`,

@@ -552,6 +552,15 @@ const ICONS = {
     1,
     1.75,
   )}<path d="M${round(4 + 32 * 0.62)} 2V21" stroke-width="1.25" stroke-dasharray="2 1.5" />`,
+
+  /** Asset health overview: an arena of sections round a progress ring, a wall of bars behind. */
+  arena: svg`<ellipse cx="20" cy="15" rx="15" ry="6" stroke-width="1" opacity=${GUIDE} />${[6, 8, 10, 7, 9, 5, 8].map((h, i) => bar(8 + i * 3.6, 9, 9 - h, 2, SECOND))}<ellipse cx="20" cy="15" rx="4.5" ry="1.8" stroke-width="1.5" />${[[10, 15], [13, 18], [27, 18], [30, 15], [20, 19.5]].map(([x, y]) => dot(x, y, 1))}`,
+
+  /** Asset health overview, All flowing: the arena with an empty wall and every agent alike. */
+  'arena-calm': svg`<ellipse cx="20" cy="15" rx="15" ry="6" stroke-width="1" opacity=${GUIDE} />${[2, 2, 2, 2, 2, 2, 2].map((h, i) => bar(8 + i * 3.6, 9, 9 - h, 2, TRACK))}<ellipse cx="20" cy="15" rx="4.5" ry="1.8" stroke-width="1.5" />${[[10, 15], [13, 18], [27, 18], [30, 15], [20, 19.5]].map(([x, y]) => dot(x, y, 1, SECOND))}`,
+
+  /** Asset health overview, WidgetItem rows: the arena with no wall (no 24-hour day sent). */
+  'arena-rows': svg`<ellipse cx="20" cy="13" rx="15" ry="7" stroke-width="1" opacity=${GUIDE} />${[0, 72, 144, 216, 288].map((a) => svg`<path d="M20 13L${polar(20, 13, 15, a)}" stroke-width="1" opacity=${TRACK} />`)}<ellipse cx="20" cy="13" rx="4.5" ry="2" stroke-width="1.5" />${[[10, 12], [13, 17], [27, 17], [30, 12], [20, 18.5]].map(([x, y]) => dot(x, y, 1))}`,
 } satisfies Record<string, SVGTemplateResult>;
 
 export type PresetIconId = keyof typeof ICONS;

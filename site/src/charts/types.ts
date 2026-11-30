@@ -1,6 +1,7 @@
 import type { PresetIconId } from '../components/preset-icons.js';
 import type { AvailabilityContext, DataContext, LegacyPresets } from '../lib/chart-state.js';
 import type { ControlValue, ControlValues } from '../lib/controls.js';
+import type { DataShape } from '../lib/data-format.js';
 
 /**
  * One chart page = one config file in charts/configs/. The page, the settings panel, the code block, the
@@ -42,6 +43,8 @@ export interface ChartConfig {
   legacyPresets?: LegacyPresets;
   /** FuseDash payload fields the chart reads, with what they do on this chart. Other fields show as unused. */
   dataFields: Record<string, string>;
+  /** For a payload that is not FuseDash rows, series or points: what it is, and the list whose items are described. */
+  dataShape?: DataShape;
   whenToUse: { useFor: string[]; avoid: string[] };
 }
 

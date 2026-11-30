@@ -64,6 +64,22 @@ const map: ChartConfig = {
     layers: 'The layers, drawn in order: each with its rows, the field that names the country and the measure.',
     legend: 'Shows the legend when show-legend is not set.',
   },
+  dataShape: {
+    summary: 'A FuseDash map payload: one or more layers, each with its rows and the fields that place and size them.',
+    list: 'layers',
+    listTitle: 'Each layer',
+    item: {
+      data: 'The rows: one place each, with its value.',
+      name: 'Layer name, in the legend.',
+      geospatialData: 'Field of a row with the place (a country name).',
+      arrangeByMetric: 'Field of a row with the value.',
+      visualisationType: 'How the layer draws: choropleth, bubbles, spike or markers.',
+      layerId: 'Unique id of the layer.',
+      timePeriod: 'Field with the year, for a layer over time.',
+      formatting: 'Colour per category.',
+      palette: 'Colours of the layer.',
+    },
+  },
   whenToUse: {
     useFor: ['A measure by country, read by where it is.', 'Several views of one measure at once: fills under bubbles, spikes or markers.'],
     avoid: ['Comparing values precisely: a bar chart ranks them better.', 'Data with no place in it.'],

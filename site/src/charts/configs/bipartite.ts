@@ -1,6 +1,6 @@
 import { HEADER_CONTROLS } from '../shared.js';
 import type { ChartConfig } from '../types.js';
-import { AGENT_GRAPH_SWITCHES } from '../agent-graphs.js';
+import { AGENT_GRAPH_SWITCHES, GOAL_ITEM } from '../agent-graphs.js';
 
 const bipartite: ChartConfig = {
   id: 'bipartite',
@@ -34,6 +34,12 @@ const bipartite: ChartConfig = {
     resourceGroups: 'The catalog of groups, on the right, with their asset counts by health. Without it, the groups the goals name.',
     resourceGroupTotal: 'How many groups there are in all, for the count in the corner.',
     exceptionCount: 'Open exceptions, for the count in the corner.',
+  },
+  dataShape: {
+    summary: 'The goals, each with the resource groups it draws on, plus an optional catalog of the fleet’s groups.',
+    list: 'goals',
+    listTitle: 'Each goal',
+    item: GOAL_ITEM,
   },
   whenToUse: {
     useFor: ['Which goals lean on which resources, and where traffic is held.', 'Seeing one resource group that holds up several goals.'],

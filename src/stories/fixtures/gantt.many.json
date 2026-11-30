@@ -1,0 +1,646 @@
+{
+  "chartType": "ganttChart",
+  "name": "Programme — 60 tasks",
+  "xAxe": [
+    "task",
+    "start",
+    "end",
+    "dependsOn",
+    "assignee"
+  ],
+  "yAxe": [
+    "progress",
+    "effort"
+  ],
+  "groupBy": [
+    "phase"
+  ],
+  "axisDetails": {
+    "task": {
+      "label": "Task name"
+    },
+    "phase": {
+      "label": "Phase"
+    },
+    "progress": {
+      "label": "Progress"
+    },
+    "effort": {
+      "label": "Effort hours"
+    },
+    "start": {
+      "label": "Start"
+    },
+    "end": {
+      "label": "End"
+    },
+    "dependsOn": {
+      "label": "Depends on"
+    },
+    "assignee": {
+      "label": "Assignee"
+    }
+  },
+  "data": [
+    {
+      "task": "Task 1 — a fairly long task name that needs truncating",
+      "phase": "Workstream 1 with a long phase name",
+      "start": "2026-10-31",
+      "end": "2026-11-02",
+      "dependsOn": "",
+      "assignee": "Sara",
+      "progress": 100,
+      "effort": 4
+    },
+    {
+      "task": "Task 2 — a fairly long task name that needs truncating",
+      "phase": "Workstream 1 with a long phase name",
+      "start": "2026-11-02",
+      "end": "2026-11-05",
+      "dependsOn": "",
+      "assignee": "Mihai",
+      "progress": 100,
+      "effort": 7
+    },
+    {
+      "task": "Task 3 — a fairly long task name that needs truncating",
+      "phase": "Workstream 1 with a long phase name",
+      "start": "2026-11-04",
+      "end": "2026-11-08",
+      "dependsOn": "",
+      "assignee": "Julia",
+      "progress": 100,
+      "effort": 10
+    },
+    {
+      "task": "Task 4 — a fairly long task name that needs truncating",
+      "phase": "Workstream 1 with a long phase name",
+      "start": "2026-11-06",
+      "end": "2026-11-11",
+      "dependsOn": "Task 3 — a fairly long task name that needs truncating",
+      "assignee": "Andrei",
+      "progress": 100,
+      "effort": 13
+    },
+    {
+      "task": "Task 5 — a fairly long task name that needs truncating",
+      "phase": "Workstream 1 with a long phase name",
+      "start": "2026-11-08",
+      "end": "2026-11-14",
+      "dependsOn": "",
+      "assignee": "Elena",
+      "progress": 100,
+      "effort": 16
+    },
+    {
+      "task": "Task 6 — a fairly long task name that needs truncating",
+      "phase": "Workstream 1 with a long phase name",
+      "start": "2026-11-10",
+      "end": "2026-11-17",
+      "dependsOn": "",
+      "assignee": "Sara",
+      "progress": 100,
+      "effort": 19
+    },
+    {
+      "task": "Task 7 — a fairly long task name that needs truncating",
+      "phase": "Workstream 1 with a long phase name",
+      "start": "2026-11-12",
+      "end": "2026-11-14",
+      "dependsOn": "Task 6 — a fairly long task name that needs truncating",
+      "assignee": "Mihai",
+      "progress": 100,
+      "effort": 22
+    },
+    {
+      "task": "Task 8 — a fairly long task name that needs truncating",
+      "phase": "Workstream 1 with a long phase name",
+      "start": "2026-11-14",
+      "end": "2026-11-17",
+      "dependsOn": "",
+      "assignee": "Julia",
+      "progress": 100,
+      "effort": 4
+    },
+    {
+      "task": "Task 9 — a fairly long task name that needs truncating",
+      "phase": "Workstream 1 with a long phase name",
+      "start": "2026-11-16",
+      "end": null,
+      "dependsOn": "",
+      "assignee": "Andrei",
+      "progress": 100,
+      "effort": 7
+    },
+    {
+      "task": "Task 10 — a fairly long task name that needs truncating",
+      "phase": "Workstream 1 with a long phase name",
+      "start": "2026-11-18",
+      "end": "2026-11-23",
+      "dependsOn": "Task 9 — a fairly long task name that needs truncating",
+      "assignee": "Elena",
+      "progress": 100,
+      "effort": 10
+    },
+    {
+      "task": "Task 11 — a fairly long task name that needs truncating",
+      "phase": "Workstream 2 with a long phase name",
+      "start": "2026-11-20",
+      "end": "2026-11-26",
+      "dependsOn": "",
+      "assignee": "Sara",
+      "progress": 100,
+      "effort": 13
+    },
+    {
+      "task": "Task 12 — a fairly long task name that needs truncating",
+      "phase": "Workstream 2 with a long phase name",
+      "start": "2026-11-22",
+      "end": "2026-11-29",
+      "dependsOn": "",
+      "assignee": "Mihai",
+      "progress": 100,
+      "effort": 16
+    },
+    {
+      "task": "Task 13 — a fairly long task name that needs truncating",
+      "phase": "Workstream 2 with a long phase name",
+      "start": "2026-11-24",
+      "end": "2026-11-26",
+      "dependsOn": "Task 12 — a fairly long task name that needs truncating",
+      "assignee": "Julia",
+      "progress": 100,
+      "effort": 19
+    },
+    {
+      "task": "Task 14 — a fairly long task name that needs truncating",
+      "phase": "Workstream 2 with a long phase name",
+      "start": "2026-11-26",
+      "end": "2026-11-29",
+      "dependsOn": "",
+      "assignee": "Andrei",
+      "progress": 100,
+      "effort": 22
+    },
+    {
+      "task": "Task 15 — a fairly long task name that needs truncating",
+      "phase": "Workstream 2 with a long phase name",
+      "start": "2026-11-28",
+      "end": "2026-12-02",
+      "dependsOn": "",
+      "assignee": "Elena",
+      "progress": 40,
+      "effort": 4
+    },
+    {
+      "task": "Task 16 — a fairly long task name that needs truncating",
+      "phase": "Workstream 2 with a long phase name",
+      "start": "2026-11-30",
+      "end": "2026-12-05",
+      "dependsOn": "Task 15 — a fairly long task name that needs truncating",
+      "assignee": "Sara",
+      "progress": 0,
+      "effort": 7
+    },
+    {
+      "task": "Task 17 — a fairly long task name that needs truncating",
+      "phase": "Workstream 2 with a long phase name",
+      "start": "2026-12-02",
+      "end": "2026-12-08",
+      "dependsOn": "",
+      "assignee": "Mihai",
+      "progress": 0,
+      "effort": 10
+    },
+    {
+      "task": "Task 18 — a fairly long task name that needs truncating",
+      "phase": "Workstream 2 with a long phase name",
+      "start": "2026-12-04",
+      "end": null,
+      "dependsOn": "",
+      "assignee": "Julia",
+      "progress": 0,
+      "effort": 13
+    },
+    {
+      "task": "Task 19 — a fairly long task name that needs truncating",
+      "phase": "Workstream 2 with a long phase name",
+      "start": "2026-12-06",
+      "end": "2026-12-08",
+      "dependsOn": "Task 18 — a fairly long task name that needs truncating",
+      "assignee": "Andrei",
+      "progress": 0,
+      "effort": 16
+    },
+    {
+      "task": "Task 20 — a fairly long task name that needs truncating",
+      "phase": "Workstream 2 with a long phase name",
+      "start": "2026-12-08",
+      "end": "2026-12-11",
+      "dependsOn": "",
+      "assignee": "Elena",
+      "progress": 0,
+      "effort": 19
+    },
+    {
+      "task": "Task 21 — a fairly long task name that needs truncating",
+      "phase": "Workstream 3 with a long phase name",
+      "start": "2026-12-10",
+      "end": "2026-12-14",
+      "dependsOn": "",
+      "assignee": "Sara",
+      "progress": 0,
+      "effort": 22
+    },
+    {
+      "task": "Task 22 — a fairly long task name that needs truncating",
+      "phase": "Workstream 3 with a long phase name",
+      "start": "2026-12-12",
+      "end": "2026-12-17",
+      "dependsOn": "Task 21 — a fairly long task name that needs truncating",
+      "assignee": "Mihai",
+      "progress": 0,
+      "effort": 4
+    },
+    {
+      "task": "Task 23 — a fairly long task name that needs truncating",
+      "phase": "Workstream 3 with a long phase name",
+      "start": "2026-12-14",
+      "end": "2026-12-20",
+      "dependsOn": "",
+      "assignee": "Julia",
+      "progress": 0,
+      "effort": 7
+    },
+    {
+      "task": "Task 24 — a fairly long task name that needs truncating",
+      "phase": "Workstream 3 with a long phase name",
+      "start": "2026-12-16",
+      "end": "2026-12-23",
+      "dependsOn": "",
+      "assignee": "Andrei",
+      "progress": 0,
+      "effort": 10
+    },
+    {
+      "task": "Task 25 — a fairly long task name that needs truncating",
+      "phase": "Workstream 3 with a long phase name",
+      "start": "2026-12-18",
+      "end": "2026-12-20",
+      "dependsOn": "Task 24 — a fairly long task name that needs truncating",
+      "assignee": "Elena",
+      "progress": 0,
+      "effort": 13
+    },
+    {
+      "task": "Task 26 — a fairly long task name that needs truncating",
+      "phase": "Workstream 3 with a long phase name",
+      "start": "2026-12-20",
+      "end": "2026-12-23",
+      "dependsOn": "",
+      "assignee": "Sara",
+      "progress": 0,
+      "effort": 16
+    },
+    {
+      "task": "Task 27 — a fairly long task name that needs truncating",
+      "phase": "Workstream 3 with a long phase name",
+      "start": "2026-12-22",
+      "end": null,
+      "dependsOn": "",
+      "assignee": "Mihai",
+      "progress": 0,
+      "effort": 19
+    },
+    {
+      "task": "Task 28 — a fairly long task name that needs truncating",
+      "phase": "Workstream 3 with a long phase name",
+      "start": "2026-12-24",
+      "end": "2026-12-29",
+      "dependsOn": "Task 27 — a fairly long task name that needs truncating",
+      "assignee": "Julia",
+      "progress": 0,
+      "effort": 22
+    },
+    {
+      "task": "Task 29 — a fairly long task name that needs truncating",
+      "phase": "Workstream 3 with a long phase name",
+      "start": "2026-12-26",
+      "end": "2027-01-01",
+      "dependsOn": "",
+      "assignee": "Andrei",
+      "progress": 0,
+      "effort": 4
+    },
+    {
+      "task": "Task 30 — a fairly long task name that needs truncating",
+      "phase": "Workstream 3 with a long phase name",
+      "start": "2026-12-28",
+      "end": "2027-01-04",
+      "dependsOn": "",
+      "assignee": "Elena",
+      "progress": 0,
+      "effort": 7
+    },
+    {
+      "task": "Task 31 — a fairly long task name that needs truncating",
+      "phase": "Workstream 4 with a long phase name",
+      "start": "2026-12-30",
+      "end": "2027-01-01",
+      "dependsOn": "Task 30 — a fairly long task name that needs truncating",
+      "assignee": "Sara",
+      "progress": 0,
+      "effort": 10
+    },
+    {
+      "task": "Task 32 — a fairly long task name that needs truncating",
+      "phase": "Workstream 4 with a long phase name",
+      "start": "2027-01-01",
+      "end": "2027-01-04",
+      "dependsOn": "",
+      "assignee": "Mihai",
+      "progress": 0,
+      "effort": 13
+    },
+    {
+      "task": "Task 33 — a fairly long task name that needs truncating",
+      "phase": "Workstream 4 with a long phase name",
+      "start": "2027-01-03",
+      "end": "2027-01-07",
+      "dependsOn": "",
+      "assignee": "Julia",
+      "progress": 0,
+      "effort": 16
+    },
+    {
+      "task": "Task 34 — a fairly long task name that needs truncating",
+      "phase": "Workstream 4 with a long phase name",
+      "start": "2027-01-05",
+      "end": "2027-01-10",
+      "dependsOn": "Task 33 — a fairly long task name that needs truncating",
+      "assignee": "Andrei",
+      "progress": 0,
+      "effort": 19
+    },
+    {
+      "task": "Task 35 — a fairly long task name that needs truncating",
+      "phase": "Workstream 4 with a long phase name",
+      "start": "2027-01-07",
+      "end": "2027-01-13",
+      "dependsOn": "",
+      "assignee": "Elena",
+      "progress": 0,
+      "effort": 22
+    },
+    {
+      "task": "Task 36 — a fairly long task name that needs truncating",
+      "phase": "Workstream 4 with a long phase name",
+      "start": "2027-01-09",
+      "end": null,
+      "dependsOn": "",
+      "assignee": "Sara",
+      "progress": 0,
+      "effort": 4
+    },
+    {
+      "task": "Task 37 — a fairly long task name that needs truncating",
+      "phase": "Workstream 4 with a long phase name",
+      "start": "2027-01-11",
+      "end": "2027-01-13",
+      "dependsOn": "Task 36 — a fairly long task name that needs truncating",
+      "assignee": "Mihai",
+      "progress": 0,
+      "effort": 7
+    },
+    {
+      "task": "Task 38 — a fairly long task name that needs truncating",
+      "phase": "Workstream 4 with a long phase name",
+      "start": "2027-01-13",
+      "end": "2027-01-16",
+      "dependsOn": "",
+      "assignee": "Julia",
+      "progress": 0,
+      "effort": 10
+    },
+    {
+      "task": "Task 39 — a fairly long task name that needs truncating",
+      "phase": "Workstream 4 with a long phase name",
+      "start": "2027-01-15",
+      "end": "2027-01-19",
+      "dependsOn": "",
+      "assignee": "Andrei",
+      "progress": 0,
+      "effort": 13
+    },
+    {
+      "task": "Task 40 — a fairly long task name that needs truncating",
+      "phase": "Workstream 4 with a long phase name",
+      "start": "2027-01-17",
+      "end": "2027-01-22",
+      "dependsOn": "Task 39 — a fairly long task name that needs truncating",
+      "assignee": "Elena",
+      "progress": 0,
+      "effort": 16
+    },
+    {
+      "task": "Task 41 — a fairly long task name that needs truncating",
+      "phase": "Workstream 5 with a long phase name",
+      "start": "2027-01-19",
+      "end": "2027-01-25",
+      "dependsOn": "",
+      "assignee": "Sara",
+      "progress": 0,
+      "effort": 19
+    },
+    {
+      "task": "Task 42 — a fairly long task name that needs truncating",
+      "phase": "Workstream 5 with a long phase name",
+      "start": "2027-01-21",
+      "end": "2027-01-28",
+      "dependsOn": "",
+      "assignee": "Mihai",
+      "progress": 0,
+      "effort": 22
+    },
+    {
+      "task": "Task 43 — a fairly long task name that needs truncating",
+      "phase": "Workstream 5 with a long phase name",
+      "start": "2027-01-23",
+      "end": "2027-01-25",
+      "dependsOn": "Task 42 — a fairly long task name that needs truncating",
+      "assignee": "Julia",
+      "progress": 0,
+      "effort": 4
+    },
+    {
+      "task": "Task 44 — a fairly long task name that needs truncating",
+      "phase": "Workstream 5 with a long phase name",
+      "start": "2027-01-25",
+      "end": "2027-01-28",
+      "dependsOn": "",
+      "assignee": "Andrei",
+      "progress": 0,
+      "effort": 7
+    },
+    {
+      "task": "Task 45 — a fairly long task name that needs truncating",
+      "phase": "Workstream 5 with a long phase name",
+      "start": "2027-01-27",
+      "end": null,
+      "dependsOn": "",
+      "assignee": "Elena",
+      "progress": 0,
+      "effort": 10
+    },
+    {
+      "task": "Task 46 — a fairly long task name that needs truncating",
+      "phase": "Workstream 5 with a long phase name",
+      "start": "2027-01-29",
+      "end": "2027-02-03",
+      "dependsOn": "Task 45 — a fairly long task name that needs truncating",
+      "assignee": "Sara",
+      "progress": 0,
+      "effort": 13
+    },
+    {
+      "task": "Task 47 — a fairly long task name that needs truncating",
+      "phase": "Workstream 5 with a long phase name",
+      "start": "2027-01-31",
+      "end": "2027-02-06",
+      "dependsOn": "",
+      "assignee": "Mihai",
+      "progress": 0,
+      "effort": 16
+    },
+    {
+      "task": "Task 48 — a fairly long task name that needs truncating",
+      "phase": "Workstream 5 with a long phase name",
+      "start": "2027-02-02",
+      "end": "2027-02-09",
+      "dependsOn": "",
+      "assignee": "Julia",
+      "progress": 0,
+      "effort": 19
+    },
+    {
+      "task": "Task 49 — a fairly long task name that needs truncating",
+      "phase": "Workstream 5 with a long phase name",
+      "start": "2027-02-04",
+      "end": "2027-02-06",
+      "dependsOn": "Task 48 — a fairly long task name that needs truncating",
+      "assignee": "Andrei",
+      "progress": 0,
+      "effort": 22
+    },
+    {
+      "task": "Task 50 — a fairly long task name that needs truncating",
+      "phase": "Workstream 5 with a long phase name",
+      "start": "2027-02-06",
+      "end": "2027-02-09",
+      "dependsOn": "",
+      "assignee": "Elena",
+      "progress": 0,
+      "effort": 4
+    },
+    {
+      "task": "Task 51 — a fairly long task name that needs truncating",
+      "phase": "Workstream 6 with a long phase name",
+      "start": "2027-02-08",
+      "end": "2027-02-12",
+      "dependsOn": "",
+      "assignee": "Sara",
+      "progress": 0,
+      "effort": 7
+    },
+    {
+      "task": "Task 52 — a fairly long task name that needs truncating",
+      "phase": "Workstream 6 with a long phase name",
+      "start": "2027-02-10",
+      "end": "2027-02-15",
+      "dependsOn": "Task 51 — a fairly long task name that needs truncating",
+      "assignee": "Mihai",
+      "progress": 0,
+      "effort": 10
+    },
+    {
+      "task": "Task 53 — a fairly long task name that needs truncating",
+      "phase": "Workstream 6 with a long phase name",
+      "start": "2027-02-12",
+      "end": "2027-02-18",
+      "dependsOn": "",
+      "assignee": "Julia",
+      "progress": 0,
+      "effort": 13
+    },
+    {
+      "task": "Task 54 — a fairly long task name that needs truncating",
+      "phase": "Workstream 6 with a long phase name",
+      "start": "2027-02-14",
+      "end": null,
+      "dependsOn": "",
+      "assignee": "Andrei",
+      "progress": 0,
+      "effort": 16
+    },
+    {
+      "task": "Task 55 — a fairly long task name that needs truncating",
+      "phase": "Workstream 6 with a long phase name",
+      "start": "2027-02-16",
+      "end": "2027-02-18",
+      "dependsOn": "Task 54 — a fairly long task name that needs truncating",
+      "assignee": "Elena",
+      "progress": 0,
+      "effort": 19
+    },
+    {
+      "task": "Task 56 — a fairly long task name that needs truncating",
+      "phase": "Workstream 6 with a long phase name",
+      "start": "2027-02-18",
+      "end": "2027-02-21",
+      "dependsOn": "",
+      "assignee": "Sara",
+      "progress": 0,
+      "effort": 22
+    },
+    {
+      "task": "Task 57 — a fairly long task name that needs truncating",
+      "phase": "Workstream 6 with a long phase name",
+      "start": "2027-02-20",
+      "end": "2027-02-24",
+      "dependsOn": "",
+      "assignee": "Mihai",
+      "progress": 0,
+      "effort": 4
+    },
+    {
+      "task": "Task 58 — a fairly long task name that needs truncating",
+      "phase": "Workstream 6 with a long phase name",
+      "start": "2027-02-22",
+      "end": "2027-02-27",
+      "dependsOn": "Task 57 — a fairly long task name that needs truncating",
+      "assignee": "Julia",
+      "progress": 0,
+      "effort": 7
+    },
+    {
+      "task": "Task 59 — a fairly long task name that needs truncating",
+      "phase": "Workstream 6 with a long phase name",
+      "start": "2027-02-24",
+      "end": "2027-03-02",
+      "dependsOn": "",
+      "assignee": "Andrei",
+      "progress": 0,
+      "effort": 10
+    },
+    {
+      "task": "Task 60 — a fairly long task name that needs truncating",
+      "phase": "Workstream 6 with a long phase name",
+      "start": "2027-02-26",
+      "end": "2027-03-05",
+      "dependsOn": "",
+      "assignee": "Elena",
+      "progress": 0,
+      "effort": 13
+    }
+  ]
+}

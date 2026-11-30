@@ -298,6 +298,9 @@ const ICONS = {
   /** Chord network: a ring of nodes with radial bars outside and thin lines across it. */
   'chord-network': svg`<circle cx="20" cy="12" r="8" stroke-width="1" opacity=${GUIDE} />${[[12, 9], [12.6, 15], [14.4, 19.4], [27.4, 19.4], [28, 8.6], [20, 4]].map(([x, y]) => svg`<path d="M${x} ${y}L${round(x + (x - 20) * 0.35)} ${round(y + (y - 12) * 0.35)}" stroke-width="2" />`)}<path d="M12.4 9.6Q20 12 27.6 8.8M12.8 14.6Q20 13 27.2 18.8M14.8 18.6Q20 12 20 4.4" stroke-width="1" opacity=${SECOND} />`,
 
+  /** Gantt: tasks as bars down a timeline, each starting where the one it waits for ends. */
+  gantt: svg`<rect x="4" y="3" width="10" height="3.5" rx="1" fill="currentColor" stroke="none" /><rect x="12" y="9" width="12" height="3.5" rx="1" fill="currentColor" stroke="none" opacity=${SECOND} /><rect x="22" y="15" width="14" height="3.5" rx="1" fill="currentColor" stroke="none" opacity=${SECOND} /><path d="M14 4.75H16V10.75M24 10.75H26V16.75" stroke-width="1" opacity=${GUIDE} stroke-dasharray="2 2" />`,
+
   /** Waterfall: a starting total, steps up and down floating on it, and an end total. */
   waterfall: svg`${guide()}${bar(4, FLOOR, 9, 4)}${bar(10, 9, 5, 4, SECOND)}${bar(16, 5, 12, 4, SECOND)}${bar(22, 12, 8, 4, SECOND)}${bar(28, 8, 14, 4, SECOND)}${bar(
     33,

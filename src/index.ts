@@ -22,6 +22,7 @@ export {
   loadFlowSankeyChart,
   loadChordFlowChart,
   loadChordNetworkChart,
+  loadGanttChart,
   loadParallelCoordinatesChart,
   loadPieChart,
   loadBandUtilizationChart,
@@ -128,6 +129,7 @@ import {
   registerChordNetworkChart,
   Ui9000ChordNetworkChart,
 } from './components/chord-network-chart/index.js';
+import { registerGanttChart, Ui9000GanttChart } from './components/gantt-chart/index.js';
 import {
   registerParallelCoordinatesChart,
   Ui9000ParallelCoordinatesChart,
@@ -334,6 +336,8 @@ export {
   registerChordFlowChart,
   Ui9000ChordNetworkChart,
   registerChordNetworkChart,
+  Ui9000GanttChart,
+  registerGanttChart,
   Ui9000ParallelCoordinatesChart,
   registerParallelCoordinatesChart,
   Ui9000PieChart,
@@ -446,6 +450,7 @@ export function registerAllCharts(): void {
   registerFlowSankeyChart();
   registerChordFlowChart();
   registerChordNetworkChart();
+  registerGanttChart();
   registerParallelCoordinatesChart();
   registerPieChart();
   registerBandUtilizationChart();
@@ -701,6 +706,20 @@ export {
   type ChordNetworkModel,
   chordNetworkChartMetadata,
 } from './components/chord-network-chart/index.js';
+
+export {
+  normalizeGanttData,
+  renderGanttChart,
+  MAX_GANTT_TASKS,
+  type GanttFusePayload,
+  type GanttGraphPayload,
+  type GanttHover,
+  type GanttInput,
+  type GanttModel,
+  type GanttTask,
+  type GanttTaskDatum,
+  ganttChartMetadata,
+} from './components/gantt-chart/index.js';
 
 export {
   normalizeParallelCoordinatesData,

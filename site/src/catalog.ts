@@ -141,6 +141,13 @@ export const CATEGORIES: CategoryEntry[] = [
     types: [type('Waterfall', ['bridge', 'cascade', 'variance'])],
     preview: { typeId: 'waterfall', load: () => asStoryModule(import('../../src/stories/WaterfallChart.stories.js')), story: 'Horizontal' },
   },
+  {
+    id: 'schedule',
+    label: 'Schedule',
+    description: 'Plan work over time: tasks in phases, how long each takes and what waits for what.',
+    types: [type('Gantt', ['timeline', 'plan', 'project', 'milestones'])],
+    preview: { typeId: 'gantt', load: () => asStoryModule(import('../../src/stories/GanttChart.stories.js')), story: 'Default' },
+  },
 ];
 
 export function findChartType(typeId: string): { category: CategoryEntry; type: ChartTypeEntry } | null {

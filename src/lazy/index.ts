@@ -19,6 +19,7 @@ export type ChartKind =
   | 'flow-sankey-chart'
   | 'chord-flow-chart'
   | 'chord-network-chart'
+  | 'gantt-chart'
   | 'parallel-coordinates-chart'
   | 'pie-chart'
   | 'band-utilization-chart'
@@ -148,6 +149,10 @@ const loaders: Record<ChartKind, () => Promise<LazyChartModule>> = {
   'chord-network-chart': async () => {
     const mod = await import('../components/chord-network-chart/index.js');
     return { register: mod.registerChordNetworkChart };
+  },
+  'gantt-chart': async () => {
+    const mod = await import('../components/gantt-chart/index.js');
+    return { register: mod.registerGanttChart };
   },
   'parallel-coordinates-chart': async () => {
     const mod = await import('../components/parallel-coordinates-chart/index.js');
@@ -418,6 +423,10 @@ export async function loadChordFlowChart(): Promise<LazyChartModule> {
 
 export async function loadChordNetworkChart(): Promise<LazyChartModule> {
   return loadChart('chord-network-chart');
+}
+
+export async function loadGanttChart(): Promise<LazyChartModule> {
+  return loadChart('gantt-chart');
 }
 
 export async function loadParallelCoordinatesChart(): Promise<LazyChartModule> {

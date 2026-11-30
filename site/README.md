@@ -1,7 +1,7 @@
 # UI 9000 docs site
 
-The documentation site for the charts: an Introduction page, a Spacing page and one page per chart, each with a live
-chart, a Settings panel (presets and options), the code to copy, and its data format. It is ported from the UI9000
+The documentation site for the charts and cards: an Introduction page, a Spacing page and one page per chart or card,
+each with a live element, a Settings panel (presets and options), the code to copy, and its data format. It is ported from the UI9000
 repo's `site/` and is meant to replace Storybook as the place every chart is shown, once it covers what Storybook
 does. Vite + TypeScript + Lit, all already in the repo.
 
@@ -24,9 +24,8 @@ yarn typecheck       # the library and the site
 
 - **Color, Typography and Motion pages, and Customize** (the header's gear in UI9000). They show UI9000's Figma
   palette chain, text styles and motion engine, which this repo's charts don't have yet.
-- **Card pages.** The sidebar's Cards section (Storybook's Headline and Widgets groups: KPIs, status gauge, loss
-  indicator, the component asset, power path and incidents review cards, and the custom widget) lists them as "Soon".
-  Asset health overview, from the Widgets group, is a chart: it has its page under Graph.
+- **Storybook's narrow and "Through chart-renderer" stories.** A card page shows the card at the width Storybook
+  draws it, and the renderer has no page.
 - **The playgrounds** (Render component, Test your chart JSON, Engine, Inspector) aren't listed.
 - **The checks.** UI9000 runs Playwright checks over every page (`site:check`); they need Playwright as a dev
   dependency here.
@@ -62,7 +61,9 @@ yarn typecheck       # the library and the site
 One file: `src/charts/configs/<chart>.ts`, a `ChartConfig` (`src/charts/types.ts`; copy the shape of `bar.ts`).
 `src/charts/index.ts` collects every file in that folder, so the sidebar, the Introduction card, the route and the
 search index pick it up with no registration; the chart must be listed in `src/catalog.ts`. A card uses the same
-config, under a category in the Cards section.
+config, under a category in the Cards section (Storybook's Headline and Widgets groups; Asset health overview, from
+Widgets, is a chart under Graph). A card drawn at a set width sets `stageWidth`, and `stageHeight: 'auto'` when it
+is as tall as its content; a preset can set either for its own data.
 
 Settings order: preset, choices, switches, text, Scale, then the Header group. A control that changes nothing is
 not shown: either always (move it to `hidden`, with what rendering showed as the reason) or in some states

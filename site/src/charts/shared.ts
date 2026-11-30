@@ -1,5 +1,23 @@
 import type { DataContext } from '../lib/chart-state.js';
+import { storyArgs, type StoryModule } from '../lib/stories.js';
 import type { ControlConfig, HiddenControl } from './types.js';
+
+/**
+ * A preset's data from a Storybook story: its args merged over the story file's own, as Storybook does. For a story
+ * that keeps its data in the file's args (the asset card's image, whose address Vite works out).
+ */
+export const storyData = (load: () => Promise<unknown>, story: string) => () =>
+  load().then((mod) => storyArgs(mod as StoryModule, story).data);
+
+/** Title on a card that reads chart-title over the title in its data, and draws no header of its own. */
+export const CARD_TITLE: ControlConfig = {
+  property: 'chartTitle',
+  attribute: 'chart-title',
+  type: 'string',
+  default: '',
+  label: 'Title',
+  description: 'Title on the card. Empty: the title in the data.',
+};
 
 /** hiddenWhen for a control that does something only with two or more series (Layout, Show legend). */
 export const oneSeries = ({ seriesCount }: DataContext) => seriesCount < 2;

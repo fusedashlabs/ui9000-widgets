@@ -176,6 +176,38 @@ const TRADEOFF = svg`${poly([[4, 13.2], [10, 18.3], [15.6, 19.2], [21.5, 18.8], 
   SECOND,
 )}${poly([[4, 13.2], [10, 15.6], [18.5, 16.5], [24.4, 14.7], [27.3, 12.7], [30.2, 8.7], [36, 2.7]], 1, 1.75)}`;
 
+/** A card's edge, for the Cards icons: they draw the card itself, with its values inside. */
+const card = (x = 3, y = 2, w = 34, h = 20, opacity = GUIDE) =>
+  svg`<rect x=${x} y=${y} width=${w} height=${h} rx="2" stroke-width="1" opacity=${opacity} />`;
+
+/** A line of text in a card: a thin bar. */
+const text = (x: number, y: number, w: number, opacity = SECOND) => tile(x, y, w, 1.6, opacity);
+
+/** A headline number in a card: a thick bar. */
+const value = (x: number, y: number, w: number, h = 5) => tile(x, y, w, h);
+
+/** A small up (or down) arrowhead beside a value. */
+const arrow = (x: number, y: number, up = true, opacity = 1) =>
+  shape(up ? [[x - 1.6, y + 1.2], [x, y - 1.2], [x + 1.6, y + 1.2]] : [[x - 1.6, y - 1.2], [x, y + 1.2], [x + 1.6, y - 1.2]], opacity);
+
+/** A short line chart inside a card, from (x, y0) over width w. */
+const spark = (x: number, w: number, ys: number[], opacity = 1) =>
+  poly(ys.map((y, i) => [round(x + (w * i) / (ys.length - 1)), y] as [number, number]), opacity, 1.25);
+
+/** A row of threshold ticks with a marker on the value (Loss indicator): `at` of `n` ticks lit. */
+const ticks = (y: number, n: number, at: number) =>
+  svg`${Array.from({ length: n }, (_, i) => tile(5 + i * (30 / (n - 1)) - 0.5, y, 1, 4, i < at ? 1 : TRACK))}${shape([[5 + at * (30 / (n - 1)) - 1.6, y - 2.6], [5 + at * (30 / (n - 1)) + 1.6, y - 2.6], [5 + at * (30 / (n - 1)), y - 0.6]])}`;
+
+/** The lifecycle track under the incident counts: one segment per state. */
+const track = (y: number, widths: number[]) => {
+  let x = 6;
+  return svg`${widths.map((w, i) => {
+    const seg = tile(x, y, w - 0.8, 2, [1, SECOND, 1, SECOND][i % 4]);
+    x += w;
+    return seg;
+  })}`;
+};
+
 /** Pairs of bars or stems: the first series, then the second at its right. */
 const GROUPS = [5, 17, 29];
 
@@ -561,6 +593,99 @@ const ICONS = {
 
   /** Asset health overview, WidgetItem rows: the arena with no wall (no 24-hour day sent). */
   'arena-rows': svg`<ellipse cx="20" cy="13" rx="15" ry="7" stroke-width="1" opacity=${GUIDE} />${[0, 72, 144, 216, 288].map((a) => svg`<path d="M20 13L${polar(20, 13, 15, a)}" stroke-width="1" opacity=${TRACK} />`)}<ellipse cx="20" cy="13" rx="4.5" ry="2" stroke-width="1.5" />${[[10, 12], [13, 17], [27, 17], [30, 12], [20, 18.5]].map(([x, y]) => dot(x, y, 1))}`,
+
+  /** KPIs, single_value: one card, its label and the number. */
+  'kpi-value': svg`${card()}${text(7, 6, 12)}${value(7, 11, 18, 6)}`,
+
+  /** KPIs, single_value grid: four cards, a number each. */
+  'kpi-grid': svg`${[[3, 2], [21, 2], [3, 13], [21, 13]].map(([x, y]) => svg`${card(x, y, 16, 9)}${text(x + 2.5, y + 2, 7)}${value(x + 2.5, y + 4.8, 9, 2.6)}`)}`,
+
+  /** KPIs, trend: the number with its change arrow. */
+  'kpi-trend': svg`${card()}${text(7, 6, 12)}${value(7, 11, 16, 6)}${arrow(28, 14)}${text(26, 18, 6)}`,
+
+  /** KPIs, overall: the number with a status badge. */
+  'kpi-status': svg`${card()}${text(7, 6, 12)}${value(7, 11, 16, 6)}${tile(27, 5, 7, 3, SECOND)}`,
+
+  /** KPIs, comparison: the number beside the previous period's, as two bars. */
+  'kpi-compare': svg`${card()}${text(7, 6, 10)}${value(7, 11, 13, 6)}${bar(25, 18, 9, 3)}${bar(30, 18, 12, 3, SECOND)}`,
+
+  /** KPIs, high/low: the highest and lowest group, side by side. */
+  'kpi-high-low': svg`${card()}<path d="M20 5V19" stroke-width="1" opacity=${GUIDE} />${value(6, 10, 9, 4)}${arrow(9, 17)}${value(24, 10, 9, 4)}${arrow(27, 17, false)}`,
+
+  /** KPIs, high/low_overall: the overall number over the high and low. */
+  'kpi-high-low-status': svg`${card()}${value(7, 5, 14, 5)}${tile(27, 5.5, 7, 3, SECOND)}${text(7, 14, 8)}${arrow(18, 15)}${text(23, 14, 8)}${arrow(34, 15, false)}`,
+
+  /** KPIs, high/low_trend: high and low, each with a small trend line. */
+  'kpi-high-low-trend': svg`${card()}<path d="M20 5V19" stroke-width="1" opacity=${GUIDE} />${value(6, 7, 9, 4)}${spark(6, 10, [18, 16, 17, 14])}${value(24, 7, 9, 4)}${spark(24, 10, [14, 16, 15, 18])}`,
+
+  /** KPIs, advanced (line): the number, a line chart under it and supporting KPIs beside. */
+  'kpi-advanced-line': svg`${card()}${value(6, 5, 12, 4)}${spark(6, 17, [18, 15, 16, 12, 13, 10])}${[5, 11, 17].map((y) => card(26, y, 8, 4.5, SECOND))}`,
+
+  /** KPIs, advanced (bar): the number, a bar chart under it and supporting KPIs beside. */
+  'kpi-advanced-bar': svg`${card()}${value(6, 5, 12, 4)}${[4, 6, 3, 7, 5].map((h, i) => bar(6 + i * 3.6, 19, 19 - h, 2.4))}${[5, 11, 17].map((y) => card(26, y, 8, 4.5, SECOND))}`,
+
+  /** Status gauge, Antenna: the dial, and metric cards under it. */
+  gauge: svg`<path d="M10 11A10 10 0 0 1 30 11" stroke-width="2.25" opacity=${TRACK} /><path d="M10 11A10 10 0 0 1 26 5" stroke-width="2.25" />${[[4, 14], [21, 14]].map(([x, y]) => svg`${card(x, y, 15, 8)}${text(x + 2, y + 2, 6)}${tile(x + 2, y + 5, 9, 1.4)}`)}`,
+
+  /** Status gauge, Six cards: a smaller dial over more cards. */
+  'gauge-many': svg`<path d="M14 8A6 6 0 0 1 26 8" stroke-width="2" opacity=${TRACK} /><path d="M14 8A6 6 0 0 1 23.5 3.2" stroke-width="2" />${[4, 16, 28].flatMap((x) => [11, 17].map((y) => svg`${card(x, y, 9, 5)}${tile(x + 1.5, y + 2.4, 5, 1)}`))}`,
+
+  /** Loss indicator, Electrical loss: the value with its arrow, and the ticks up to the marker. */
+  loss: svg`${text(5, 3, 12)}${value(5, 7, 12, 5)}${arrow(21, 9.5, false)}${ticks(17, 12, 8)}`,
+
+  /** Loss indicator, No trend: the same with no arrow. */
+  'loss-flat': svg`${text(5, 3, 12)}${value(5, 7, 12, 5)}${ticks(17, 12, 8)}`,
+
+  /** Loss indicator, Signal degradation: a lower value, the marker early on the scale. */
+  'loss-low': svg`${text(5, 3, 15)}${value(5, 7, 9, 5)}${arrow(18, 9.5)}${ticks(17, 12, 4)}`,
+
+  /** Component asset, With image, delta and trend: the picture, the metric and its short line. */
+  asset: svg`${card()}${tile(6, 6, 8, 12, SECOND)}${text(17, 5, 9)}${value(17, 9, 9, 4)}${text(17, 16, 7)}${spark(28, 6, [15, 13, 14, 10, 11])}`,
+
+  /** Component asset, No image, delta or trend: the name and the metric only. */
+  'asset-bare': svg`${card()}${text(7, 6, 14)}${value(7, 11, 14, 5)}`,
+
+  /** Component asset, No history: the picture and the metric, with no line. */
+  'asset-flat': svg`${card()}${tile(6, 6, 8, 12, SECOND)}${text(17, 5, 9)}${value(17, 9, 11, 4)}${text(17, 16, 7)}`,
+
+  /** Component asset, Other component: no picture, a falling metric and its line. */
+  'asset-other': svg`${card()}${text(7, 5, 12)}${value(7, 9, 11, 4)}${arrow(9, 17, false)}${text(12, 16.2, 6)}${spark(24, 9, [9, 10, 12, 13, 16])}`,
+
+  /** Incidents review, Two states: the counts, and the track under them in two segments. */
+  incidents: svg`${card()}${text(6, 5, 12)}${value(6, 9, 7, 4)}${value(17, 9, 7, 4)}${track(16, [12, 16])}`,
+
+  /** Incidents review, Four states: four counts, four segments. */
+  'incidents-four': svg`${card()}${text(6, 5, 12)}${[6, 13, 20, 27].map((x) => value(x, 9, 5, 4))}${track(16, [4, 10, 8, 6])}`,
+
+  /** Incidents review, No filter: the title alone over the counts. */
+  'incidents-plain': svg`${card()}${text(6, 5, 8, 1)}${value(6, 9, 7, 4)}${value(17, 9, 7, 4)}${track(16, [12, 16])}`,
+
+  /** Incidents review, No track: the counts only. */
+  'incidents-counts': svg`${card()}${text(6, 5, 12)}${value(6, 10, 8, 5)}${value(18, 10, 8, 5)}`,
+
+  /** Power path, Fault: the score and its line, the fault banner, the metric rows. */
+  'power-fault': svg`${card()}${value(6, 4, 7, 4)}${spark(16, 15, [8, 6, 7, 5, 6])}${tile(6, 10, 28, 3, FILL * 2)}${[15, 18.5].map((y) => svg`${text(6, y, 12)}${text(28, y, 6, 1)}`)}`,
+
+  /** Power path, No active fault: the score and the rows, no banner. */
+  'power-ok': svg`${card()}${value(6, 4, 7, 4)}${spark(16, 15, [8, 6, 7, 5, 6])}${[11, 14.5, 18].map((y) => svg`${text(6, y, 12)}${text(28, y, 6, 1)}`)}`,
+
+  /** Power path, Score without points: the score with no line. */
+  'power-score': svg`${card()}${value(6, 4, 7, 4)}${tile(6, 10, 28, 3, FILL * 2)}${[15, 18.5].map((y) => svg`${text(6, y, 12)}${text(28, y, 6, 1)}`)}`,
+
+  /** Power path, Thresholds, no score: the rows, each with its status dot. */
+  'power-rows': svg`${card()}${text(6, 4.5, 14, 1)}${[9, 12.5, 16, 19.5].map((y) => svg`${text(6, y, 12)}${text(24, y, 6, 1)}${dot(33, y + 0.8, 1)}`)}`,
+
+  /** Custom widget, Chart and table: a line chart pane beside a table pane. */
+  'widget-chart-table': svg`${text(4, 2, 12, 1)}${card(4, 6, 15, 16, SECOND)}${spark(6, 11, [18, 15, 16, 11, 12, 9])}${card(21, 6, 15, 16, SECOND)}${[9, 12.5, 16, 19.5].map((y) => text(23, y, 11))}`,
+
+  /** Custom widget, KPIs, chart and text: a band of KPIs over a chart pane and a text pane. */
+  'widget-kpi-chart-text': svg`${text(4, 2, 12, 1)}${[4, 15, 26].map((x) => svg`${card(x, 5, 10, 5, SECOND)}${tile(x + 2, 7, 5, 1.4)}`)}${card(4, 12, 15, 10, SECOND)}${spark(6, 11, [19, 17, 18, 15, 16, 14])}${[14, 17, 20].map((y) => text(22, y, 13))}`,
+
+  /** Custom widget, Text and image: a text pane beside an image pane. */
+  'widget-text-image': svg`${text(4, 2, 12, 1)}${[7, 10.5, 14, 17.5].map((y) => text(5, y, 13))}${tile(21, 6, 15, 16, SECOND)}<path d="M23 20l4-5 3 3 2-2 3 4" stroke-width="1" />`,
+
+  /** Custom widget, Chart only: one pane. */
+  'widget-chart': svg`${text(4, 2, 12, 1)}${card(4, 6, 32, 16, SECOND)}${spark(7, 26, [19, 15, 17, 11, 13, 9])}`,
 } satisfies Record<string, SVGTemplateResult>;
 
 export type PresetIconId = keyof typeof ICONS;

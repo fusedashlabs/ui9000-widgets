@@ -88,9 +88,28 @@ export class SiteChartPage extends LightElement {
     this.runtime = runtime ?? {};
   }
 
-  /** A chart that needs more room than the usual height sets its own (`stageHeight`). */
-  private get stageStyle(): string {
-    return this.config.stageHeight ? `--stage-chart-height: ${this.config.stageHeight}px` : '';
+  /** "chart" or "card", from the section the page is in. */
+  private get noun(): string {
+    return this.category?.section === 'cards' ? 'card' : 'chart';
+  }
+
+  /**
+   * The stage's size (chart-page.css): a chart that needs more room than the usual height sets its own (`stageHeight`),
+   * a card its width (`stageWidth`) and `auto` height; a preset can override both.
+   */
+  private get stage(): { className: string; style: string } {
+    const preset = this.config.presets.find((p) => p.id === this.chartState?.presetId) ?? this.config.presets[0];
+    const height = preset?.stageHeight ?? this.config.stageHeight;
+    const width = preset?.stageWidth ?? this.config.stageWidth;
+    const classes = ['chart-stage', 'chart-well', 'lit'];
+    const style: string[] = [];
+    if (width) {
+      classes.push('is-fixed-width');
+      style.push(`--stage-chart-width: ${width}px`);
+    }
+    if (height === 'auto') classes.push('is-auto-height');
+    else if (height) style.push(`--stage-chart-height: ${height}px`);
+    return { className: classes.join(' '), style: style.join('; ') };
   }
 
   private get preset(): ChartPreset {
@@ -163,7 +182,7 @@ export class SiteChartPage extends LightElement {
   protected override updated(): void {
     const stage = this.querySelector<HTMLElement>('.chart-stage');
     if (!stage || !this.runtime) return;
-    const label = `${this.config.title} chart, ${this.preset.label}`;
+    const label = `${this.config.title} ${this.noun}, ${this.preset.label}`;
     if (!this.chart) {
       this.chart = document.createElement(this.config.tag);
       this.chart.setAttribute('aria-label', label);
@@ -328,7 +347,7 @@ export class SiteChartPage extends LightElement {
     </header>`;
     if (!this.runtime) {
       return html`<article class="page chart-layout">
-        <div class="chart-main">${header}<div class="chart-stage-area"><div class="chart-stage chart-well lit" style=${this.stageStyle} aria-busy="true"></div></div></div>
+        <div class="chart-main">${header}<div class="chart-stage-area"><div class=${this.stage.className} style=${this.stage.style} aria-busy="true"></div></div></div>
       </article>`;
     }
     const { preset } = this;
@@ -339,10 +358,10 @@ export class SiteChartPage extends LightElement {
         <div class="chart-main">
           ${header}
 
-          <div class="chart-stage-area"><div class="chart-stage chart-well lit" style=${this.stageStyle}></div></div>
+          <div class="chart-stage-area"><div class=${this.stage.className} style=${this.stage.style}></div></div>
         </div>
 
-        <aside class="chart-aside" aria-label="Chart settings and code">
+        <aside class="chart-aside" aria-label=${this.noun === 'card' ? 'Card settings and code' : 'Chart settings and code'}>
           <site-settings-panel
             .controls=${this.controls}
             .values=${values}

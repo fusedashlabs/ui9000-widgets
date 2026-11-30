@@ -126,6 +126,24 @@
   height: 100%;
 }
 
+/*
+ * A card's stage (the config's or preset's stageWidth and stageHeight): drawn at its own width, the frame shrinking to
+ * it, centred in the column and never wider (.is-fixed-width), and as tall as its content (.is-auto-height).
+ */
+.chart-stage.is-fixed-width {
+  width: calc(var(--stage-chart-width) + 2 * var(--stage-frame));
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.chart-stage.is-auto-height {
+  height: auto;
+}
+
+.chart-stage.is-auto-height > * {
+  height: auto;
+}
+
 /* When to use */
 .when-grid {
   display: grid;

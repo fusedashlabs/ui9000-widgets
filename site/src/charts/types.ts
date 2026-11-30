@@ -21,8 +21,13 @@ export interface ChartConfig {
   tag: string;
   /** Other words people use for this chart, for search: "column" finds Bar. */
   keywords: string[];
-  /** Height of the chart in px, for a chart that needs more room than the usual 420. */
-  stageHeight?: number;
+  /**
+   * The chart's height in px, for a chart that needs more room than the usual 420, or `auto`: as tall as its content
+   * (a card). A preset can set its own.
+   */
+  stageHeight?: number | 'auto';
+  /** The chart's width in px, for a card drawn at a set width: the stage shrinks to it, centred. A preset can set its own. */
+  stageWidth?: number;
   /**
    * Attributes the page sets that are not settings: where the element loads its files from. Set on the live element
    * and listed under Attributes; the code block shows `code`, the value a page of your own would set.
@@ -68,6 +73,9 @@ export interface PresetConfig {
   data: () => Promise<unknown>;
   /** Settings the preset starts from; the rest stay at the control defaults. */
   values?: ControlValues;
+  /** The stage's size for this preset's data, over the config's (a KPI grid needs more height than one KPI). */
+  stageHeight?: number | 'auto';
+  stageWidth?: number;
 }
 
 export interface ControlConfig {

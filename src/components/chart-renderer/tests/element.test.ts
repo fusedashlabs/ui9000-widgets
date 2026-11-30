@@ -49,6 +49,50 @@ describe('Ui9000ChartRenderer', () => {
     host.remove();
   });
 
+  // The widget objects show_workspace stores for these charts: field names by position, rows under `data`.
+  const FLOW_ROWS = [
+    { source: 'Paris', target: 'Berlin', moves: 12 },
+    { source: 'Paris', target: 'Rome', moves: 5 },
+    { source: 'Madrid', target: 'Berlin', moves: 7 },
+  ];
+  it.each([
+    [
+      'ui9000-chord-flow-chart',
+      '.ribbons path',
+      { chartType: 'chordFlowChart', name: 'chordFlowChart', xAxe: ['source'], yAxe: ['moves'], groupBy: ['target'], data: FLOW_ROWS },
+    ],
+    [
+      'ui9000-chord-network-chart',
+      '.lines path',
+      { chartType: 'chordNetworkChart', name: 'chordNetworkChart', xAxe: ['source'], yAxe: ['moves'], groupBy: ['target'], data: FLOW_ROWS },
+    ],
+    [
+      'ui9000-gantt-chart',
+      '.gantt-plot',
+      {
+        chartType: 'ganttChart',
+        name: 'gantt-chart',
+        xAxe: ['task', 'start_date', 'end_date'],
+        yAxe: [],
+        data: [
+          { task: 'Research', start_date: '2026-11-02', end_date: '2026-11-13' },
+          { task: 'Build', start_date: '2026-11-16', end_date: '2026-12-04' },
+        ],
+      },
+    ],
+  ])('mounts %s for the widget object show_workspace stores', async (tag, plot, widget) => {
+    const host = document.createElement('ui9000-chart-renderer');
+    host.setAttribute('data', JSON.stringify(widget));
+    host.style.width = '800px';
+    host.style.height = '480px';
+    document.body.appendChild(host);
+
+    await waitFor(() => !!host.shadowRoot?.querySelector(`.host ${tag}`));
+    const chart = host.shadowRoot!.querySelector(tag) as HTMLElement & { updateComplete?: Promise<unknown> };
+    await waitFor(() => !!chart.shadowRoot?.querySelector(plot));
+    host.remove();
+  });
+
   it('mounts ui9000-loss-indicator for a lossIndicator payload', async () => {
     const host = document.createElement('ui9000-chart-renderer');
     host.setAttribute(

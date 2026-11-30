@@ -20,6 +20,9 @@ export {
   loadWaterfallChart,
   loadSankeyChart,
   loadFlowSankeyChart,
+  loadChordFlowChart,
+  loadChordNetworkChart,
+  loadGanttChart,
   loadParallelCoordinatesChart,
   loadPieChart,
   loadBandUtilizationChart,
@@ -118,6 +121,15 @@ import {
   registerFlowSankeyChart,
   Ui9000FlowSankeyChart,
 } from './components/flow-sankey-chart/index.js';
+import {
+  registerChordFlowChart,
+  Ui9000ChordFlowChart,
+} from './components/chord-flow-chart/index.js';
+import {
+  registerChordNetworkChart,
+  Ui9000ChordNetworkChart,
+} from './components/chord-network-chart/index.js';
+import { registerGanttChart, Ui9000GanttChart } from './components/gantt-chart/index.js';
 import {
   registerParallelCoordinatesChart,
   Ui9000ParallelCoordinatesChart,
@@ -320,6 +332,12 @@ export {
   registerSankeyChart,
   Ui9000FlowSankeyChart,
   registerFlowSankeyChart,
+  Ui9000ChordFlowChart,
+  registerChordFlowChart,
+  Ui9000ChordNetworkChart,
+  registerChordNetworkChart,
+  Ui9000GanttChart,
+  registerGanttChart,
   Ui9000ParallelCoordinatesChart,
   registerParallelCoordinatesChart,
   Ui9000PieChart,
@@ -430,6 +448,9 @@ export function registerAllCharts(): void {
   registerWaterfallChart();
   registerSankeyChart();
   registerFlowSankeyChart();
+  registerChordFlowChart();
+  registerChordNetworkChart();
+  registerGanttChart();
   registerParallelCoordinatesChart();
   registerPieChart();
   registerBandUtilizationChart();
@@ -659,6 +680,46 @@ export {
   type FlowSankeyModel,
   flowSankeyChartMetadata,
 } from './components/flow-sankey-chart/index.js';
+
+export {
+  normalizeChordFlowData,
+  renderChordFlowChart,
+  MAX_CHORD_LINKS,
+  type ChordFlowFusePayload,
+  type ChordFlowGraphPayload,
+  type ChordFlowHover,
+  type ChordFlowInput,
+  type ChordFlowLinkDatum,
+  type ChordFlowModel,
+  chordFlowChartMetadata,
+} from './components/chord-flow-chart/index.js';
+
+export {
+  normalizeChordNetworkData,
+  renderChordNetwork,
+  MAX_NETWORK_LINKS,
+  type ChordNetworkFusePayload,
+  type ChordNetworkGraphPayload,
+  type ChordNetworkHover,
+  type ChordNetworkInput,
+  type ChordNetworkLinkDatum,
+  type ChordNetworkModel,
+  chordNetworkChartMetadata,
+} from './components/chord-network-chart/index.js';
+
+export {
+  normalizeGanttData,
+  renderGanttChart,
+  MAX_GANTT_TASKS,
+  type GanttFusePayload,
+  type GanttGraphPayload,
+  type GanttHover,
+  type GanttInput,
+  type GanttModel,
+  type GanttTask,
+  type GanttTaskDatum,
+  ganttChartMetadata,
+} from './components/gantt-chart/index.js';
 
 export {
   normalizeParallelCoordinatesData,

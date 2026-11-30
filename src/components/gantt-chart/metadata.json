@@ -1,0 +1,227 @@
+{
+  "id": "gantt-chart",
+  "tag": "ui9000-gantt-chart",
+  "title": "Gantt Chart",
+  "description": "Chat-optimized Gantt in D3: a table of the tasks beside a timeline of bars, grouped by phase, with milestones, progress and dependencies. Click a phase to collapse it; click a bar to trace its dependency chain.",
+  "chartTypeKeys": [
+    "ganttChart"
+  ],
+  "source": "fusedash-design-kit: ganttChart",
+  "stack": "d3",
+  "lazyImport": "@ui9000/widgets/lazy/gantt-chart",
+  "entry": "@ui9000/widgets/gantt-chart",
+  "usageConditions": {
+    "host": "mcp-chat",
+    "notFor": "fusedash-editor",
+    "mapsExcluded": true
+  },
+  "allowedActions": [
+    "hover",
+    "select",
+    "resize"
+  ],
+  "propsSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "data": {
+        "oneOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "start"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "start": {
+                  "type": "string",
+                  "description": "ISO date."
+                },
+                "end": {
+                  "type": "string",
+                  "description": "Last day. Without it the task is a milestone."
+                },
+                "group": {
+                  "type": "string",
+                  "description": "The phase."
+                },
+                "dependsOn": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Names of the tasks this one waits for."
+                },
+                "progress": {
+                  "type": "number",
+                  "description": "0-1, or 0-100."
+                },
+                "assignee": {
+                  "type": "string"
+                },
+                "effort": {
+                  "type": "number",
+                  "description": "Hours."
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "tasks"
+            ],
+            "properties": {
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "start"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "start": {
+                      "type": "string",
+                      "description": "ISO date."
+                    },
+                    "end": {
+                      "type": "string",
+                      "description": "Last day. Without it the task is a milestone."
+                    },
+                    "group": {
+                      "type": "string",
+                      "description": "The phase."
+                    },
+                    "dependsOn": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ],
+                      "description": "Names of the tasks this one waits for."
+                    },
+                    "progress": {
+                      "type": "number",
+                      "description": "0-1, or 0-100."
+                    },
+                    "assignee": {
+                      "type": "string"
+                    },
+                    "effort": {
+                      "type": "number",
+                      "description": "Hours."
+                    }
+                  }
+                }
+              },
+              "labels": {
+                "type": "object"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "xAxe": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "[task, start, end, dependsOn, assignee]; the last three are optional."
+              },
+              "yAxe": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "[progress, effort]; both optional."
+              },
+              "groupBy": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ],
+                "description": "The phase field."
+              },
+              "axisDetails": {
+                "type": "object"
+              },
+              "palette": {
+                "type": "object",
+                "properties": {
+                  "customColors": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "hex"
+                      ],
+                      "properties": {
+                        "hex": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "showLegend": {
+        "type": "boolean",
+        "default": true
+      },
+      "showTooltip": {
+        "type": "boolean",
+        "default": true
+      },
+      "today": {
+        "type": "string",
+        "description": "ISO date the Today marker stands on. Defaults to the clock."
+      }
+    },
+    "required": [
+      "data"
+    ]
+  }
+}

@@ -1,0 +1,226 @@
+{
+  "chartType": "ganttChart",
+  "name": "Product launch plan",
+  "xAxe": [
+    "task",
+    "start",
+    "end",
+    "dependsOn",
+    "assignee"
+  ],
+  "yAxe": [
+    "progress",
+    "effort"
+  ],
+  "groupBy": [
+    "phase"
+  ],
+  "axisDetails": {
+    "task": {
+      "label": "Task name"
+    },
+    "phase": {
+      "label": "Phase"
+    },
+    "progress": {
+      "label": "Progress"
+    },
+    "effort": {
+      "label": "Effort hours"
+    },
+    "start": {
+      "label": "Start"
+    },
+    "end": {
+      "label": "End"
+    },
+    "dependsOn": {
+      "label": "Depends on"
+    },
+    "assignee": {
+      "label": "Assignee"
+    }
+  },
+  "data": [
+    {
+      "task": "Market research and insights",
+      "phase": "Research",
+      "start": "2026-11-06",
+      "end": "2026-11-11",
+      "dependsOn": "",
+      "assignee": "Mihai",
+      "progress": 100,
+      "effort": 24
+    },
+    {
+      "task": "Customer interviews",
+      "phase": "Research",
+      "start": "2026-11-08",
+      "end": "2026-11-15",
+      "dependsOn": "",
+      "assignee": "Elena",
+      "progress": 100,
+      "effort": 30
+    },
+    {
+      "task": "Competitor analysis",
+      "phase": "Research",
+      "start": "2026-11-12",
+      "end": "2026-11-16",
+      "dependsOn": "Market research and insights",
+      "assignee": "Mihai",
+      "progress": 100,
+      "effort": 16
+    },
+    {
+      "task": "Research sign-off",
+      "phase": "Research",
+      "start": "2026-11-17",
+      "end": null,
+      "dependsOn": "Customer interviews, Competitor analysis",
+      "assignee": "Sara",
+      "progress": 100,
+      "effort": 2
+    },
+    {
+      "task": "Buyer persona brief",
+      "phase": "Design",
+      "start": "2026-11-18",
+      "end": "2026-11-23",
+      "dependsOn": "Research sign-off",
+      "assignee": "Elena",
+      "progress": 100,
+      "effort": 12
+    },
+    {
+      "task": "Wireframes",
+      "phase": "Design",
+      "start": "2026-11-20",
+      "end": "2026-11-27",
+      "dependsOn": "Research sign-off",
+      "assignee": "Julia",
+      "progress": 100,
+      "effort": 32
+    },
+    {
+      "task": "Visual design",
+      "phase": "Design",
+      "start": "2026-11-27",
+      "end": "2026-12-05",
+      "dependsOn": "Wireframes",
+      "assignee": "Julia",
+      "progress": 33,
+      "effort": 40
+    },
+    {
+      "task": "Design review",
+      "phase": "Design",
+      "start": "2026-12-06",
+      "end": null,
+      "dependsOn": "Visual design",
+      "assignee": "Sara",
+      "progress": 0,
+      "effort": 3
+    },
+    {
+      "task": "API and data model",
+      "phase": "Development",
+      "start": "2026-11-24",
+      "end": "2026-12-05",
+      "dependsOn": "Wireframes",
+      "assignee": "Andrei",
+      "progress": 50,
+      "effort": 60
+    },
+    {
+      "task": "Front-end build",
+      "phase": "Development",
+      "start": "2026-12-03",
+      "end": "2026-12-16",
+      "dependsOn": "Visual design",
+      "assignee": "Andrei",
+      "progress": 0,
+      "effort": 70
+    },
+    {
+      "task": "Payments integration",
+      "phase": "Development",
+      "start": "2026-12-08",
+      "end": "2026-12-15",
+      "dependsOn": "API and data model",
+      "assignee": "Mihai",
+      "progress": 0,
+      "effort": 36
+    },
+    {
+      "task": "QA test plan",
+      "phase": "Testing",
+      "start": "2026-12-04",
+      "end": "2026-12-07",
+      "dependsOn": "",
+      "assignee": "Elena",
+      "progress": 0,
+      "effort": 10
+    },
+    {
+      "task": "Beta with 50 customers",
+      "phase": "Testing",
+      "start": "2026-12-17",
+      "end": "2026-12-26",
+      "dependsOn": "Front-end build, Payments integration",
+      "assignee": "Sara",
+      "progress": 0,
+      "effort": 20
+    },
+    {
+      "task": "Fix beta issues",
+      "phase": "Testing",
+      "start": "2026-12-24",
+      "end": "2026-12-30",
+      "dependsOn": "Beta with 50 customers",
+      "assignee": "Andrei",
+      "progress": 0,
+      "effort": 28
+    },
+    {
+      "task": "Pricing and packaging",
+      "phase": "Launch",
+      "start": "2026-12-12",
+      "end": "2026-12-16",
+      "dependsOn": "Buyer persona brief",
+      "assignee": "Sara",
+      "progress": 0,
+      "effort": 8
+    },
+    {
+      "task": "Launch campaign",
+      "phase": "Launch",
+      "start": "2026-12-22",
+      "end": "2027-01-02",
+      "dependsOn": "Pricing and packaging",
+      "assignee": "Elena",
+      "progress": 0,
+      "effort": 24
+    },
+    {
+      "task": "Sales enablement",
+      "phase": "Launch",
+      "start": "2026-12-26",
+      "end": "2026-12-31",
+      "dependsOn": "Pricing and packaging",
+      "assignee": "Mihai",
+      "progress": 0,
+      "effort": 14
+    },
+    {
+      "task": "Launch day",
+      "phase": "Launch",
+      "start": "2027-01-02",
+      "end": null,
+      "dependsOn": "Fix beta issues, Launch campaign",
+      "assignee": "Sara",
+      "progress": 0,
+      "effort": 4
+    }
+  ]
+}

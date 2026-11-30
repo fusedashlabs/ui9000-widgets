@@ -1,0 +1,206 @@
+{
+  "chartType": "chordFlowChart",
+  "name": "Triage outcomes",
+  "xAxe": [
+    "source"
+  ],
+  "yAxe": [
+    "events"
+  ],
+  "groupBy": [
+    "outcome"
+  ],
+  "axisDetails": {
+    "source": {
+      "label": "Events in, by source"
+    },
+    "outcome": {
+      "label": "What the step did"
+    },
+    "events": {
+      "label": "Events"
+    }
+  },
+  "data": [
+    {
+      "source": "Rule evaluation",
+      "outcome": "Closed with signed evidence",
+      "events": 2
+    },
+    {
+      "source": "Rule evaluation",
+      "outcome": "Escalated to on-call",
+      "events": 4
+    },
+    {
+      "source": "Rule evaluation",
+      "outcome": "Waiting on a person",
+      "events": 6
+    },
+    {
+      "source": "Identity",
+      "outcome": "Resolved automatically",
+      "events": 21
+    },
+    {
+      "source": "Identity",
+      "outcome": "Closed with signed evidence",
+      "events": 9
+    },
+    {
+      "source": "Identity",
+      "outcome": "Waiting on a person",
+      "events": 2
+    },
+    {
+      "source": "Primary Mesh",
+      "outcome": "Resolved automatically",
+      "events": 9
+    },
+    {
+      "source": "Primary Mesh",
+      "outcome": "Closed with signed evidence",
+      "events": 5
+    },
+    {
+      "source": "Primary Mesh",
+      "outcome": "Escalated to on-call",
+      "events": 7
+    },
+    {
+      "source": "Primary Mesh",
+      "outcome": "Waiting on a person",
+      "events": 9
+    },
+    {
+      "source": "Signature",
+      "outcome": "Resolved automatically",
+      "events": 30
+    },
+    {
+      "source": "Signature",
+      "outcome": "Closed with signed evidence",
+      "events": 1
+    },
+    {
+      "source": "Signature",
+      "outcome": "Escalated to on-call",
+      "events": 3
+    },
+    {
+      "source": "Signature",
+      "outcome": "Waiting on a person",
+      "events": 5
+    },
+    {
+      "source": "Anomaly",
+      "outcome": "Resolved automatically",
+      "events": 18
+    },
+    {
+      "source": "Anomaly",
+      "outcome": "Closed with signed evidence",
+      "events": 8
+    },
+    {
+      "source": "Anomaly",
+      "outcome": "Escalated to on-call",
+      "events": 10
+    },
+    {
+      "source": "Anomaly",
+      "outcome": "Waiting on a person",
+      "events": 1
+    },
+    {
+      "source": "Threat intel",
+      "outcome": "Resolved automatically",
+      "events": 6
+    },
+    {
+      "source": "Threat intel",
+      "outcome": "Closed with signed evidence",
+      "events": 4
+    },
+    {
+      "source": "Threat intel",
+      "outcome": "Escalated to on-call",
+      "events": 6
+    },
+    {
+      "source": "Threat intel",
+      "outcome": "Waiting on a person",
+      "events": 8
+    },
+    {
+      "source": "File analysis",
+      "outcome": "Resolved automatically",
+      "events": 27
+    },
+    {
+      "source": "File analysis",
+      "outcome": "Escalated to on-call",
+      "events": 2
+    },
+    {
+      "source": "File analysis",
+      "outcome": "Waiting on a person",
+      "events": 4
+    },
+    {
+      "source": "Network telemetry",
+      "outcome": "Resolved automatically",
+      "events": 15
+    },
+    {
+      "source": "Network telemetry",
+      "outcome": "Closed with signed evidence",
+      "events": 7
+    },
+    {
+      "source": "Network telemetry",
+      "outcome": "Escalated to on-call",
+      "events": 9
+    },
+    {
+      "source": "Endpoint agent",
+      "outcome": "Resolved automatically",
+      "events": 3
+    },
+    {
+      "source": "Endpoint agent",
+      "outcome": "Closed with signed evidence",
+      "events": 3
+    },
+    {
+      "source": "Endpoint agent",
+      "outcome": "Escalated to on-call",
+      "events": 5
+    },
+    {
+      "source": "Endpoint agent",
+      "outcome": "Waiting on a person",
+      "events": 7
+    },
+    {
+      "source": "User report",
+      "outcome": "Resolved automatically",
+      "events": 24
+    },
+    {
+      "source": "User report",
+      "outcome": "Closed with signed evidence",
+      "events": 10
+    },
+    {
+      "source": "User report",
+      "outcome": "Escalated to on-call",
+      "events": 1
+    },
+    {
+      "source": "User report",
+      "outcome": "Waiting on a person",
+      "events": 3
+    }
+  ]
+}

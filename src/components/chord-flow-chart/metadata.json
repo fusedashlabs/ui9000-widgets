@@ -1,0 +1,200 @@
+{
+  "id": "chord-flow-chart",
+  "tag": "ui9000-chord-flow-chart",
+  "title": "Chord Flow Chart",
+  "description": "Chat-optimized chord flow in D3. Sources fill the left half of a disc, targets the right, and a ribbon as wide as the flow joins each pair. Hover or click to follow one flow or node.",
+  "chartTypeKeys": [
+    "chordFlowChart"
+  ],
+  "source": "fusedash-design-kit: chordFlowChart",
+  "stack": "d3",
+  "lazyImport": "@ui9000/widgets/lazy/chord-flow-chart",
+  "entry": "@ui9000/widgets/chord-flow-chart",
+  "usageConditions": {
+    "host": "mcp-chat",
+    "notFor": "fusedash-editor",
+    "mapsExcluded": true
+  },
+  "allowedActions": [
+    "hover",
+    "select",
+    "resize"
+  ],
+  "propsSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "data": {
+        "oneOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "source",
+                "target",
+                "value"
+              ],
+              "properties": {
+                "source": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "links"
+            ],
+            "properties": {
+              "links": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "source",
+                    "target",
+                    "value"
+                  ],
+                  "properties": {
+                    "source": {
+                      "type": "string"
+                    },
+                    "target": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "number"
+                    }
+                  }
+                }
+              },
+              "sourceLabel": {
+                "type": "string"
+              },
+              "targetLabel": {
+                "type": "string"
+              },
+              "valueLabel": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "xAxe": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              },
+              "yAxe": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              },
+              "groupBy": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              },
+              "arrangeBy": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Editor-built flows keep [sourceField, targetField] here."
+              },
+              "display": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Editor-built Sankeys keep [measureField] here."
+              },
+              "axisDetails": {
+                "type": "object"
+              },
+              "palette": {
+                "type": "object",
+                "properties": {
+                  "customColors": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "hex"
+                      ],
+                      "properties": {
+                        "hex": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "showLegend": {
+        "type": "boolean",
+        "default": true
+      },
+      "showTooltip": {
+        "type": "boolean",
+        "default": true
+      },
+      "sourceLabel": {
+        "type": "string"
+      },
+      "targetLabel": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "data"
+    ]
+  }
+}

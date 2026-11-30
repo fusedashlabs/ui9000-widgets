@@ -65,6 +65,18 @@ const entries = {
     __dirname,
     'src/components/flow-sankey-chart/index.ts',
   ),
+  'components/chord-flow-chart/index': resolve(
+    __dirname,
+    'src/components/chord-flow-chart/index.ts',
+  ),
+  'components/chord-network-chart/index': resolve(
+    __dirname,
+    'src/components/chord-network-chart/index.ts',
+  ),
+  'components/gantt-chart/index': resolve(
+    __dirname,
+    'src/components/gantt-chart/index.ts',
+  ),
   'components/parallel-coordinates-chart/index': resolve(
     __dirname,
     'src/components/parallel-coordinates-chart/index.ts',
@@ -198,6 +210,9 @@ const entries = {
     __dirname,
     'src/lazy/flow-sankey-chart.ts',
   ),
+  'lazy/chord-flow-chart': resolve(__dirname, 'src/lazy/chord-flow-chart.ts'),
+  'lazy/chord-network-chart': resolve(__dirname, 'src/lazy/chord-network-chart.ts'),
+  'lazy/gantt-chart': resolve(__dirname, 'src/lazy/gantt-chart.ts'),
   'lazy/parallel-coordinates-chart': resolve(
     __dirname,
     'src/lazy/parallel-coordinates-chart.ts',

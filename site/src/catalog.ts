@@ -125,7 +125,12 @@ export const CATEGORIES: CategoryEntry[] = [
     id: 'flow',
     label: 'Flow',
     description: 'Visualize flow and quantities between categories or stages.',
-    types: [type('Flow sankey', ['stages', 'funnel']), type('Sankey', ['alluvial', 'flow diagram'])],
+    types: [
+      type('Flow sankey', ['stages', 'funnel']),
+      type('Sankey', ['alluvial', 'flow diagram']),
+      type('Chord flow', ['chord', 'circular flow', 'ribbons']),
+      type('Chord network', ['chord', 'circular', 'many names']),
+    ],
     // The multi-stage Flow sankey needs more room than a card; the plain Sankey reads at card size.
     preview: { typeId: 'sankey', load: () => asStoryModule(import('../../src/stories/SankeyChart.stories.js')), story: 'Default' },
   },
@@ -135,6 +140,13 @@ export const CATEGORIES: CategoryEntry[] = [
     description: 'Show how an initial value is affected by a series of positive or negative changes.',
     types: [type('Waterfall', ['bridge', 'cascade', 'variance'])],
     preview: { typeId: 'waterfall', load: () => asStoryModule(import('../../src/stories/WaterfallChart.stories.js')), story: 'Horizontal' },
+  },
+  {
+    id: 'schedule',
+    label: 'Schedule',
+    description: 'Plan work over time: tasks in phases, how long each takes and what waits for what.',
+    types: [type('Gantt', ['timeline', 'plan', 'project', 'milestones'])],
+    preview: { typeId: 'gantt', load: () => asStoryModule(import('../../src/stories/GanttChart.stories.js')), story: 'Default' },
   },
 ];
 

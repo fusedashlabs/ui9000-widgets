@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.10.0 — 2026-11-30
+
 ### Breaking
 
 - **reasoning-orchestration-graph**: the stage chart above the plot is gone, with its `show-top-chart` attribute and `top-chart` part, and the payload's `summary`, `summaryLabel` and `criterion` are no longer read. The refinement pipeline and compute scaling panels are gone too, and the payload's `pipeline` and `scaling` are no longer read. `renderTopChart`, `renderScalingChart`, `breadthByDepth`, `ComputeScaling` and `Pipeline` are no longer exported from `@fusedashlabs/widgets/reasoning-orchestration-graph`. `orchestrationPalette` no longer returns `pathMid`: the highlighted path's middle now follows its two ends.

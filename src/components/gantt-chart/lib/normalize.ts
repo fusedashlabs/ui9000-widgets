@@ -11,6 +11,8 @@ import type {
 
 export const DAY_MS = 86_400_000;
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}/;
+
 /** Past this many tasks the chart keeps the first ones. */
 export const MAX_GANTT_TASKS = 500;
 
@@ -28,8 +30,14 @@ export const DEFAULT_LABELS: GanttLabels = {
 /** Whole days since 1970-01-01 (UTC) for a date, or null when it is not one. */
 export function toDay(value: unknown): number | null {
   if (value === null || value === undefined || value === '') return null;
-  const ms = new Date(value as string | number).getTime();
-  return Number.isFinite(ms) ? Math.floor(ms / DAY_MS) : null;
+  const date = new Date(value as string | number);
+  if (!Number.isFinite(date.getTime())) return null;
+  // `2026-11-06` reads as UTC midnight; "Nov 6, 2026" as local midnight, which
+  // is the day before in UTC when the zone is ahead of it.
+  if (typeof value === 'string' && !ISO_DATE.test(value.trim())) {
+    return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY_MS);
+  }
+  return Math.floor(date.getTime() / DAY_MS);
 }
 
 const toNumber = (value: unknown): number | null => {

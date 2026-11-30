@@ -71,6 +71,11 @@ describe('normalizeGanttData', () => {
     expect(toDay('nope')).toBeNull();
   });
 
+  it('reads a date written out as the day it names, whatever the time zone', () => {
+    expect(toDay('Nov 6, 2026')).toBe(toDay('2026-11-06'));
+    expect(toDay('2026-11-06T23:30:00Z')).toBe(toDay('2026-11-06'));
+  });
+
   it('is empty for nothing it can draw', () => {
     expect(normalizeGanttData(null).tasks).toEqual([]);
     expect(normalizeGanttData({ data: [] }).tasks).toEqual([]);

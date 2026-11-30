@@ -140,7 +140,7 @@ export function renderGanttChart(container: HTMLElement, options: RenderGanttOpt
   };
   const traced = (): boolean => !!selectedId && rows.some((r) => r.kind === 'task' && r.task.id === selectedId);
 
-  const select_ = (id: string): void => {
+  const traceTask = (id: string): void => {
     selectedId = selectedId === id ? null : id;
     apply();
   };
@@ -257,7 +257,7 @@ export function renderGanttChart(container: HTMLElement, options: RenderGanttOpt
           .style('cursor', 'pointer')
           .on('mouseenter', onEnter)
           .on('mouseleave', onLeaveRow)
-          .on('click', () => (row.kind === 'group' ? toggleGroup(row.group.name) : select_(row.task.id)));
+          .on('click', () => (row.kind === 'group' ? toggleGroup(row.group.name) : traceTask(row.task.id)));
         for (const column of layout.columns) fillCell(el, column, row, model, grouped, collapsed, theme);
         tableRows.push({ row, el });
       }
@@ -311,7 +311,7 @@ export function renderGanttChart(container: HTMLElement, options: RenderGanttOpt
         })
         .on('click', (event: MouseEvent) => {
           event.stopPropagation();
-          select_(task.id);
+          traceTask(task.id);
         });
 
       if (task.milestone) {

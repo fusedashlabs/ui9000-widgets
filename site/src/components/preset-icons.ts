@@ -90,6 +90,124 @@ const ribbon = (x1: number, y1: number, x2: number, y2: number, h: number, opaci
 const radarPoints = (radii: number[]): Array<[number, number]> =>
   radii.map((r, i) => polar(20, 12, r, (i * 360) / radii.length).split(' ').map(Number) as [number, number]);
 
+/** A filled polygon through points. */
+const shape = (points: Array<[number, number]>, opacity = 1) =>
+  svg`<path d="${points.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join('')}Z" fill="currentColor" stroke="none" opacity=${opacity} />`;
+
+/** Five regions that tile a small map, for the map icons. */
+const REGIONS: Array<Array<[number, number]>> = [
+  [[4, 6], [12, 4], [15, 9], [11, 14], [5, 12]],
+  [[12, 4], [22, 3], [23, 9], [15, 9]],
+  [[15, 9], [23, 9], [24, 16], [17, 19], [11, 14]],
+  [[22, 3], [33, 5], [36, 11], [30, 13], [23, 9]],
+  [[23, 9], [30, 13], [31, 20], [24, 16]],
+];
+
+/** The regions' outlines, the map under bubbles, spikes and markers. */
+const regionOutlines = () => REGIONS.map((r) => poly(r, GUIDE, 1, true));
+
+/** A spike: a thin triangle standing on (x, y), `h` tall. */
+const spike = (x: number, y: number, h: number, opacity = 1) => shape([[x - 1.3, y], [x, y - h], [x + 1.3, y]], opacity);
+
+/** A map pin: a head over a short stem ending at (x, y). */
+const pin = (x: number, y: number) => svg`<path d="M${x} ${y}V${y - 3}" stroke-width="1.25" />${dot(x, y - 4.2, 1.9)}`;
+
+/** A diamond centred on (x, y): a claim. */
+const diamond = (x: number, y: number, r = 1.7, opacity = 1) => shape([[x, y - r], [x + r, y], [x, y + r], [x - r, y]], opacity);
+
+const ellipse = (cx: number, cy: number, rx: number, ry: number, opacity = GUIDE) =>
+  svg`<ellipse cx=${cx} cy=${cy} rx=${rx} ry=${ry} stroke-width="1" opacity=${opacity} />`;
+
+/** A cloud of `n` dots around (cx, cy), laid on a sunflower spiral so it reads as a crowd, with a ring round it. */
+const cloud = (cx: number, cy: number, r: number, n: number, ringed = true) =>
+  svg`${ringed ? ring(r + 1.4, GUIDE, cx, cy) : null}${Array.from({ length: n }, (_, i) => {
+    const d = r * Math.sqrt((i + 0.5) / n);
+    const a = i * 137.5;
+    return dot(round(cx + d * Math.sin((a * Math.PI) / 180)), round(cy - d * Math.cos((a * Math.PI) / 180)), 0.7);
+  })}`;
+
+/** Nodes as [x, y, r] and links as index pairs: a node-link graph. */
+const graph = (nodes: Array<[number, number, number]>, links: Array<[number, number]>) =>
+  svg`${links.map(([a, b]) => svg`<path d="M${nodes[a][0]} ${nodes[a][1]}L${nodes[b][0]} ${nodes[b][1]}" stroke-width="1" opacity=${SECOND} />`)}${nodes.map(([x, y, r]) => dot(x, y, r))}`;
+
+/** A goal's tree on the baseline: a trunk that forks into tips, `h` tall. */
+const tree = (x: number, h: number, opacity = 1) => {
+  const fork = FLOOR - h * 0.55;
+  const top = FLOOR - h;
+  return svg`<g opacity=${opacity}><path d="M${x} ${FLOOR}V${fork}M${x} ${fork}L${x - h * 0.3} ${top}M${x} ${fork}V${top}M${x} ${fork}L${x + h * 0.3} ${top}" stroke-width="1.25" />${[
+    x - h * 0.3,
+    x,
+    x + h * 0.3,
+  ].map((tx) => dot(round(tx), top, 1.1))}</g>`;
+};
+
+/** A line from a goal's root up to a resource group at the top, curving as it rises. */
+const rise = (x1: number, x2: number, opacity = SECOND) =>
+  svg`<path d="M${x1} ${FLOOR}C${x1} 10 ${x2} 10 ${x2} 4" stroke-width="1" opacity=${opacity} />`;
+
+/** A half ring over the baseline round the reasoning graph's root: a stage. */
+const halfRing = (r: number) => svg`<path d="M${20 - r} ${FLOOR}A${r} ${r} 0 0 1 ${20 + r} ${FLOOR}" stroke-width="1" opacity=${GUIDE} />`;
+
+/** From the root (20, 21) out to a point at radius `r`, `angle` degrees off vertical. */
+const fanPoint = (r: number, angle: number): [number, number] => polar(20, FLOOR, r, angle).split(' ').map(Number) as [number, number];
+
+/** Reasoning paths: each a list of [radius, angle] steps out from the root; the first drawn bold as the active path. */
+const fan = (paths: Array<Array<[number, number]>>, activeFirst = true) =>
+  svg`${paths.map((steps, i) => {
+    const points: Array<[number, number]> = [[20, FLOOR], ...steps.map(([r, a]) => fanPoint(r, a))];
+    const active = activeFirst && i === 0;
+    return svg`${poly(points, active ? 1 : SECOND, active ? 1.75 : 1)}${points.slice(1).map(([x, y]) => dot(x, y, active ? 1.5 : 1.1, active ? 1 : SECOND))}`;
+  })}`;
+
+/** Points of a curve y = f(p) for p from 0 to 1, across the plot, for the impurity icons. */
+const curve = (f: (p: number) => number, steps = 12): Array<[number, number]> =>
+  Array.from({ length: steps + 1 }, (_, i) => [round(4 + (32 * i) / steps), round(FLOOR - 17 * f(i / steps))]);
+
+const entropy = (p: number) => (p <= 0 || p >= 1 ? 0 : -(p * Math.log2(p) + (1 - p) * Math.log2(1 - p)));
+const gini = (p: number) => 2 * 2 * p * (1 - p) * 0.5;
+const misclassification = (p: number) => 2 * Math.min(p, 1 - p) * 0.5;
+
+const dashed = (points: Array<[number, number]>, width = 1.75) =>
+  svg`<path d="${points.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join('')}" stroke-width=${width} stroke-dasharray="2.5 2" />`;
+
+/** Bias and variance: bias (dips, then climbs), variance (creeps up) and their total, bold. */
+const TRADEOFF = svg`${poly([[4, 13.2], [10, 18.3], [15.6, 19.2], [21.5, 18.8], [24.4, 17.6], [27.3, 15], [30.2, 12.5], [36, 6.5]], SECOND)}${poly(
+  [[4, 19.2], [12, 18.3], [20, 17.5], [28, 16.6], [36, 16.1]],
+  SECOND,
+)}${poly([[4, 13.2], [10, 15.6], [18.5, 16.5], [24.4, 14.7], [27.3, 12.7], [30.2, 8.7], [36, 2.7]], 1, 1.75)}`;
+
+/** A card's edge, for the Cards icons: they draw the card itself, with its values inside. */
+const card = (x = 3, y = 2, w = 34, h = 20, opacity = GUIDE) =>
+  svg`<rect x=${x} y=${y} width=${w} height=${h} rx="2" stroke-width="1" opacity=${opacity} />`;
+
+/** A line of text in a card: a thin bar. */
+const text = (x: number, y: number, w: number, opacity = SECOND) => tile(x, y, w, 1.6, opacity);
+
+/** A headline number in a card: a thick bar. */
+const value = (x: number, y: number, w: number, h = 5) => tile(x, y, w, h);
+
+/** A small up (or down) arrowhead beside a value. */
+const arrow = (x: number, y: number, up = true, opacity = 1) =>
+  shape(up ? [[x - 1.6, y + 1.2], [x, y - 1.2], [x + 1.6, y + 1.2]] : [[x - 1.6, y - 1.2], [x, y + 1.2], [x + 1.6, y - 1.2]], opacity);
+
+/** A short line chart inside a card, from (x, y0) over width w. */
+const spark = (x: number, w: number, ys: number[], opacity = 1) =>
+  poly(ys.map((y, i) => [round(x + (w * i) / (ys.length - 1)), y] as [number, number]), opacity, 1.25);
+
+/** A row of threshold ticks with a marker on the value (Loss indicator): `at` of `n` ticks lit. */
+const ticks = (y: number, n: number, at: number) =>
+  svg`${Array.from({ length: n }, (_, i) => tile(5 + i * (30 / (n - 1)) - 0.5, y, 1, 4, i < at ? 1 : TRACK))}${shape([[5 + at * (30 / (n - 1)) - 1.6, y - 2.6], [5 + at * (30 / (n - 1)) + 1.6, y - 2.6], [5 + at * (30 / (n - 1)), y - 0.6]])}`;
+
+/** The lifecycle track under the incident counts: one segment per state. */
+const track = (y: number, widths: number[]) => {
+  let x = 6;
+  return svg`${widths.map((w, i) => {
+    const seg = tile(x, y, w - 0.8, 2, [1, SECOND, 1, SECOND][i % 4]);
+    x += w;
+    return seg;
+  })}`;
+};
+
 /** Pairs of bars or stems: the first series, then the second at its right. */
 const GROUPS = [5, 17, 29];
 
@@ -313,6 +431,270 @@ const ICONS = {
   'area-bars': svg`${guide()}${fill([10, 7, 9, 4, 6, 3], FILL * 0.6)}${GROUPS.map(
     (x, i) => svg`${bar(x, FLOOR, FLOOR - [8, 11, 7][i], 3)}${bar(x + 4, FLOOR, FLOOR - [5, 8, 10][i], 3, SECOND)}`,
   )}${line([10, 7, 9, 4, 6, 3])}`,
+
+  /** Map, Choropleth: countries filled by their value. */
+  'map-fill': svg`${REGIONS.map((r, i) => shape(r, [1, 0.45, 0.7, 0.3, 0.85][i]))}`,
+
+  /** Map, Bubbles: circles sized by value on the countries. */
+  'map-bubbles': svg`${regionOutlines()}${[[9, 9, 3], [18, 6, 1.8], [19, 14, 3.5], [29, 8, 2.5], [27, 16, 1.6]].map(([x, y, r]) => dot(x, y, r))}`,
+
+  /** Map, Spikes: spikes as tall as the value on the countries. */
+  'map-spikes': svg`${regionOutlines()}${[[9, 11, 7], [18, 8, 4], [19, 17, 10], [29, 11, 6], [27, 18, 3]].map(([x, y, h]) => spike(x, y, h))}`,
+
+  /** Map, Markers: a pin on each country. */
+  'map-markers': svg`${regionOutlines()}${[[9, 11], [18, 8], [19, 17], [29, 11]].map(([x, y]) => pin(x, y))}`,
+
+  /** Map, Combined layers: filled countries with bubbles and a spike over them. */
+  'map-layers': svg`${REGIONS.map((r, i) => shape(r, [0.35, 0.15, 0.25, 0.1, 0.3][i]))}${[[9, 9, 2.5], [29, 8, 2]].map(([x, y, r]) => dot(x, y, r))}${spike(19, 17, 10)}`,
+
+  /** Network, Default: many nodes of different sizes, linked. */
+  network: graph(
+    [[8, 7, 2.5], [17, 4, 1.6], [20, 13, 3], [30, 6, 2], [33, 16, 2.2], [9, 18, 1.6], [26, 20, 1.4]],
+    [[0, 1], [0, 2], [1, 2], [2, 3], [2, 4], [3, 4], [0, 5], [2, 6], [4, 6]],
+  ),
+
+  /** Network, Chat graph: a few nodes and links. */
+  'network-small': graph(
+    [[9, 8, 3], [21, 5, 2], [16, 17, 2.5], [31, 13, 2.2]],
+    [[0, 1], [0, 2], [1, 3], [2, 3]],
+  ),
+
+  /** Network, Panels: a graph beside a details column. */
+  'network-panels': svg`${graph(
+    [[7, 7, 2], [15, 5, 1.5], [14, 14, 2.5], [22, 11, 1.8], [8, 18, 1.4]],
+    [[0, 1], [0, 2], [1, 3], [2, 3], [2, 4]],
+  )}${[3, 8, 13, 18].map((y, i) => tile(27, y, 9, 3.25, i ? SECOND : 1))}`,
+
+  /** Bipartite, Default: goals on the left, resource groups on the right, joined by ribbons. */
+  bipartite: svg`${ribbon(11, 3, 31, 2, 3)}${ribbon(11, 6, 31, 12, 2, FILL * 0.6)}${ribbon(11, 10, 31, 7, 3)}${ribbon(11, 16, 31, 13, 2.5, FILL * 0.6)}${ribbon(
+    11,
+    18.5,
+    31,
+    18,
+    2.5,
+  )}${[[7, 5], [7, 12], [7, 18.5]].map(([x, y]) => svg`${ring(3, GUIDE, x, y)}${dot(x, y, 1.6)}`)}${[2, 7, 12.5, 18].map((y) => tile(31, y, 4, 3.25))}`,
+
+  /** Bipartite, Without a catalog: the same goals against only the groups they name. */
+  'bipartite-named': svg`${ribbon(11, 3, 31, 4, 3)}${ribbon(11, 10, 31, 6, 3, FILL * 0.6)}${ribbon(11, 16, 31, 15, 3)}${[[7, 5], [7, 12], [7, 18.5]].map(
+    ([x, y]) => svg`${ring(3, GUIDE, x, y)}${dot(x, y, 1.6)}`,
+  )}${[4, 15].map((y) => tile(31, y, 4, 5))}`,
+
+  /** Goal burst, Default: the agents in the middle, their calls thrown out as spikes, the held ones bold. */
+  burst: svg`${[7, 10.5].map((r) => svg`<circle cx="20" cy="12" r=${r} stroke-width="1" stroke-dasharray="1 1.5" opacity=${GUIDE} />`)}${cloud(20, 12, 2.6, 9, false)}${[
+    7, 9, 6, 10.5, 8, 5.5, 9.5, 7, 11, 6.5, 8.5, 6,
+  ].map((len, i) => {
+    const [x1, y1] = polar(20, 12, 3.6, i * 30 + 8).split(' ');
+    const [x2, y2] = polar(20, 12, Math.min(len, 11), i * 30 + 8).split(' ');
+    return svg`<path d="M${x1} ${y1}L${x2} ${y2}" stroke-width=${i % 4 === 1 ? 1.75 : 1} opacity=${i % 4 === 1 ? 1 : SECOND} />`;
+  })}`,
+
+  /** Goal burst, Nothing held: every call through, all spikes alike. */
+  'burst-clear': svg`${[7, 10.5].map((r) => svg`<circle cx="20" cy="12" r=${r} stroke-width="1" stroke-dasharray="1 1.5" opacity=${GUIDE} />`)}${cloud(20, 12, 2.6, 9, false)}${[
+    6, 7, 5.5, 6.5, 7, 6, 5.5, 7, 6.5, 6, 7, 5.5,
+  ].map((len, i) => {
+    const [x1, y1] = polar(20, 12, 3.6, i * 30 + 8).split(' ');
+    const [x2, y2] = polar(20, 12, len, i * 30 + 8).split(' ');
+    return svg`<path d="M${x1} ${y1}L${x2} ${y2}" stroke-width="1" opacity=${SECOND} />`;
+  })}`,
+
+  /** Goal burst, Without kinds: the spikes in a few plain sectors, no time rings. */
+  'burst-plain': svg`${cloud(20, 12, 2.6, 9, false)}${[0, 1, 2, 4, 5, 6, 8, 9, 10].map((i) => {
+    const [x1, y1] = polar(20, 12, 3.6, i * 30 + 8).split(' ');
+    const [x2, y2] = polar(20, 12, [8, 10, 7, 0, 9, 7, 10, 0, 8, 6, 9][i], i * 30 + 8).split(' ');
+    return svg`<path d="M${x1} ${y1}L${x2} ${y2}" stroke-width="1" opacity=${i === 5 ? 1 : SECOND} />`;
+  })}`,
+
+  /** Goals & insights, Default: the goal over a column of hourly rings, claims on them, a connected goal each side. */
+  column: svg`${[9, 13, 17, 21].map((y) => ellipse(20, y, 8, 1.8))}${dot(20, 4, 2.4)}${[[15, 9], [25, 13], [17, 17], [23, 21]].map(([x, y], i) =>
+    diamond(x, y, 1.5, i % 2 ? SECOND : 1),
+  )}${[[5, 7], [35, 7]].map(([x, y]) => svg`${ring(2.5, 1, x, y)}`)}<path d="M7.5 7.5L15 9M32.5 7.5L25 13" stroke-width="1" opacity=${SECOND} />`,
+
+  /** Goals & insights, One connected goal: one goal beside the column. */
+  'column-one': svg`${[9, 13, 17, 21].map((y) => ellipse(20, y, 8, 1.8))}${dot(20, 4, 2.4)}${[[15, 9], [25, 13], [17, 17], [23, 21]].map(([x, y], i) =>
+    diamond(x, y, 1.5, i % 2 ? SECOND : 1),
+  )}${ring(2.5, 1, 5, 7)}<path d="M7.5 7.5L15 9" stroke-width="1" opacity=${SECOND} />`,
+
+  /** Goals & insights, Without connected goals: the column alone under its goal. */
+  'column-alone': svg`${[9, 13, 17, 21].map((y) => ellipse(20, y, 8, 1.8))}${dot(20, 4, 2.4)}${[[15, 9], [25, 13], [17, 17], [23, 21]].map(([x, y], i) =>
+    diamond(x, y, 1.5, i % 2 ? SECOND : 1),
+  )}`,
+
+  /** Goals dependencies, Default: goal trees on the baseline, the centre one full, lines rising to the groups. */
+  trees: svg`${guide()}${[10, 20, 30].map((x) => tile(x - 2, 2, 4, 2.5, SECOND))}${rise(20, 10, 1)}${rise(20, 30)}${rise(8, 20)}${tree(20, 11)}${tree(8, 6, SECOND)}${tree(32, 6, SECOND)}`,
+
+  /** Goals dependencies, Another goal at the centre: a smaller goal full, one line traced. */
+  'trees-shifted': svg`${guide()}${[10, 20, 30].map((x) => tile(x - 2, 2, 4, 2.5, SECOND))}${rise(10, 30, 1)}${rise(26, 20)}${tree(10, 10)}${tree(26, 6, SECOND)}${tree(34, 5, SECOND)}`,
+
+  /** Goals dependencies, Fewer goals: three trees and the groups they name. */
+  'trees-few': svg`${guide()}${[13, 27].map((x) => tile(x - 2, 2, 4, 2.5, SECOND))}${rise(20, 13, 1)}${rise(20, 27)}${tree(20, 10)}${tree(9, 6, SECOND)}${tree(31, 6, SECOND)}`,
+
+  /** Goals perimeter, Default: goals as clouds of agents, rings round them, lines between. */
+  clouds: svg`<path d="M10 8L28 7M10 8L20 17M28 7L20 17" stroke-width="1" opacity=${GUIDE} />${cloud(10, 8, 3.5, 14)}${cloud(28, 7, 3, 11)}${cloud(20, 17, 3, 11)}`,
+
+  /** Goals perimeter, Agent nodes: one goal's agents in a big cloud, its groups on an orbit. */
+  'cloud-agents': svg`${cloud(20, 12, 6.5, 34, false)}<circle cx="20" cy="12" r="9.5" stroke-width="1" stroke-dasharray="1 1.5" opacity=${GUIDE} />${[30, 150, 260].map(
+    (a) => {
+      const [x, y] = polar(20, 12, 9.5, a).split(' ').map(Number);
+      return tile(x - 1.5, y - 1.5, 3, 3);
+    },
+  )}`,
+
+  /** Goals perimeter, Automatic layout: the clouds laid out in a grid. */
+  'clouds-auto': svg`${cloud(9, 7, 2.6, 8)}${cloud(31, 7, 2.6, 8)}${cloud(9, 17, 2.6, 8)}${cloud(31, 17, 2.6, 8)}${cloud(20, 12, 2.6, 8)}`,
+
+  /** Reasoning orchestration, Default: paths fanning out from the root across stage rings, the active one bold. */
+  fan: svg`${[8, 15].map(halfRing)}${fan([
+    [[8, -10], [15, 10], [19, 4]],
+    [[8, -55], [15, -60]],
+    [[8, 40], [15, 50]],
+    [[8, -10], [15, -25]],
+  ])}`,
+
+  /** Reasoning orchestration, Extra stages: more stage rings, the paths go deeper. */
+  'fan-stages': svg`${[5, 10, 15].map(halfRing)}${fan([
+    [[5, 0], [10, -15], [15, 0], [19, 10]],
+    [[5, -50], [10, -60], [15, -65]],
+    [[5, 45], [10, 55]],
+  ])}`,
+
+  /** Reasoning orchestration, Fewer paths: only the active path. */
+  'fan-path': svg`${[8, 15].map(halfRing)}${fan([[[8, -10], [15, 10], [19, 4]]])}`,
+
+  /** Reasoning orchestration, Nodes and links only: the tree with no stages drawn. */
+  'fan-plain': fan(
+    [
+      [[9, 0], [16, 0]],
+      [[9, -60], [16, -55]],
+      [[9, -30], [16, -30]],
+      [[9, 30], [16, 30]],
+      [[9, 60], [16, 55]],
+    ],
+    true,
+  ),
+
+  /** Partial dependence, Default: faint curves for single rows under a dashed average. */
+  ice: svg`${guide()}${line([16, 13, 11, 9, 8, 7], FILL * 1.4)}${line([19, 17, 14, 12, 12, 11], FILL * 1.4)}${line([12, 10, 7, 5, 5, 4], FILL * 1.4)}${line(
+    [17, 16, 15, 12, 10, 9],
+    FILL * 1.4,
+  )}${dashed([[XS[0], 16], [XS[1], 14], [XS[2], 12], [XS[3], 9.5], [XS[4], 8.75], [XS[5], 7.75]])}`,
+
+  /** Bias and variance, Default: bias dipping then climbing, variance creeping up, their total lowest in between. */
+  tradeoff: svg`${guide()}${TRADEOFF}`,
+
+  /** Bias and variance, With fit bands: the same curves over an underfit and an overfit band, the optimum marked between. */
+  'tradeoff-bands': svg`${tile(5.5, 2, 5.2, 19, FILL)}${tile(26.4, 2, 6.7, 19, FILL)}<path d="M18.5 2V21" stroke-width="1" opacity=${SECOND} />${guide()}${TRADEOFF}`,
+
+  /** Gini and entropy, Default: three impurity curves over the class probability, entropy the tallest. */
+  impurity: svg`${guide()}${poly(curve(misclassification), SECOND)}${poly(curve(gini), SECOND)}${poly(curve(entropy), 1, 1.75)}`,
+
+  /** Gini and entropy, With annotations: the curves with the estimate marked and its interval shaded. */
+  'impurity-marked': svg`${tile(4 + 32 * 0.54, 2, 32 * 0.16, 19, FILL)}${guide()}${poly(curve(misclassification), SECOND)}${poly(curve(gini), SECOND)}${poly(
+    curve(entropy),
+    1,
+    1.75,
+  )}<path d="M${round(4 + 32 * 0.62)} 2V21" stroke-width="1.25" stroke-dasharray="2 1.5" />`,
+
+  /** Asset health overview: an arena of sections round a progress ring, a wall of bars behind. */
+  arena: svg`<ellipse cx="20" cy="15" rx="15" ry="6" stroke-width="1" opacity=${GUIDE} />${[6, 8, 10, 7, 9, 5, 8].map((h, i) => bar(8 + i * 3.6, 9, 9 - h, 2, SECOND))}<ellipse cx="20" cy="15" rx="4.5" ry="1.8" stroke-width="1.5" />${[[10, 15], [13, 18], [27, 18], [30, 15], [20, 19.5]].map(([x, y]) => dot(x, y, 1))}`,
+
+  /** Asset health overview, All flowing: the arena with an empty wall and every agent alike. */
+  'arena-calm': svg`<ellipse cx="20" cy="15" rx="15" ry="6" stroke-width="1" opacity=${GUIDE} />${[2, 2, 2, 2, 2, 2, 2].map((h, i) => bar(8 + i * 3.6, 9, 9 - h, 2, TRACK))}<ellipse cx="20" cy="15" rx="4.5" ry="1.8" stroke-width="1.5" />${[[10, 15], [13, 18], [27, 18], [30, 15], [20, 19.5]].map(([x, y]) => dot(x, y, 1, SECOND))}`,
+
+  /** Asset health overview, WidgetItem rows: the arena with no wall (no 24-hour day sent). */
+  'arena-rows': svg`<ellipse cx="20" cy="13" rx="15" ry="7" stroke-width="1" opacity=${GUIDE} />${[0, 72, 144, 216, 288].map((a) => svg`<path d="M20 13L${polar(20, 13, 15, a)}" stroke-width="1" opacity=${TRACK} />`)}<ellipse cx="20" cy="13" rx="4.5" ry="2" stroke-width="1.5" />${[[10, 12], [13, 17], [27, 17], [30, 12], [20, 18.5]].map(([x, y]) => dot(x, y, 1))}`,
+
+  /** KPIs, single_value: one card, its label and the number. */
+  'kpi-value': svg`${card()}${text(7, 6, 12)}${value(7, 11, 18, 6)}`,
+
+  /** KPIs, single_value grid: four cards, a number each. */
+  'kpi-grid': svg`${[[3, 2], [21, 2], [3, 13], [21, 13]].map(([x, y]) => svg`${card(x, y, 16, 9)}${text(x + 2.5, y + 2, 7)}${value(x + 2.5, y + 4.8, 9, 2.6)}`)}`,
+
+  /** KPIs, trend: the number with its change arrow. */
+  'kpi-trend': svg`${card()}${text(7, 6, 12)}${value(7, 11, 16, 6)}${arrow(28, 14)}${text(26, 18, 6)}`,
+
+  /** KPIs, overall: the number with a status badge. */
+  'kpi-status': svg`${card()}${text(7, 6, 12)}${value(7, 11, 16, 6)}${tile(27, 5, 7, 3, SECOND)}`,
+
+  /** KPIs, comparison: the number beside the previous period's, as two bars. */
+  'kpi-compare': svg`${card()}${text(7, 6, 10)}${value(7, 11, 13, 6)}${bar(25, 18, 9, 3)}${bar(30, 18, 12, 3, SECOND)}`,
+
+  /** KPIs, high/low: the highest and lowest group, side by side. */
+  'kpi-high-low': svg`${card()}<path d="M20 5V19" stroke-width="1" opacity=${GUIDE} />${value(6, 10, 9, 4)}${arrow(9, 17)}${value(24, 10, 9, 4)}${arrow(27, 17, false)}`,
+
+  /** KPIs, high/low_overall: the overall number over the high and low. */
+  'kpi-high-low-status': svg`${card()}${value(7, 5, 14, 5)}${tile(27, 5.5, 7, 3, SECOND)}${text(7, 14, 8)}${arrow(18, 15)}${text(23, 14, 8)}${arrow(34, 15, false)}`,
+
+  /** KPIs, high/low_trend: high and low, each with a small trend line. */
+  'kpi-high-low-trend': svg`${card()}<path d="M20 5V19" stroke-width="1" opacity=${GUIDE} />${value(6, 7, 9, 4)}${spark(6, 10, [18, 16, 17, 14])}${value(24, 7, 9, 4)}${spark(24, 10, [14, 16, 15, 18])}`,
+
+  /** KPIs, advanced (line): the number, a line chart under it and supporting KPIs beside. */
+  'kpi-advanced-line': svg`${card()}${value(6, 5, 12, 4)}${spark(6, 17, [18, 15, 16, 12, 13, 10])}${[5, 11, 17].map((y) => card(26, y, 8, 4.5, SECOND))}`,
+
+  /** KPIs, advanced (bar): the number, a bar chart under it and supporting KPIs beside. */
+  'kpi-advanced-bar': svg`${card()}${value(6, 5, 12, 4)}${[4, 6, 3, 7, 5].map((h, i) => bar(6 + i * 3.6, 19, 19 - h, 2.4))}${[5, 11, 17].map((y) => card(26, y, 8, 4.5, SECOND))}`,
+
+  /** Status gauge, Antenna: the dial, and metric cards under it. */
+  gauge: svg`<path d="M10 11A10 10 0 0 1 30 11" stroke-width="2.25" opacity=${TRACK} /><path d="M10 11A10 10 0 0 1 26 5" stroke-width="2.25" />${[[4, 14], [21, 14]].map(([x, y]) => svg`${card(x, y, 15, 8)}${text(x + 2, y + 2, 6)}${tile(x + 2, y + 5, 9, 1.4)}`)}`,
+
+  /** Status gauge, Six cards: a smaller dial over more cards. */
+  'gauge-many': svg`<path d="M14 8A6 6 0 0 1 26 8" stroke-width="2" opacity=${TRACK} /><path d="M14 8A6 6 0 0 1 23.5 3.2" stroke-width="2" />${[4, 16, 28].flatMap((x) => [11, 17].map((y) => svg`${card(x, y, 9, 5)}${tile(x + 1.5, y + 2.4, 5, 1)}`))}`,
+
+  /** Loss indicator, Electrical loss: the value with its arrow, and the ticks up to the marker. */
+  loss: svg`${text(5, 3, 12)}${value(5, 7, 12, 5)}${arrow(21, 9.5, false)}${ticks(17, 12, 8)}`,
+
+  /** Loss indicator, No trend: the same with no arrow. */
+  'loss-flat': svg`${text(5, 3, 12)}${value(5, 7, 12, 5)}${ticks(17, 12, 8)}`,
+
+  /** Loss indicator, Signal degradation: a lower value, the marker early on the scale. */
+  'loss-low': svg`${text(5, 3, 15)}${value(5, 7, 9, 5)}${arrow(18, 9.5)}${ticks(17, 12, 4)}`,
+
+  /** Component asset, With image, delta and trend: the picture, the metric and its short line. */
+  asset: svg`${card()}${tile(6, 6, 8, 12, SECOND)}${text(17, 5, 9)}${value(17, 9, 9, 4)}${text(17, 16, 7)}${spark(28, 6, [15, 13, 14, 10, 11])}`,
+
+  /** Component asset, No image, delta or trend: the name and the metric only. */
+  'asset-bare': svg`${card()}${text(7, 6, 14)}${value(7, 11, 14, 5)}`,
+
+  /** Component asset, No history: the picture and the metric, with no line. */
+  'asset-flat': svg`${card()}${tile(6, 6, 8, 12, SECOND)}${text(17, 5, 9)}${value(17, 9, 11, 4)}${text(17, 16, 7)}`,
+
+  /** Component asset, Other component: no picture, a falling metric and its line. */
+  'asset-other': svg`${card()}${text(7, 5, 12)}${value(7, 9, 11, 4)}${arrow(9, 17, false)}${text(12, 16.2, 6)}${spark(24, 9, [9, 10, 12, 13, 16])}`,
+
+  /** Incidents review, Two states: the counts, and the track under them in two segments. */
+  incidents: svg`${card()}${text(6, 5, 12)}${value(6, 9, 7, 4)}${value(17, 9, 7, 4)}${track(16, [12, 16])}`,
+
+  /** Incidents review, Four states: four counts, four segments. */
+  'incidents-four': svg`${card()}${text(6, 5, 12)}${[6, 13, 20, 27].map((x) => value(x, 9, 5, 4))}${track(16, [4, 10, 8, 6])}`,
+
+  /** Incidents review, No filter: the title alone over the counts. */
+  'incidents-plain': svg`${card()}${text(6, 5, 8, 1)}${value(6, 9, 7, 4)}${value(17, 9, 7, 4)}${track(16, [12, 16])}`,
+
+  /** Incidents review, No track: the counts only. */
+  'incidents-counts': svg`${card()}${text(6, 5, 12)}${value(6, 10, 8, 5)}${value(18, 10, 8, 5)}`,
+
+  /** Power path, Fault: the score and its line, the fault banner, the metric rows. */
+  'power-fault': svg`${card()}${value(6, 4, 7, 4)}${spark(16, 15, [8, 6, 7, 5, 6])}${tile(6, 10, 28, 3, FILL * 2)}${[15, 18.5].map((y) => svg`${text(6, y, 12)}${text(28, y, 6, 1)}`)}`,
+
+  /** Power path, No active fault: the score and the rows, no banner. */
+  'power-ok': svg`${card()}${value(6, 4, 7, 4)}${spark(16, 15, [8, 6, 7, 5, 6])}${[11, 14.5, 18].map((y) => svg`${text(6, y, 12)}${text(28, y, 6, 1)}`)}`,
+
+  /** Power path, Score without points: the score with no line. */
+  'power-score': svg`${card()}${value(6, 4, 7, 4)}${tile(6, 10, 28, 3, FILL * 2)}${[15, 18.5].map((y) => svg`${text(6, y, 12)}${text(28, y, 6, 1)}`)}`,
+
+  /** Power path, Thresholds, no score: the rows, each with its status dot. */
+  'power-rows': svg`${card()}${text(6, 4.5, 14, 1)}${[9, 12.5, 16, 19.5].map((y) => svg`${text(6, y, 12)}${text(24, y, 6, 1)}${dot(33, y + 0.8, 1)}`)}`,
+
+  /** Custom widget, Chart and table: a line chart pane beside a table pane. */
+  'widget-chart-table': svg`${text(4, 2, 12, 1)}${card(4, 6, 15, 16, SECOND)}${spark(6, 11, [18, 15, 16, 11, 12, 9])}${card(21, 6, 15, 16, SECOND)}${[9, 12.5, 16, 19.5].map((y) => text(23, y, 11))}`,
+
+  /** Custom widget, KPIs, chart and text: a band of KPIs over a chart pane and a text pane. */
+  'widget-kpi-chart-text': svg`${text(4, 2, 12, 1)}${[4, 15, 26].map((x) => svg`${card(x, 5, 10, 5, SECOND)}${tile(x + 2, 7, 5, 1.4)}`)}${card(4, 12, 15, 10, SECOND)}${spark(6, 11, [19, 17, 18, 15, 16, 14])}${[14, 17, 20].map((y) => text(22, y, 13))}`,
+
+  /** Custom widget, Text and image: a text pane beside an image pane. */
+  'widget-text-image': svg`${text(4, 2, 12, 1)}${[7, 10.5, 14, 17.5].map((y) => text(5, y, 13))}${tile(21, 6, 15, 16, SECOND)}<path d="M23 20l4-5 3 3 2-2 3 4" stroke-width="1" />`,
+
+  /** Custom widget, Chart only: one pane. */
+  'widget-chart': svg`${text(4, 2, 12, 1)}${card(4, 6, 32, 16, SECOND)}${spark(7, 26, [19, 15, 17, 11, 13, 9])}`,
 } satisfies Record<string, SVGTemplateResult>;
 
 export type PresetIconId = keyof typeof ICONS;

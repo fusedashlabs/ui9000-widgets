@@ -3,13 +3,13 @@
  * charts/index.ts) and the chart configs' own settings, so new pages and settings show up without edits here.
  * The token group comes back with the Color page.
  */
-import { CATEGORIES, FOUNDATIONS } from '../catalog.js';
+import { CATEGORIES, FOUNDATIONS, pagePath } from '../catalog.js';
 import { chartConfig, isChartReady } from '../charts/index.js';
 import { chartControls } from './controls.js';
 import { recentPaths } from './recent.js';
 import type { ThemeMode } from './theme.js';
 
-export type SearchGroupId = 'recent' | 'pages' | 'charts' | 'sections' | 'settings' | 'tokens';
+export type SearchGroupId = 'recent' | 'pages' | 'charts' | 'cards' | 'sections' | 'settings' | 'tokens';
 
 export interface SearchEntry {
   /** Unique within its group. */
@@ -46,13 +46,14 @@ const TITLES: Record<SearchGroupId, string> = {
   recent: 'Recent',
   pages: 'Pages',
   charts: 'Charts',
+  cards: 'Cards',
   sections: 'Sections',
   settings: 'Settings',
   tokens: 'Tokens',
 };
 
 /** At most this many per group, so a short query does not list two hundred tokens. */
-const LIMITS: Partial<Record<SearchGroupId, number>> = { charts: 12, sections: 8, settings: 8, tokens: 8 };
+const LIMITS: Partial<Record<SearchGroupId, number>> = { charts: 12, cards: 12, sections: 8, settings: 8, tokens: 8 };
 
 export function buildSearchIndex(_theme: ThemeMode): SearchEntry[] {
   const entries: SearchEntry[] = [];
@@ -69,11 +70,11 @@ export function buildSearchIndex(_theme: ThemeMode): SearchEntry[] {
       const config = chartConfig(type.id);
       add({
         id: type.id,
-        group: 'charts',
+        group: category.section,
         label: config?.title ?? type.label,
         context: category.label,
         keywords: config?.keywords ?? type.keywords,
-        path: isChartReady(type.id) ? `/charts/${type.id}` : undefined,
+        path: isChartReady(type.id) ? pagePath(type.id) : undefined,
       });
     }
   }
@@ -93,7 +94,7 @@ export function buildSearchIndex(_theme: ThemeMode): SearchEntry[] {
           label,
           context: config.title,
           keywords: [...keywords],
-          path: `/charts/${config.id}`,
+          path: pagePath(config.id),
           section,
         });
       }
@@ -111,7 +112,7 @@ export function buildSearchIndex(_theme: ThemeMode): SearchEntry[] {
           label: control.label,
           context: config.title,
           keywords: [control.name, control.attribute || `data.${control.dataField}`, control.description],
-          path: `/charts/${config.id}`,
+          path: pagePath(config.id),
           reveal: {
             selector: `.settings-panel [data-setting="${control.name}"]`,
             focus: 'input:checked, input:not([type="radio"]), select',
@@ -176,7 +177,7 @@ export function scoreEntry(entry: SearchEntry, query: string): number {
   return min - 1;
 }
 
-/** Results for a query, grouped in the order Pages, Charts, Sections, Settings, Tokens. Empty groups are left out. */
+/** Results for a query, grouped in the order Pages, Charts, Cards, Sections, Settings, Tokens. Empty groups are left out. */
 export function search(entries: SearchEntry[], rawQuery: string): SearchGroup[] {
   const query = normalizeQuery(rawQuery);
   if (!query) return suggestions(entries);
@@ -184,13 +185,13 @@ export function search(entries: SearchEntry[], rawQuery: string): SearchGroup[] 
     .map((entry) => ({ entry, score: scoreEntry(entry, query) }))
     .filter((r) => r.score > 0);
   const groups: SearchGroup[] = [];
-  for (const id of ['pages', 'charts', 'sections', 'settings', 'tokens'] as const) {
+  for (const id of ['pages', 'charts', 'cards', 'sections', 'settings', 'tokens'] as const) {
     const ranked = scored
       .filter((r) => r.entry.group === id)
       .sort(
         (a, b) =>
-          // Charts: built pages first, then the best match.
-          (id === 'charts' ? Number(!!b.entry.path) - Number(!!a.entry.path) : 0) ||
+          // Charts and Cards: built pages first, then the best match.
+          (id === 'charts' || id === 'cards' ? Number(!!b.entry.path) - Number(!!a.entry.path) : 0) ||
           b.score - a.score ||
           a.entry.order - b.entry.order,
       )
@@ -203,7 +204,7 @@ export function search(entries: SearchEntry[], rawQuery: string): SearchGroup[] 
 
 /** Empty query: the last pages opened, then every page. */
 export function suggestions(entries: SearchEntry[]): SearchGroup[] {
-  const openable = entries.filter((e) => (e.group === 'pages' || e.group === 'charts') && e.path);
+  const openable = entries.filter((e) => (e.group === 'pages' || e.group === 'charts' || e.group === 'cards') && e.path);
   const recent = recentPaths()
     .map((path) => openable.find((e) => e.path === path))
     .filter((e): e is SearchEntry => !!e);

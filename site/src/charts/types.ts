@@ -1,6 +1,7 @@
 import type { PresetIconId } from '../components/preset-icons.js';
 import type { AvailabilityContext, DataContext, LegacyPresets } from '../lib/chart-state.js';
 import type { ControlValue, ControlValues } from '../lib/controls.js';
+import type { DataShape } from '../lib/data-format.js';
 
 /**
  * One chart page = one config file in charts/configs/. The page, the settings panel, the code block, the
@@ -20,6 +21,18 @@ export interface ChartConfig {
   tag: string;
   /** Other words people use for this chart, for search: "column" finds Bar. */
   keywords: string[];
+  /**
+   * The chart's height in px, for a chart that needs more room than the usual 420, or `auto`: as tall as its content
+   * (a card). A preset can set its own.
+   */
+  stageHeight?: number | 'auto';
+  /** The chart's width in px, for a card drawn at a set width: the stage shrinks to it, centred. A preset can set its own. */
+  stageWidth?: number;
+  /**
+   * Attributes the page sets that are not settings: where the element loads its files from. Set on the live element
+   * and listed under Attributes; the code block shows `code`, the value a page of your own would set.
+   */
+  setup?: SetupAttribute[];
   /** Imports and registers the element; may return helpers that need the chart's own code. */
   load: () => Promise<ChartRuntime | void>;
   /** The first preset is the default. */
@@ -35,6 +48,8 @@ export interface ChartConfig {
   legacyPresets?: LegacyPresets;
   /** FuseDash payload fields the chart reads, with what they do on this chart. Other fields show as unused. */
   dataFields: Record<string, string>;
+  /** For a payload that is not FuseDash rows, series or points: what it is, and the list whose items are described. */
+  dataShape?: DataShape;
   whenToUse: { useFor: string[]; avoid: string[] };
 }
 
@@ -58,6 +73,9 @@ export interface PresetConfig {
   data: () => Promise<unknown>;
   /** Settings the preset starts from; the rest stay at the control defaults. */
   values?: ControlValues;
+  /** The stage's size for this preset's data, over the config's (a KPI grid needs more height than one KPI). */
+  stageHeight?: number | 'auto';
+  stageWidth?: number;
 }
 
 export interface ControlConfig {
@@ -97,6 +115,15 @@ export interface ControlConfig {
   inertWhen?: (ctx: AvailabilityContext) => boolean;
   /** A boolean the element also turns off with the attribute value "false" (show-header). */
   falseAttribute?: boolean;
+}
+
+export interface SetupAttribute {
+  attribute: string;
+  /** The value on this site, read when the chart is created. */
+  value: () => string;
+  /** The value the code block shows. */
+  code: string;
+  description: string;
 }
 
 export interface HiddenControl {

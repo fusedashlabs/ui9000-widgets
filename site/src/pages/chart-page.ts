@@ -88,6 +88,30 @@ export class SiteChartPage extends LightElement {
     this.runtime = runtime ?? {};
   }
 
+  /** "chart" or "card", from the section the page is in. */
+  private get noun(): string {
+    return this.category?.section === 'cards' ? 'card' : 'chart';
+  }
+
+  /**
+   * The stage's size (chart-page.css): a chart that needs more room than the usual height sets its own (`stageHeight`),
+   * a card its width (`stageWidth`) and `auto` height; a preset can override both.
+   */
+  private get stage(): { className: string; style: string } {
+    const preset = this.config.presets.find((p) => p.id === this.chartState?.presetId) ?? this.config.presets[0];
+    const height = preset?.stageHeight ?? this.config.stageHeight;
+    const width = preset?.stageWidth ?? this.config.stageWidth;
+    const classes = ['chart-stage', 'chart-well', 'lit'];
+    const style: string[] = [];
+    if (width) {
+      classes.push('is-fixed-width');
+      style.push(`--stage-chart-width: ${width}px`);
+    }
+    if (height === 'auto') classes.push('is-auto-height');
+    else if (height) style.push(`--stage-chart-height: ${height}px`);
+    return { className: classes.join(' '), style: style.join('; ') };
+  }
+
   private get preset(): ChartPreset {
     return this.presets.find((p) => p.id === this.chartState.presetId) ?? this.presets[0];
   }
@@ -158,10 +182,11 @@ export class SiteChartPage extends LightElement {
   protected override updated(): void {
     const stage = this.querySelector<HTMLElement>('.chart-stage');
     if (!stage || !this.runtime) return;
-    const label = `${this.config.title} chart, ${this.preset.label}`;
+    const label = `${this.config.title} ${this.noun}, ${this.preset.label}`;
     if (!this.chart) {
       this.chart = document.createElement(this.config.tag);
       this.chart.setAttribute('aria-label', label);
+      for (const s of this.config.setup ?? []) this.chart.setAttribute(s.attribute, s.value());
       stage.append(this.chart);
     }
     applyState(this.chart, this.controls, this.applied, this.preset.data);
@@ -202,7 +227,7 @@ export class SiteChartPage extends LightElement {
 
   private dataFormatSection(): AccordionSection {
     const { config, preset } = this;
-    const format = describeData(dataWithControls(this.controls, this.applied, preset.data), config.dataFields);
+    const format = describeData(dataWithControls(this.controls, this.applied, preset.data), config.dataFields, config.dataShape);
     return {
       id: 'data-format',
       headingId: `${config.id}-data-format`,
@@ -223,8 +248,9 @@ export class SiteChartPage extends LightElement {
       c.options ? c.options.map((o) => `"${o.value}"`).join(' | ') : c.kind === 'switch' ? 'boolean' : c.kind === 'number' ? 'number' : 'string';
     const defaultOf = (c: ControlSpec) => (c.defaultValue === '' ? '—' : String(c.defaultValue));
     const scriptOnly = this.controls.filter((c) => c.kind === 'switch' && c.defaultValue === true && !c.falseAttribute && !c.dataField);
-    // Every row of the table: `data`, then each control (with those set in the data, `data → stacked`).
-    const count = 1 + this.controls.length;
+    const setup = config.setup ?? [];
+    // Every row of the table: `data`, the setup attributes, then each control (with those set in the data, `data → stacked`).
+    const count = 1 + setup.length + this.controls.length;
     return {
       id: 'attributes',
       headingId: `${config.id}-attributes`,
@@ -243,6 +269,14 @@ export class SiteChartPage extends LightElement {
               <td><code>[]</code></td>
               <td>The data, in one of the shapes under Data format.</td>
             </tr>
+            ${setup.map(
+              (s) => html`<tr>
+                <th scope="row"><code>${s.attribute}</code></th>
+                <td><code>string</code></td>
+                <td class="doc-default"><code>—</code></td>
+                <td>${s.description}</td>
+              </tr>`,
+            )}
             ${this.controls.map(
               (c) => html`<tr>
                 <th scope="row"><code>${c.dataField ? `data → ${c.dataField}` : c.attribute}</code></th>
@@ -313,21 +347,21 @@ export class SiteChartPage extends LightElement {
     </header>`;
     if (!this.runtime) {
       return html`<article class="page chart-layout">
-        <div class="chart-main">${header}<div class="chart-stage-area"><div class="chart-stage chart-well lit" aria-busy="true"></div></div></div>
+        <div class="chart-main">${header}<div class="chart-stage-area"><div class=${this.stage.className} style=${this.stage.style} aria-busy="true"></div></div></div>
       </article>`;
     }
     const { preset } = this;
     const values = this.chartState.values;
-    const snippet = embedSnippet(config.tag, this.controls, this.applied, preset.data);
+    const snippet = embedSnippet(config.tag, this.controls, this.applied, preset.data, config.setup);
     return html`
       <article class="page chart-layout">
         <div class="chart-main">
           ${header}
 
-          <div class="chart-stage-area"><div class="chart-stage chart-well lit"></div></div>
+          <div class="chart-stage-area"><div class=${this.stage.className} style=${this.stage.style}></div></div>
         </div>
 
-        <aside class="chart-aside" aria-label="Chart settings and code">
+        <aside class="chart-aside" aria-label=${this.noun === 'card' ? 'Card settings and code' : 'Chart settings and code'}>
           <site-settings-panel
             .controls=${this.controls}
             .values=${values}

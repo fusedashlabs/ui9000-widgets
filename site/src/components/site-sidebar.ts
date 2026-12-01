@@ -1,6 +1,6 @@
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { CATEGORIES, FOUNDATIONS, findChartType } from '../catalog.js';
+import { FOUNDATIONS, SECTIONS, findChartType, isSectionId, pagePath, type SectionEntry } from '../catalog.js';
 import { isChartReady } from '../charts/index.js';
 import { LightElement } from '../lib/light-element.js';
 import type { Route } from '../lib/router.js';
@@ -10,13 +10,13 @@ import { icons } from './icons.js';
 export class SiteSidebar extends LightElement {
   @property({ attribute: false }) route!: Route;
 
-  /** Open categories. Comparison starts open because it holds the first working chart page. */
-  @state() private open = new Set<string>(['comparison']);
+  /** Open categories. Comparison and Headline start open: the first pages of Charts and of Cards. */
+  @state() private open = new Set<string>(['comparison', 'headline']);
 
   protected override willUpdate(changed: Map<string, unknown>): void {
     if (changed.has('route')) {
       const [section, id] = this.route.segments;
-      const category = section === 'charts' && id ? findChartType(id)?.category : undefined;
+      const category = isSectionId(section) && id ? findChartType(id)?.category : undefined;
       if (category && !this.open.has(category.id)) this.open = new Set([...this.open, category.id]);
     }
   }
@@ -45,10 +45,40 @@ export class SiteSidebar extends LightElement {
     </li>`;
   }
 
+  /** One section of the element pages (Charts, Cards): a collapsible group per category. */
+  private section(section: SectionEntry, current: string | undefined) {
+    return html`<div class="sidebar-section">
+      <h2 class="sidebar-heading">${section.label}</h2>
+      <ul class="nav-list">
+        ${section.categories.map((category) => {
+          const open = this.open.has(category.id);
+          const listId = `nav-${category.id}`;
+          return html`<li class="nav-group ${open ? 'is-open' : ''}">
+            <button
+              class="nav-group-toggle"
+              type="button"
+              aria-expanded=${open ? 'true' : 'false'}
+              aria-controls=${listId}
+              @click=${() => this.toggle(category.id)}
+            >
+              <span class="nav-group-label">${category.label}</span>
+              <span class="nav-group-chevron">${icons.chevronRight}</span>
+            </button>
+            <ul class="nav-sublist" id=${listId} ?hidden=${!open}>
+              ${category.types.map((t) =>
+                isChartReady(t.id) ? this.link(t.label, pagePath(t.id), current === t.id) : this.soon(t.label),
+              )}
+            </ul>
+          </li>`;
+        })}
+      </ul>
+    </div>`;
+  }
+
   protected override render() {
     const { segments } = this.route;
     const onIntro = segments.length === 0 || segments[0] === 'introduction';
-    const currentChart = segments[0] === 'charts' ? segments[1] : undefined;
+    const currentPage = isSectionId(segments[0]) ? segments[1] : undefined;
     const currentFoundation = segments[0] === 'foundations' ? segments[1] : undefined;
     return html`
       <div class="sidebar-section">
@@ -63,32 +93,7 @@ export class SiteSidebar extends LightElement {
           ${FOUNDATIONS.map((f) => this.link(f.label, `/foundations/${f.id}`, currentFoundation === f.id))}
         </ul>
       </div>
-      <div class="sidebar-section">
-        <h2 class="sidebar-heading">Charts</h2>
-        <ul class="nav-list">
-          ${CATEGORIES.map((category) => {
-            const open = this.open.has(category.id);
-            const listId = `nav-${category.id}`;
-            return html`<li class="nav-group ${open ? 'is-open' : ''}">
-              <button
-                class="nav-group-toggle"
-                type="button"
-                aria-expanded=${open ? 'true' : 'false'}
-                aria-controls=${listId}
-                @click=${() => this.toggle(category.id)}
-              >
-                <span class="nav-group-label">${category.label}</span>
-                <span class="nav-group-chevron">${icons.chevronRight}</span>
-              </button>
-              <ul class="nav-sublist" id=${listId} ?hidden=${!open}>
-                ${category.types.map((t) =>
-                  isChartReady(t.id) ? this.link(t.label, `/charts/${t.id}`, currentChart === t.id) : this.soon(t.label),
-                )}
-              </ul>
-            </li>`;
-          })}
-        </ul>
-      </div>
+      ${SECTIONS.map((section) => this.section(section, currentPage))}
     `;
   }
 }

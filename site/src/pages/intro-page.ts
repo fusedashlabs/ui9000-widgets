@@ -1,6 +1,6 @@
 import { html } from 'lit';
 import { customElement } from 'lit/decorators.js';
-import { CATEGORIES, type CategoryEntry } from '../catalog.js';
+import { SECTIONS, pagePath, type CategoryEntry } from '../catalog.js';
 import { isChartReady } from '../charts/index.js';
 import { LightElement } from '../lib/light-element.js';
 import { icons } from '../components/icons.js';
@@ -10,7 +10,7 @@ import '../components/story-chart.js';
 const STEPS = [
   {
     title: 'Pick a chart',
-    text: 'Browse the categories in the sidebar or below, and open a chart page.',
+    text: 'Browse the categories of charts and cards in the sidebar or below, and open a page.',
   },
   {
     title: 'Set it up',
@@ -41,8 +41,8 @@ export class SiteIntroPage extends LightElement {
           <div class="category-title-row">
             <h3 class="category-title">
               ${ready
-                ? html`<a class="category-link" href="#/charts/${preview.typeId}"
-                    >${category.label}<span class="visually-hidden">: open the ${type?.label} chart page</span></a
+                ? html`<a class="category-link" href="#${pagePath(preview.typeId)}"
+                    >${category.label}<span class="visually-hidden">: open the ${type?.label} page</span></a
                   >`
                 : category.label}
             </h3>
@@ -51,7 +51,7 @@ export class SiteIntroPage extends LightElement {
               : html`<span class="badge">Soon</span>`}
           </div>
           <p class="category-text">${category.description}</p>
-          <p class="category-types"><span class="visually-hidden">Chart types: </span>${category.types
+          <p class="category-types"><span class="visually-hidden">${category.section === 'cards' ? 'Cards' : 'Chart types'}: </span>${category.types
               .map((t) => t.label)
               .join(' · ')}</p>
         </div>
@@ -103,16 +103,18 @@ export class SiteIntroPage extends LightElement {
           </ol>
         </section>
 
-        <section class="doc-section" aria-labelledby="categories">
-          <h2 class="section-title" id="categories" tabindex="-1">Chart categories</h2>
-          <p class="section-lead">
-            Charts are grouped by what they show, in the same order as the Storybook. Open a card to set up its
-            chart.
-          </p>
-          <ul class="category-grid">
-            ${CATEGORIES.map((category) => this.card(category))}
-          </ul>
-        </section>
+        ${SECTIONS.map(
+          // `categories` stays the Charts grid's id, so `#/introduction/categories` links still land on it.
+          (section, i) => html`<section class="doc-section" aria-labelledby=${i ? `${section.id}-categories` : 'categories'}>
+            <h2 class="section-title" id=${i ? `${section.id}-categories` : 'categories'} tabindex="-1">
+              ${section.id === 'charts' ? 'Chart' : 'Card'} categories
+            </h2>
+            <p class="section-lead">${section.lead}</p>
+            <ul class="category-grid">
+              ${section.categories.map((category) => this.card(category))}
+            </ul>
+          </section>`,
+        )}
 
         <section class="doc-section" aria-labelledby="theme">
           <h2 class="section-title" id="theme" tabindex="-1">Light and dark</h2>

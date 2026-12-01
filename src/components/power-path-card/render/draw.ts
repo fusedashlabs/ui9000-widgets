@@ -2,6 +2,15 @@ import { scaleLinear } from 'd3-scale';
 import { select } from 'd3-selection';
 import { area, curveMonotoneX, line } from 'd3-shape';
 
+import { motion } from '../../../motion/tag.js';
+
+/** The health line traces in this long after the data phase starts (ms); its end marker pops on arrival. */
+export const HEALTH_LINE_DELAY = 60;
+/** A 72 px line: a shorter trace than a full chart's (the engine's default is 1150 ms). */
+const HEALTH_LINE_DURATION = 900;
+/** Dots time themselves to a default-length line; this brings the end marker back to the shorter one. */
+const END_MARKER_DELAY = HEALTH_LINE_DELAY + HEALTH_LINE_DURATION - 1150 - 20;
+
 /** Compact line size from the Figma card (node 34:23675), in CSS px. */
 export const HEALTH_LINE_WIDTH = 72;
 export const HEALTH_LINE_HEIGHT = 24;
@@ -57,12 +66,17 @@ export function drawHealthLine(root: HTMLElement, points: number[], gradientId: 
     .y((d) => y(d))
     .curve(curveMonotoneX);
 
-  svg.append('path').attr('class', 'spark-area').attr('d', fill(points) ?? '').attr('fill', `url(#${gradientId})`);
-  svg.append('path').attr('class', 'spark-line').attr('d', stroke(points) ?? '');
+  const areaPath = svg.append('path').attr('class', 'spark-area').attr('d', fill(points) ?? '').attr('fill', `url(#${gradientId})`);
+  const linePath = svg.append('path').attr('class', 'spark-line').attr('d', stroke(points) ?? '');
+  // the end marker is the line's own head: no riding dot, the marker pops when the stroke arrives
+  motion(linePath, 'line', { d: HEALTH_LINE_DELAY, dur: HEALTH_LINE_DURATION, head: false });
+  motion(areaPath, 'area', { d: HEALTH_LINE_DELAY, dur: HEALTH_LINE_DURATION });
 
   const last = points.length - 1;
   const cx = x(last);
   const cy = y(points[last]!);
-  svg.append('circle').attr('class', 'spark-halo').attr('cx', cx).attr('cy', cy).attr('r', 5.5);
-  svg.append('circle').attr('class', 'spark-dot').attr('cx', cx).attr('cy', cy).attr('r', 3);
+  const halo = svg.append('circle').attr('class', 'spark-halo').attr('cx', cx).attr('cy', cy).attr('r', 5.5);
+  const dot = svg.append('circle').attr('class', 'spark-dot').attr('cx', cx).attr('cy', cy).attr('r', 3);
+  motion(halo, 'dot', { x: 1, d: END_MARKER_DELAY + 40 });
+  motion(dot, 'dot', { x: 1, d: END_MARKER_DELAY });
 }

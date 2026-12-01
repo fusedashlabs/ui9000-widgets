@@ -5,6 +5,12 @@ import { readCssVar } from '../../../context/widget-context.js';
 import { chartShellStyles, Ui9000ChartElement } from '../../../element/ui9000-chart-base.js';
 import { parseJsonAttr } from '../../../utils/chart-helpers.js';
 import {
+  captureUpdate,
+  dissolveIn,
+  playUpdate,
+  type UpdateSnapshot,
+} from '../../../utils/template-motion.js';
+import {
   normalizeComponentAsset,
   type ComponentAssetDelta,
   type ComponentAssetModel,
@@ -24,6 +30,16 @@ const DIRECTION_TEXT: Record<ComponentAssetDelta['direction'], string> = {
 };
 
 let nextTrendId = 0;
+
+/**
+ * Entrance (ms): the card settles with its asset image, the name and id read in, the reading counts
+ * up, the delta pops once it has landed, and the trend traces beside it.
+ * The image is never animated on its own: Chrome keeps a downscaled image that had its own effect
+ * rasterized at a different quality afterwards, so it would not settle to the static render.
+ */
+const ENTER = { title: 120, label: 190, value: 250, deltaLabel: 780 } as const;
+/** Pops are timed from the data phase (320 ms). Every tag shares one stagger slot. */
+const POP = { badge: 420 - 320, delta: 720 - 320 } as const;
 
 /**
  * Component-asset card (Optivion OPT-4, Figma 34:23967): asset image, name and
@@ -49,6 +65,8 @@ export class Ui9000ComponentAssetCard extends Ui9000ChartElement {
   private _imageFailed = false;
 
   private readonly _trendId = `ui9000-component-asset-${++nextTrendId}`;
+  /** What the reading said before a data change, so it counts on from there. */
+  private _update: UpdateSnapshot | null = null;
 
   constructor() {
     super();
@@ -58,6 +76,7 @@ export class Ui9000ComponentAssetCard extends Ui9000ChartElement {
   override willUpdate(changed: PropertyValues): void {
     this.syncMode();
     if (changed.has('dataJson')) {
+      if (this.hasUpdated) this._update = captureUpdate(this.shadowRoot);
       this._model = normalizeComponentAsset(parseJsonAttr(this.dataJson, null));
       this._imageFailed = false;
     }
@@ -68,6 +87,13 @@ export class Ui9000ComponentAssetCard extends Ui9000ChartElement {
     const root = this.renderRoot.querySelector('.trend');
     if (root instanceof HTMLElement && this._model.trend) {
       drawTrend(root, this._model.trend, this._trendId);
+    }
+    if (!this._model.empty) this.motion.after(this.shadowRoot!);
+    // a data change: the reading counts on, the redrawn trend dissolves in
+    if (this._update) {
+      playUpdate(this.shadowRoot, this._update);
+      dissolveIn(root instanceof HTMLElement ? root.firstElementChild : null);
+      this._update = null;
     }
   }
 
@@ -93,7 +119,7 @@ export class Ui9000ComponentAssetCard extends Ui9000ChartElement {
     }
 
     return html`
-      <section class="card" aria-label=${title || assetId}>
+      <section class="card" aria-label=${title || assetId} data-m="rise" data-m-slot="0" data-m-d="0">
         <div class="surface ${image ? '' : 'no-asset'}">
           ${image
             ? html`<div class="asset">
@@ -104,9 +130,11 @@ export class Ui9000ComponentAssetCard extends Ui9000ChartElement {
             ${title || assetId || metric?.status
               ? html`
                   <header class="head">
-                    ${title ? html`<h2 class="title" title=${title}>${title}</h2>` : nothing}
+                    ${title
+                      ? html`<h2 class="title" title=${title} data-m="rise" data-m-slot="0" data-m-d=${ENTER.title}>${title}</h2>`
+                      : nothing}
                     ${assetId || metric?.status
-                      ? html`<span class="badge">
+                      ? html`<span class="badge" data-m="pop" data-m-slot="0" data-m-d=${POP.badge}>
                           ${metric?.status
                             ? html`<span class="status ${metric.status.level}" title=${metric.status.label}></span>
                                 <span class="sr-only">Status: ${metric.status.label}</span>`
@@ -121,8 +149,16 @@ export class Ui9000ComponentAssetCard extends Ui9000ChartElement {
               ? html`
                   <div class="body">
                     <div class="reading">
-                      ${metric.label ? html`<p class="label">${metric.label}</p>` : nothing}
-                      <p class="value">${metric.display}</p>
+                      ${metric.label
+                        ? html`<p class="label" data-m="rise" data-m-slot="0" data-m-d=${ENTER.label}>${metric.label}</p>`
+                        : nothing}
+                      <p
+                        class="value"
+                        data-m="value"
+                        data-m-slot="0"
+                        data-m-d=${ENTER.value}
+                        data-m-key="metric"
+                      >${metric.display}</p>
                       ${delta ? this.renderDelta(delta) : nothing}
                     </div>
                     ${trend ? html`<span class="trend" aria-hidden="true"></span>` : nothing}
@@ -138,12 +174,14 @@ export class Ui9000ComponentAssetCard extends Ui9000ChartElement {
   private renderDelta(delta: ComponentAssetDelta) {
     return html`
       <p class="delta ${delta.tone} ${delta.direction}">
-        <span class="delta-change">
+        <span class="delta-change" data-m="pop" data-m-slot="0" data-m-d=${POP.delta}>
           ${delta.direction === 'flat' ? nothing : ARROW}
           <span class="sr-only">${DIRECTION_TEXT[delta.direction]}</span>
           <span class="delta-value">${delta.display}</span>
         </span>
-        ${delta.label ? html`<span class="delta-label">${delta.label}</span>` : nothing}
+        ${delta.label
+          ? html`<span class="delta-label" data-m="rise" data-m-slot="0" data-m-d=${ENTER.deltaLabel}>${delta.label}</span>`
+          : nothing}
       </p>
     `;
   }

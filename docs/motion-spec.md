@@ -115,7 +115,10 @@ marks flying diagonally across a card, layout that grows on hover.
   move, so labels never squash; a keyed mark that stays put but changes colour crossfades.
 - `buildEnter` measures every tagged element (style, opacity, path length) before it creates any
   animation — one style pass, so a 4,700-cell matrix still builds in ~60 ms.
-- Template widgets (KPI, gauges, cards) call `motion.after(shadowRoot)` after their first render.
+- Template widgets (KPI, gauges, cards) call `motion.after(shadowRoot)` after their first render;
+  `src/utils/template-motion.ts` handles their data updates (figures count from old to new, meters / needles
+  glide), keeps counting figures from nudging their neighbours (`FigureHold`), and keeps rising blocks from
+  flashing a scrollbar (`QuietOverflow`).
 
 ## Coverage
 
@@ -136,8 +139,13 @@ network graph, partial dependence, bias and variance, gini and entropy. Maps ani
 The matrix chart's grid (`heatmap-grid.ts`) is tagged for the engine (`motionTags`); the network graph's heatmap view,
 which opens inside the chart, keeps the grid's own CSS column reveal (`reveal`).
 
+**Cards**, ported from UI9000: KPI, status gauge, loss indicator, component asset, incidents review, power path and
+custom widget. Blocks rise in, figures count up, meters fill, the gauge needle swings in and settles; a data change
+counts each figure from its old value to its new one and glides meters and needles.
+
 **Own animations, not on the engine:** goal burst, goals perimeter, goals dependencies, goals insights, bipartite
 graph and asset health overview keep the entrances they were built with.
+
 
 
 ## Checks

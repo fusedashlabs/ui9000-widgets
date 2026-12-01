@@ -52,7 +52,9 @@ const type = (label: string, keywords: string[] = []): ChartTypeEntry => ({
   keywords,
 });
 
-// Color, Typography and Motion come later: they describe tokens and motion this repo's charts don't have yet.
+// Color and Typography come later: they describe tokens this repo's charts don't have yet. The charts do move
+// now, but Motion has no page yet; docs/motion-spec.md describes it.
+
 export const FOUNDATIONS: FoundationEntry[] = ['Spacing'].map((label) => ({
   id: label.toLowerCase(),
   label,

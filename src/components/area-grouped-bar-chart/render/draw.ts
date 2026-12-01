@@ -105,10 +105,10 @@ export function renderAreaGroupedBarChart(
     .range([plotLeft, plotRight])
     .padding(0);
 
-  const innerScale = scaleBand<string>()
-    .domain(groups.map((g) => g.key))
-    .range([0, xScale.bandwidth()])
-    .padding(0);
+  // The bars of a group stand a fixed gap apart, the gap the grouped bar chart leaves.
+  const barGap = groups.length > 1 ? Math.min(FD.barGroupGap, xScale.bandwidth() / groups.length / 2) : 0;
+  const barWidth = (xScale.bandwidth() - barGap * (groups.length - 1)) / Math.max(1, groups.length);
+  const barOffset = (index: number): number => index * (barWidth + barGap);
 
   const yScale = scaleLinear()
     .domain([minY, maxY])
@@ -211,9 +211,8 @@ export function renderAreaGroupedBarChart(
     const gMap = barsByCategory[cat] ?? {};
     const band = barsG.append('g').attr('class', 'bar-category').attr('transform', `translate(${x0},0)`);
 
-    for (const g of groups) {
-      const x1 = innerScale(g.key);
-      if (x1 == null) continue;
+    for (const [index, g] of groups.entries()) {
+      const x1 = barOffset(index);
       const v = Number(gMap[g.key] ?? 0);
       const y = yScale(Math.max(0, v));
       const h = Math.abs(baselineY - yScale(v));
@@ -226,7 +225,7 @@ export function renderAreaGroupedBarChart(
         .attr('data-g', g.key)
         .attr('x', x1)
         .attr('y', topY)
-        .attr('width', innerScale.bandwidth())
+        .attr('width', barWidth)
         .attr('height', Math.max(0, h))
         .attr('fill', g.color)
         .attr('opacity', barOpacity)

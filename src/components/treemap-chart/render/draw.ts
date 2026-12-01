@@ -1,6 +1,7 @@
 import { hierarchy, treemap, treemapBinary } from 'd3-hierarchy';
 import { select, type Selection } from 'd3-selection';
 
+import { motion } from '../../../motion/tag.js';
 import type { WidgetTheme } from '../../../types/index.js';
 import { FD } from '../../../utils/fusedash-visual.js';
 import { formatTreemapValue } from '../lib/format.js';
@@ -113,6 +114,8 @@ function appendLabel(
     .append('xhtml:div')
     .attr('class', 'tile-label')
     .style('color', tile.lightFill ? FD.treemapLabelOnLight : FD.treemapLabelOnDark);
+  // names rise in once their tile has landed (the tile carries it when it glides on updates)
+  motion(box, 'label');
 
   box.append('xhtml:span').attr('class', 'tile-name').text(tile.label);
 
@@ -166,6 +169,8 @@ function drawTiles(
       .append('g')
       .attr('class', 'treemap-tile')
       .attr('transform', `translate(${leaf.x0}, ${leaf.y0})`);
+    // tiles wave in along the diagonal (order set once every card is laid out, see `waveOrder`)
+    motion(node, 'cell', { key: group ? `${group.key}|${tile.key}` : tile.key });
 
     node
       .append('rect')
@@ -205,6 +210,29 @@ function drawTiles(
 }
 
 /**
+ * Entrance order: a diagonal wave across the whole widget (cards included), so tiles and their
+ * names arrive top-left → bottom-right by where they sit, not by size.
+ */
+function waveOrder(container: HTMLElement, nodes: SVGGElement[]): void {
+  if (!nodes.length) return;
+  const frame = container.getBoundingClientRect();
+  const span = Math.max(frame.width + frame.height, 1);
+  for (const node of nodes) {
+    const box = node.getBoundingClientRect();
+    const along = (box.left - frame.left + box.top - frame.top) / span;
+    const order = Math.round(along * 1000);
+    node.setAttribute('data-m-i', String(order));
+    // a short spatial delay on top of the engine's rank stagger, so the wave keeps its shape
+    node.setAttribute('data-m-d', String(Math.round(along * 320)));
+    const label = node.querySelector('[data-m="label"]');
+    if (label) {
+      label.setAttribute('data-m-i', String(order));
+      label.setAttribute('data-m-d', String(560 + Math.round(along * 320)));
+    }
+  }
+}
+
+/**
  * FuseDash Treemap — D3 rewrite of the Visx `TreemapSingle` / `TreemapGroup`.
  * Single mode is one area-proportional `treemapBinary` layout; grouped mode is
  * the client's card mosaic with a nested treemap per group.
@@ -221,6 +249,7 @@ export function renderTreemapChart(
 
   if (model.mode === 'single') {
     drawTiles(container, model.tiles, width, height, options, layer, 'tm');
+    waveOrder(container, layer.nodes);
     return;
   }
 
@@ -237,6 +266,8 @@ export function renderTreemapChart(
       .style('grid-area', `_${index + 1}`);
 
     const header = card.append('div').attr('class', 'treemap-card-header');
+    // the card captions arrive with the frame, before their tiles
+    motion(header, 'axis', { i: index });
     header
       .append('span')
       .attr('class', 'treemap-card-title')
@@ -269,4 +300,5 @@ export function renderTreemapChart(
       group,
     );
   }
+  waveOrder(container, layer.nodes);
 }

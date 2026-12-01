@@ -3,6 +3,7 @@ import { scaleBand, scaleLinear } from 'd3-scale';
 import { select } from 'd3-selection';
 import { curveLinear, curveMonotoneX, curveStepAfter, line as d3Line } from 'd3-shape';
 
+import { motion } from '../../../motion/tag.js';
 import type { WidgetTheme } from '../../../types/index.js';
 import type { AxisLabelTooltipHandlers } from '../../../utils/axis-labels.js';
 import { decorateAxisLabels, applyLeftGutterYAxisLabels, resolvePlotLeftMargin } from '../../../utils/axis-labels.js';
@@ -219,7 +220,7 @@ export function renderLineChart(
     // Single: hex@80%; Grouped: opaque stroke (client GroupedLineChart)
     const stroke = isGrouped ? color : hexWithAlpha(color, FD.lineStrokeAlphaPct);
 
-    layer
+    const linePath = layer
       .append('path')
       .datum(s.points)
       .attr('fill', 'none')
@@ -229,6 +230,13 @@ export function renderLineChart(
       .attr('stroke-linejoin', 'round')
       .attr('filter', glowUrl || null)
       .attr('d', lineGen);
+    // each series traces in with a riding head; its markers pop as the head reaches them
+    motion(linePath, 'line', { i, key: s.id });
+    const xs = s.points
+      .filter((p) => Number.isFinite(p.y) && xScale(p.x) != null)
+      .map((p) => (xScale(p.x) ?? 0) + xScale.bandwidth() / 2);
+    const xFirst = xs.length ? Math.min(...xs) : 0;
+    const xSpan = xs.length ? Math.max(...xs) - xFirst || 1 : 1;
 
     if (showPoints && marker !== 'disabled') {
       const markersG = layer.append('g').attr('class', 'markers');
@@ -241,6 +249,8 @@ export function renderLineChart(
           .append('g')
           .attr('class', 'marker')
           .style('cursor', onPointHover ? 'pointer' : 'default');
+        motion(hit, 'dot', { x: (cx - xFirst) / xSpan, lane: i });
+
 
         appendLineMarker(hit, {
           shape: marker,

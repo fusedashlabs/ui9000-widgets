@@ -99,6 +99,7 @@ export class Ui9000BiasVarianceTradeoffChart extends Ui9000ChartElement {
     const yField = model.yField;
     const unit = yField ? model.axisDetails?.[yField]?.measure_unit_symbol : undefined;
 
+    const snap = this.motion.before(root);
     renderBiasVarianceChart(root, {
       model,
       width,
@@ -121,6 +122,7 @@ export class Ui9000BiasVarianceTradeoffChart extends Ui9000ChartElement {
         : undefined,
       onLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     });
+    this.motion.after(root, snap);
   }
 
   override render() {

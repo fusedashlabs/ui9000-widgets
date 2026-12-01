@@ -102,6 +102,7 @@ export class Ui9000PartialDependenceChart extends Ui9000ChartElement {
     const xLabel = model.axisDetails?.[model.xField]?.label ?? model.xField;
     const yLabel = model.axisDetails?.[model.yField]?.label ?? model.yField;
 
+    const snap = this.motion.before(root);
     renderPartialDependenceChart(root, {
       iceSeries: model.iceSeries,
       averageSeries: model.averageSeries,
@@ -125,6 +126,7 @@ export class Ui9000PartialDependenceChart extends Ui9000ChartElement {
         : undefined,
       onLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     });
+    this.motion.after(root, snap);
   }
 
   override render() {

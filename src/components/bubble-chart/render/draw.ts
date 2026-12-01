@@ -3,6 +3,8 @@ import type { NumberValue } from 'd3-scale';
 import { scaleLinear } from 'd3-scale';
 import { select } from 'd3-selection';
 
+import { motion } from '../../../motion/tag.js';
+
 import type { WidgetTheme } from '../../../types/index.js';
 import { bubbleRadiusForValue, PUNCHCARD_MIN_LABEL_RADIUS } from '../../../utils/fuse-palette.js';
 import {
@@ -216,9 +218,27 @@ export function renderBubbleChart(
         }),
     )
     .call((g) => g.select('.domain').attr('stroke', axisStroke))
+    // the x axis line draws in with the grid
+    .call((g) => motion(g.select('.domain'), 'baseline'))
     .selectAll('text')
     .attr('fill', labelFill)
     .attr('font-size', FD.axisLabelSize);
+
+  // entrance: bubbles pop from their centres in a left → right wave (ties bottom → top);
+  // their figures rise in once the last bubble is landing
+  const rank = new Map<BubblePoint, number>();
+  [...points]
+    .sort((a, b) => a.x - b.x || a.y - b.y)
+    .forEach((p, r) => rank.set(p, r));
+  const groupCount = new Map<string, number>();
+  const pointKey = new Map<BubblePoint, string>();
+  for (const p of points) {
+    const id = p.row?.id;
+    const n = groupCount.get(p.groupKey) ?? 0;
+    groupCount.set(p.groupKey, n + 1);
+    pointKey.set(p, id != null && id !== '' ? `id:${String(id)}` : `${p.groupKey}|${n}`);
+  }
+  const labelDelay = 320 + Math.min(40 * Math.max(0, points.length - 1), 560) + 240;
 
   const bubbleLayer = plot.append('g').attr('class', 'bubbles');
   const containers = bubbleLayer
@@ -228,6 +248,7 @@ export function renderBubbleChart(
     .append('g')
     .attr('class', 'bubble-container')
     .attr('opacity', 1);
+  motion(containers, 'pop', { i: (p) => rank.get(p) ?? 0, key: (p) => pointKey.get(p) ?? '' });
 
   containers.each(function (point) {
     const g = select(this);
@@ -246,7 +267,8 @@ export function renderBubbleChart(
       .attr('stroke-width', 1);
 
     if (radius >= PUNCHCARD_MIN_LABEL_RADIUS) {
-      g.append('text')
+      const label = g
+        .append('text')
         .attr('class', 'bubble-label')
         .attr('x', cx)
         .attr('y', cy)
@@ -259,6 +281,7 @@ export function renderBubbleChart(
         .attr('font-size', 12)
         .attr('pointer-events', 'none')
         .text(formatCompactNumber(point.y));
+      motion(label, 'label', { i: rank.get(point) ?? 0, d: labelDelay });
     }
   });
 

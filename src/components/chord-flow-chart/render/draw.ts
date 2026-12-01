@@ -1,5 +1,6 @@
 import { select, type Selection } from 'd3-selection';
 
+import { motion } from '../../../motion/tag.js';
 import type { WidgetTheme } from '../../../types/index.js';
 import { fdColors } from '../../../utils/fusedash-visual.js';
 import {
@@ -110,6 +111,7 @@ export function renderChordFlowChart(container: HTMLElement, options: RenderChor
       .attr('y', 11)
       .attr('text-anchor', 'end')
       .text(truncateChordLabel(options.sourceLabel ?? model.sourceLabel, sourceRoom));
+    motion(headers, 'axis');
     headers
       .append('text')
       .attr('x', layout.rightTextX)
@@ -130,6 +132,14 @@ export function renderChordFlowChart(container: HTMLElement, options: RenderChor
     .style('cursor', 'pointer')
     // CSS transition only — no d3-transition on the hover hot path.
     .style('transition', 'fill-opacity 0.15s ease, stroke-opacity 0.15s ease');
+  // Entrance: the arcs wave in around the ring from twelve o'clock, the ribbons then wipe across from their
+  // source (left) to their target, top source first, and the names rise in once the flow is in.
+  const ribbonOrder = new Map(
+    [...layout.ribbons]
+      .sort((a, b) => b.source.start - a.source.start || b.s0 - a.s0)
+      .map((ribbon, rank) => [ribbon.id, rank]),
+  );
+  motion(ribbonEls, 'link', { o: 'left', i: (d) => ribbonOrder.get(d.id) ?? 0, d: 260, key: (d) => d.id });
 
   const nodeEls = svg
     .append('g')
@@ -141,10 +151,11 @@ export function renderChordFlowChart(container: HTMLElement, options: RenderChor
     .style('cursor', 'pointer')
     .style('transition', 'opacity 0.15s ease');
 
-  nodeEls
+  const arcEls = nodeEls
     .append('path')
     .attr('class', 'arc')
     .attr('d', (d) => arcPath(layout.cx, layout.cy, layout.radius, layout.radius + layout.band, d.start, d.end));
+  motion(arcEls, 'cell', { i: (d) => Math.round(d.start * 1000), key: (d) => d.key });
   // A wider, invisible band so a thin arc is still easy to hit.
   nodeEls
     .append('path')
@@ -157,6 +168,11 @@ export function renderChordFlowChart(container: HTMLElement, options: RenderChor
   const labelEls = nodeEls.each(function (d) {
     drawLabel(select(this), d, layout, theme, ink);
   });
+  // leaders and names: top to bottom on each side
+  nodeEls.each(function (d) {
+    motion(select(this).selectAll<SVGElement, unknown>('.leader, text'), 'label', { i: Math.round(d.labelY) });
+  });
+
 
   const stateOfRibbon = (ribbon: ChordRibbon): State => {
     const focus = hover ?? held;

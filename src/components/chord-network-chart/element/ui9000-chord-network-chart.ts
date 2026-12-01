@@ -119,6 +119,7 @@ export class Ui9000ChordNetworkChart extends Ui9000ChartElement {
     const { width, height } = getFlowSankeyDimensions(root);
     const valueLabel = model.valueLabel || 'Value';
 
+    const snap = this.motion.before(root);
     renderChordNetwork(root, {
       model,
       width,
@@ -159,6 +160,7 @@ export class Ui9000ChordNetworkChart extends Ui9000ChartElement {
         : undefined,
       onLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     });
+    this.motion.after(root, snap);
   }
 
   override render() {

@@ -3,6 +3,7 @@ import { scaleLinear, scalePoint, type ScaleLinear } from 'd3-scale';
 import { select, type Selection } from 'd3-selection';
 import { line } from 'd3-shape';
 
+import { motion } from '../../../motion/tag.js';
 import type { ChartDimensions, WidgetTheme } from '../../../types/index.js';
 import { decorateManualAxisLabel, type AxisLabelTooltipHandlers } from '../../../utils/axis-labels.js';
 import { FD, fdColors } from '../../../utils/fusedash-visual.js';
@@ -191,6 +192,9 @@ export function renderParallelCoordinatesChart(
       ),
     );
     styleAxis(group, themeMode);
+    // each axis rule draws first; its ticks rise in with the labels
+    motion(group.select('.domain'), 'draw', { i: index, d: -180, dur: 720 });
+    motion(group.selectAll('.tick line'), 'axis', { i: index });
   });
 
   const axisTitles = axisGroups
@@ -236,6 +240,8 @@ export function renderParallelCoordinatesChart(
     .attr('d', (row) =>
       lineFn(axes.map((key) => [key, row.values[key]] as Vertex)),
     );
+  // once the axes are drawn, every record traces across them (no head: there are many)
+  motion(paths, 'line', { head: false, i: (_row, i) => i, d: 160, dur: 900 });
 
   paths
     .on('mouseenter', function (event: MouseEvent, row) {
@@ -296,7 +302,9 @@ export function renderParallelCoordinatesChart(
       .attr('width', FD.parallelLegendWidth)
       .attr('height', legendHeight)
       .attr('rx', FD.parallelLegendRadius)
-      .attr('fill', `url(#${gradientId})`);
+      .attr('fill', `url(#${gradientId})`)
+      // the colour ramp fills up from its low end
+      .call((ramp) => motion(ramp, 'meter', { o: 'bottom', d: 360 }));
 
     const legendScale = scaleLinear().domain(domain).range([legendHeight, 0]);
     const ticks = legendGroup
@@ -314,7 +322,8 @@ export function renderParallelCoordinatesChart(
     ticks
       .selectAll('text')
       .attr('fill', fdColors(themeMode).parallelAxisLabelFill)
-      .attr('font-size', FD.axisLabelSize);
+      .attr('font-size', FD.axisLabelSize)
+      .call((labels) => motion(labels, 'axis', { i: 100 }));
   }
 
   function setColorKey(key: string): void {

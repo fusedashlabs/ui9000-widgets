@@ -3,6 +3,7 @@ import { scaleBand, scaleLinear } from 'd3-scale';
 import { pointer, select } from 'd3-selection';
 import { area as d3Area, line as d3Line } from 'd3-shape';
 
+import { motion } from '../../../motion/tag.js';
 import type { WidgetTheme } from '../../../types/index.js';
 import type { AxisLabelTooltipHandlers } from '../../../utils/axis-labels.js';
 import {
@@ -51,6 +52,8 @@ interface PlotLinePoint {
 }
 
 const GRADIENT_ID = 'ui9000-agb-area-gradient';
+/** The area and its line trace in over the bars, once most of them have grown (ms). */
+const LINE_AFTER_BARS = 420;
 
 /**
  * FuseDash AreaGroupedBarChart — D3 rewrite (vertical only).
@@ -209,7 +212,8 @@ export function renderAreaGroupedBarChart(
       : null;
 
   const barsG = root.append('g').attr('class', 'bars');
-  for (const cat of categories) {
+  // bars grow first in a wave across the categories; the area and its line trace over them after
+  for (const [ci, cat] of categories.entries()) {
     const x0 = xScale(cat);
     if (x0 == null) continue;
     const gMap = barsByCategory[cat] ?? {};
@@ -222,7 +226,7 @@ export function renderAreaGroupedBarChart(
       const h = Math.abs(baselineY - yScale(v));
       const topY = v >= 0 ? y : baselineY;
 
-      band
+      const bar = band
         .append('rect')
         .attr('class', 'bar')
         .attr('data-x', cat)
@@ -234,6 +238,11 @@ export function renderAreaGroupedBarChart(
         .attr('fill', g.color)
         .attr('opacity', barOpacity)
         .style('cursor', showTooltip && onHover ? 'pointer' : 'default');
+      motion(bar, 'bar', {
+        o: v < 0 ? 'top' : 'bottom',
+        i: ci * groups.length + index,
+        key: `${cat}|${g.key}`,
+      });
     }
   }
 
@@ -262,15 +271,16 @@ export function renderAreaGroupedBarChart(
       .x((d) => d.px)
       .y((d) => d.py);
 
-    lineLayer
+    const areaPath = lineLayer
       .append('path')
       .datum(plotLine)
       .attr('class', 'area')
       .attr('fill', `url(#${GRADIENT_ID})`)
       .attr('pointer-events', 'none')
       .attr('d', areaGen);
+    motion(areaPath, 'area', { d: LINE_AFTER_BARS, key: 'area' });
 
-    lineLayer
+    const linePath = lineLayer
       .append('path')
       .datum(plotLine)
       .attr('class', 'line')
@@ -280,10 +290,13 @@ export function renderAreaGroupedBarChart(
       .attr('stroke-linecap', 'round')
       .attr('pointer-events', 'none')
       .attr('d', lineGen);
+    motion(linePath, 'line', { d: LINE_AFTER_BARS, key: 'line' });
 
     const markersG = lineLayer.append('g').attr('class', 'markers');
+    const xFirst = plotLine[0].px;
+    const xSpan = plotLine[plotLine.length - 1].px - xFirst || 1;
     for (const pt of plotLine) {
-      markersG
+      const dot = markersG
         .append('circle')
         .attr('class', 'marker')
         .attr('data-x', pt.x)
@@ -294,8 +307,11 @@ export function renderAreaGroupedBarChart(
         .attr('stroke', lineColor)
         .attr('stroke-width', 1.5)
         .attr('pointer-events', 'none');
+      // markers pop as the line's head passes them
+      motion(dot, 'dot', { x: (pt.px - xFirst) / xSpan, d: LINE_AFTER_BARS, key: pt.x });
     }
   }
+
 
   const guide = root
     .append('line')

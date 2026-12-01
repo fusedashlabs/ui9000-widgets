@@ -1,6 +1,7 @@
 import { select } from 'd3-selection';
 import { arc, pie, type PieArcDatum } from 'd3-shape';
 
+import { motion } from '../../../motion/tag.js';
 import type { WidgetTheme } from '../../../types/index.js';
 import { FD, fdColors } from '../../../utils/fusedash-visual.js';
 import type { PieSlice } from '../lib/types.js';
@@ -80,8 +81,11 @@ export function renderPieChart(container: HTMLElement, options: RenderPieChartOp
   const g = svg
     .append('g')
     .attr('transform', `translate(${plotSize / 2}, ${plotSize / 2})`);
+  // the ring sweeps in clockwise from twelve o'clock
+  motion(g, 'sweep', { cx: 0, cy: 0, r: outerRadius + 8 });
 
   const paths = g
+
     .selectAll('path')
     .data(arcs)
     .enter()

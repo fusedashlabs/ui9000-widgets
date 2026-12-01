@@ -142,6 +142,7 @@ export class Ui9000BoxPlotChart extends Ui9000ChartElement {
 
     const theme = readThemeFromElement(this);
 
+    const snap = this.motion.before(root);
     renderBoxPlotChart(root, {
       model,
       width,
@@ -171,6 +172,7 @@ export class Ui9000BoxPlotChart extends Ui9000ChartElement {
         : undefined,
       onBoxLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     });
+    this.motion.after(root, snap);
 
     if (xAxisRoot && !needsFixedXAxis) {
       xAxisRoot.replaceChildren();

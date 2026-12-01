@@ -87,6 +87,7 @@ export class Ui9000BandUtilizationChart extends Ui9000ChartElement {
     const width = root.clientWidth || 0;
     if (width < 2) return;
 
+    const snap = this.motion.before(root);
     renderBandUtilization(root, {
       model,
       width,
@@ -105,6 +106,7 @@ export class Ui9000BandUtilizationChart extends Ui9000ChartElement {
       onLeave:
         this.showTooltip && model.tooltip ? () => this.closeTooltip() : undefined,
     });
+    this.motion.after(root, snap);
   }
 
   override render() {

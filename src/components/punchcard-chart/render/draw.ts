@@ -2,6 +2,7 @@ import { axisBottom, axisLeft } from 'd3-axis';
 import { scaleBand } from 'd3-scale';
 import { select } from 'd3-selection';
 
+import { motion } from '../../../motion/tag.js';
 import type { WidgetTheme } from '../../../types/index.js';
 import type { AxisLabelTooltipHandlers } from '../../../utils/axis-labels.js';
 import {
@@ -210,8 +211,21 @@ export function renderPunchcardChart(
     .attr('y2', innerH)
     .attr('stroke', fdColors(themeMode).axisStroke)
     .attr('shape-rendering', 'crispEdges');
+  // the frame's two edges draw like axis lines (vertical from the bottom, horizontal from the left)
+  motion(frame.selectAll('line'), 'baseline');
 
   const layer = plot.append('g').attr('class', 'bubbles');
+  const rowIndex = new Map(yDomain.map((y, i) => [y, i]));
+  const colIndex = new Map(xDomain.map((x, i) => [x, i]));
+  const diagonals = Math.max(yDomain.length + xDomain.length - 2, 1);
+  // Each diagonal is one stagger slot (its bubbles start together). A card with few diagonals
+  // gets a spatial delay on top, so the wave still takes about half a second.
+  const slots = new Set(
+    model.cells
+      .filter((c) => xScale(c.x) != null && yScale(c.y) != null && Number.isFinite(c.value))
+      .map((c) => (rowIndex.get(c.y) ?? 0) + (colIndex.get(c.x) ?? 0)),
+  ).size;
+  const spread = Math.max(0, 520 - Math.min(40 * (slots - 1), 560));
 
   for (const cell of model.cells) {
     const bx = xScale(cell.x);
@@ -229,8 +243,16 @@ export function renderPunchcardChart(
       .append('g')
       .attr('class', 'bubble')
       .style('cursor', onCellHover ? 'pointer' : 'default');
+    // Bubbles pop in a diagonal wave from the top-left corner; their figures rise in once they
+    // have landed. The circle (not the group) carries the key, so on updates it glides as a
+    // circle instead of stretching with the box of its label.
+    const row = rowIndex.get(cell.y) ?? 0;
+    const col = colIndex.get(cell.x) ?? 0;
+    const order = (row + col) * 4096 + col;
+    const wave = Math.round(((row + col) / diagonals) * spread);
 
-    g.append('circle')
+    const circle = g
+      .append('circle')
       .attr('cx', cx)
       .attr('cy', cy)
       .attr('r', r)
@@ -238,9 +260,11 @@ export function renderPunchcardChart(
       .attr('fill-opacity', isNeg ? 0.6 : 1)
       .attr('stroke', isNeg ? '#DADAE1' : color)
       .attr('stroke-width', 1);
+    motion(circle, 'pop', { i: order, slot: row + col, d: wave, key: `${cell.y}|${cell.x}` });
 
     if (r >= PUNCHCARD_MIN_LABEL_RADIUS) {
-      g.append('text')
+      const figure = g
+        .append('text')
         .attr('x', cx)
         .attr('y', cy)
         .attr('text-anchor', 'middle')
@@ -249,6 +273,7 @@ export function renderPunchcardChart(
         .attr('font-size', 12)
         .attr('pointer-events', 'none')
         .text(formatCompact(cell.value));
+      motion(figure, 'label', { i: order, slot: row + col, d: 560 + wave });
     }
 
     if (onCellHover) {
@@ -311,7 +336,7 @@ export function renderPunchcardChart(
   });
 
   if (xLabel) {
-    svg
+    const title = svg
       .append('text')
       .attr('x', m.left + innerW / 2)
       .attr('y', height - 2)
@@ -319,10 +344,11 @@ export function renderPunchcardChart(
       .attr('fill', fdColors(themeMode).axisLabelFill)
       .attr('font-size', FD.axisLabelSize)
       .text(xLabel);
+    motion(title, 'axis');
   }
 
   if (yLabel) {
-    svg
+    const title = svg
       .append('text')
       .attr('x', 4)
       .attr('y', 11)
@@ -330,5 +356,6 @@ export function renderPunchcardChart(
       .attr('fill', fdColors(themeMode).axisLabelFill)
       .attr('font-size', FD.axisLabelSize)
       .text(yLabel);
+    motion(title, 'axis');
   }
 }

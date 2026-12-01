@@ -137,6 +137,7 @@ export class Ui9000ScatterSparklineChart extends Ui9000ChartElement {
     const theme = readThemeFromElement(this);
     const { width, height, margin } = getSparkLineDimensions(root);
 
+    const snap = this.motion.before(root);
     renderScatterSparklineChart(root, {
       model,
       width,
@@ -168,6 +169,7 @@ export class Ui9000ScatterSparklineChart extends Ui9000ChartElement {
         : undefined,
       onLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     });
+    this.motion.after(root, snap);
   }
 
   override render() {

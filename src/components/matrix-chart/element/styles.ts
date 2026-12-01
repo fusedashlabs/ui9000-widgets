@@ -30,24 +30,7 @@ export const matrixStyles = css`
     z-index: 1;
     background: var(--ui9000-color-surface, #ffffff);
   }
-  .heatmap-reveal {
-    animation: heatmap-reveal 320ms ease-out both;
-  }
-  @keyframes heatmap-reveal {
-    from {
-      opacity: 0;
-      transform: translateX(-6px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .heatmap-reveal {
-      animation: none;
-    }
-  }
+
   .chart-root {
     width: 100%;
     min-height: inherit;

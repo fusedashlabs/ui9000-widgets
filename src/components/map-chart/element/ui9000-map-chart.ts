@@ -317,6 +317,7 @@ export class Ui9000MapChart extends Ui9000ChartElement {
     };
     this._model = model;
 
+    const snap = this.motion.before(root);
     const ctl = await renderMapChart(root, {
       model,
       token,
@@ -330,6 +331,7 @@ export class Ui9000MapChart extends Ui9000ChartElement {
         ? (entry) => this.setTooltip(entry)
         : undefined,
     });
+    this.motion.after(root, snap);
     if (gen !== this._drawGen) {
       ctl?.destroy();
       return;
@@ -461,7 +463,8 @@ export class Ui9000MapChart extends Ui9000ChartElement {
     if (!layers.length) return nothing;
 
     return html`
-      <div class="map-legend" part="legend">
+      <div class="map-legend" part="legend" data-m="rise" data-m-d="240">
+
         <div class="legend-panel-header">
           <p class="legend-kicker">Legend</p>
           <button

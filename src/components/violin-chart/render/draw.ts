@@ -3,6 +3,8 @@ import { scaleBand, scaleLinear } from 'd3-scale';
 import { select, type Selection } from 'd3-selection';
 import { area, curveCatmullRom } from 'd3-shape';
 
+import { motion } from '../../../motion/tag.js';
+
 type PlotG = Selection<SVGGElement, unknown, null, undefined>;
 
 import type { WidgetTheme } from '../../../types/index.js';
@@ -313,7 +315,9 @@ export function renderViolinChart(
           .tickSize(0)
           .tickPadding(BOTTOM_TICK_PAD),
       )
-      .call((g) => g.selectAll('.domain').attr('stroke', fdColors(themeMode).axisStroke));
+      .call((g) => g.selectAll('.domain').attr('stroke', fdColors(themeMode).axisStroke))
+      // the axis line draws in with the grid
+      .call((g) => motion(g.selectAll('.domain'), 'baseline'));
 
     xAxis
       .selectAll('text')
@@ -362,7 +366,7 @@ export function renderViolinChart(
         .y((d) => yScale(d.x))
         .curve(curveCatmullRom.alpha(0.6));
 
-      plot
+      const body = plot
         .append('path')
         .datum(densities)
         .attr('d', shape)
@@ -370,9 +374,19 @@ export function renderViolinChart(
         .attr('opacity', FILL_OPACITY)
         .attr('stroke', color)
         .attr('stroke-width', 1);
+      // the body widens out of its centre axis; the inner box then opens from its median
+      motion(body, 'bar', { o: 'left', ax: centerX, i: gi * 2, key: `${group.id}|body`, dur: 760 });
+      const inner = plot.append('g').attr('class', 'violin-box');
+      motion(inner, 'bar', {
+        o: 'bottom',
+        ay: yScale(quantile(samples, 0.5)),
+        i: gi * 2 + 1,
+        d: 300,
+        key: `${group.id}|box`,
+      });
 
       drawBoxOverlayVertical(
-        plot,
+        inner,
         samples,
         centerX,
         xScale.bandwidth(),
@@ -437,7 +451,9 @@ export function renderViolinChart(
           .tickPadding(BOTTOM_TICK_PAD)
           .tickFormat((d) => formatCompactNumber(Number(d))),
       )
-      .call((g) => g.selectAll('.domain').attr('stroke', fdColors(themeMode).axisStroke));
+      .call((g) => g.selectAll('.domain').attr('stroke', fdColors(themeMode).axisStroke))
+      // the axis line draws in with the grid
+      .call((g) => motion(g.selectAll('.domain'), 'baseline'));
 
     xAxis
       .selectAll('text')
@@ -480,7 +496,7 @@ export function renderViolinChart(
         .x((d) => xScale(d.x))
         .curve(curveCatmullRom.alpha(0.6));
 
-      plot
+      const body = plot
         .append('path')
         .datum(densities)
         .attr('d', shape)
@@ -488,9 +504,19 @@ export function renderViolinChart(
         .attr('opacity', FILL_OPACITY)
         .attr('stroke', color)
         .attr('stroke-width', 1);
+      // the body widens out of its centre axis; the inner box then opens from its median
+      motion(body, 'bar', { o: 'top', ay: centerY, i: gi * 2, key: `${group.id}|body`, dur: 760 });
+      const inner = plot.append('g').attr('class', 'violin-box');
+      motion(inner, 'bar', {
+        o: 'left',
+        ax: xScale(quantile(samples, 0.5)),
+        i: gi * 2 + 1,
+        d: 300,
+        key: `${group.id}|box`,
+      });
 
       drawBoxOverlayHorizontal(
-        plot,
+        inner,
         samples,
         centerY,
         yScale.bandwidth(),

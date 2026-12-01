@@ -29,7 +29,6 @@ export interface RenderMatrixOptions {
   /** Unique id for the SVG gradients of this chart. */
   idPrefix?: string;
   isInKpi?: boolean;
-  reveal?: boolean;
   measure?: MeasureText;
   onCellHover?: (payload: { cell: MatrixCell; event: MouseEvent }) => void;
   onRowHover?: (payload: { row: string; total: number; event: MouseEvent }) => void;
@@ -89,7 +88,8 @@ export function renderMatrixChart(container: HTMLElement, options: RenderMatrixO
     themeMode: options.themeMode,
     fontFamily: options.fontFamily,
     isInKpi: options.isInKpi,
-    reveal: options.reveal,
+    motionTags: true,
+
     measure: options.measure,
     fillHeight: true,
     fitRows: true,

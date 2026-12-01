@@ -10,6 +10,7 @@ import {
   type SymbolType,
 } from 'd3-shape';
 
+import { motion } from '../../../motion/tag.js';
 import type { WidgetTheme } from '../../../types/index.js';
 import type { ChartMarkerShape } from '../../../utils/chart-formatting/types.js';
 import {
@@ -196,7 +197,9 @@ export function renderRadarChart(
           .join(' ');
       })
       .attr('fill', 'none')
-      .attr('stroke', fdColors(themeMode).gridStroke);
+      .attr('stroke', fdColors(themeMode).gridStroke)
+      // rings trace clockwise from twelve o'clock, inner ring first, while the frame draws
+      .call((rings) => motion(rings, 'draw', { i: (_d, i) => i, d: -180, dur: 760 }));
   }
 
   const axisGrid = root.append('g').attr('class', 'axis-grid');
@@ -214,7 +217,7 @@ export function renderRadarChart(
           ? 'start'
           : 'end';
 
-    axisGrid
+    const spoke = axisGrid
       .append('line')
       .attr('x1', 0)
       .attr('y1', 0)
@@ -225,14 +228,18 @@ export function renderRadarChart(
       .attr('stroke-linejoin', 'round')
       .attr('stroke-linecap', 'round')
       .attr('stroke-dasharray', FD.radarSpokeDash);
+    // spokes grow out of the centre, clockwise from twelve o'clock (a disc reveal keeps the dashes crisp);
+    // their caps land after them
+    motion(spoke, 'reveal', { cx: 0, cy: 0, r: maxR + 4, i, d: -180 });
 
-    axisGrid
+    const cap = axisGrid
       .append('circle')
       .attr('cx', x)
       .attr('cy', y)
       .attr('r', FD.radarCapRadius)
       .attr('class', 'axis-cap')
       .attr('fill', fdColors(themeMode).axisStroke);
+    motion(cap, 'fade', { i, d: 520 });
 
     axisGrid
       .append('text')
@@ -255,6 +262,8 @@ export function renderRadarChart(
       .enter()
       .append('g')
       .attr('class', 'tick-group')
+      // scale chips rise in with the frame, inner first
+      .call((chips) => motion(chips, 'axis', { i: (d) => d }))
       .each(function (d) {
         const group = select(this);
         const segmentStep = (maxValue - minValue) / steps;
@@ -303,6 +312,7 @@ export function renderRadarChart(
     return { key: s.id, index: seriesIndex, series: s, pts };
   });
 
+  // polygons grow out of the centre one series after another (the engine caps the stagger)
   root
     .append('g')
     .attr('class', 'radar-path-group')
@@ -310,6 +320,9 @@ export function renderRadarChart(
     .selectAll('path')
     .data(chartData)
     .join('path')
+    .call((polygons) =>
+      motion(polygons, 'radial', { cx: 0, cy: 0, i: (d) => d.index, key: (d) => d.key }),
+    )
     .attr('d', (d) => radarLine(d.pts))
     .attr('stroke', (d) => resolveColor(d.series, d.index, theme))
     .attr('stroke-width', FD.radarStrokeWidth)
@@ -342,6 +355,8 @@ export function renderRadarChart(
         const markerContainer = markerGroupContainer
           .append('g')
           .attr('class', 'radarchart-marker-container');
+        // vertices pop once their polygon has landed, series by series
+        motion(markerContainer, 'pop', { i: d.index * 1000 + j, d: 480 });
 
         const patternSize = markerBaseSize + 10;
         const hoverEffectGroup = markerContainer

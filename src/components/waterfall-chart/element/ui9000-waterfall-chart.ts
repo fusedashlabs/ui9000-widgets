@@ -113,6 +113,7 @@ export class Ui9000WaterfallChart extends Ui9000ChartElement {
     const orientation = this.orientation;
     const { width, height, margin } = getWaterfallDimensions(root, orientation);
 
+    const snap = this.motion.before(root);
     renderWaterfallChart(root, {
       model,
       width,
@@ -140,6 +141,7 @@ export class Ui9000WaterfallChart extends Ui9000ChartElement {
         : undefined,
       onStepLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     });
+    this.motion.after(root, snap);
   }
 
   override render() {

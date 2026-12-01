@@ -119,7 +119,26 @@ marks flying diagonally across a card, layout that grows on hover.
 
 ## Coverage
 
-The engine and the base element wiring are in place. No chart calls `motion.after` yet, so nothing animates.
+**Charts ported from UI9000** build as the table above says: bar, lollipop, line, area, area and bars, radial bar,
+polar area, pie, donut, treemap, band utilization, step line, spark line, spark area, scatter sparkline, histogram,
+box plot, violin, scatter, bubble, matrix, punchcard, radar, parallel coordinates, sankey, flow sankey, waterfall,
+network graph, partial dependence, bias and variance, gini and entropy. Maps animate their card and legend only.
+
+**Charts only this repo has**, on the same engine:
+
+| Chart | Build |
+|---|---|
+| Chord flow | arcs wave in round the ring from twelve o'clock, ribbons wipe across from source to target, names rise |
+| Chord network | the rim draws, bars grow out of it in angle order, hairlines draw across, names rise |
+| Gantt | table rows rise, task bars grow from their start date row by row, milestones pop, dependencies wipe in, the today line draws |
+| Reasoning orchestration | the root pops, a disc spreading from it reveals hairlines, nodes, candidate paths and the highlighted chain in turn, notes rise |
+
+The matrix chart's grid (`heatmap-grid.ts`) is tagged for the engine (`motionTags`); the network graph's heatmap view,
+which opens inside the chart, keeps the grid's own CSS column reveal (`reveal`).
+
+**Own animations, not on the engine:** goal burst, goals perimeter, goals dependencies, goals insights, bipartite
+graph and asset health overview keep the entrances they were built with.
+
 
 ## Checks
 

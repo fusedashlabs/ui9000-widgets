@@ -3,6 +3,7 @@ import { scaleLinear, scaleTime } from 'd3-scale';
 import { pointer, select } from 'd3-selection';
 import { area as d3Area, line as d3Line } from 'd3-shape';
 
+import { motion } from '../../../motion/tag.js';
 import type { WidgetTheme } from '../../../types/index.js';
 import type { AxisLabelTooltipHandlers } from '../../../utils/axis-labels.js';
 import {
@@ -210,7 +211,7 @@ export function renderSparkLineChart(
     const group = root.append('g').attr('class', `series series-${s.id}`);
 
     if (showArea) {
-      group
+      const areaPath = group
         .append('path')
         .attr('class', 'area')
         .datum(ordered)
@@ -218,9 +219,11 @@ export function renderSparkLineChart(
         .attr('fill-opacity', 0.1)
         .attr('pointer-events', 'none')
         .attr('d', areaGen);
+      // the fill is revealed left → right together with its line
+      motion(areaPath, 'area', { i, key: s.id });
     }
 
-    group
+    const linePath = group
       .append('path')
       .attr('class', 'line')
       .datum(ordered)
@@ -229,6 +232,8 @@ export function renderSparkLineChart(
       .attr('stroke-width', FD.sparkLineStrokeWidth)
       .attr('stroke-linecap', 'round')
       .attr('d', lineGen);
+    // each series traces in with a soft dot riding its tip, 160 ms after the previous one
+    motion(linePath, 'line', { i, key: s.id });
   });
 
   const xAxis = root.append('g').attr('class', 'x-axis');
@@ -279,7 +284,7 @@ export function renderSparkLineChart(
   applyLeftGutterYAxisLabels(yAxis, plotLeft, { themeMode });
 
   if (xLabel) {
-    root
+    const xTitle = root
       .append('text')
       .attr('x', (plotLeft + plotRight) / 2)
       .attr('y', height - 2)
@@ -287,10 +292,11 @@ export function renderSparkLineChart(
       .attr('fill', fdColors(themeMode).axisLabelFill)
       .attr('font-size', FD.axisLabelSize)
       .text(xLabel);
+    motion(xTitle, 'axis');
   }
 
   if (yLabel) {
-    root
+    const yTitle = root
       .append('text')
       .attr('x', 4)
       .attr('y', 11)
@@ -298,7 +304,9 @@ export function renderSparkLineChart(
       .attr('fill', fdColors(themeMode).axisLabelFill)
       .attr('font-size', FD.axisLabelSize)
       .text(yLabel);
+    motion(yTitle, 'axis');
   }
+
 
   if (!showTooltip || !onHover) return;
 

@@ -3,6 +3,8 @@ import { scaleBand, scaleLinear, scaleTime } from 'd3-scale';
 import { pointer, select } from 'd3-selection';
 import { curveCatmullRom, curveStepAfter, line as d3Line } from 'd3-shape';
 
+import { motion } from '../../../motion/tag.js';
+import { PHASE } from '../../../motion/tokens.js';
 import type { WidgetTheme } from '../../../types/index.js';
 import type { AxisLabelTooltipHandlers } from '../../../utils/axis-labels.js';
 import { decorateManualAxisLabel, applyLeftGutterYAxisLabels, resolvePlotLeftMargin } from '../../../utils/axis-labels.js';
@@ -217,6 +219,8 @@ export function renderStepLineChart(
     .y((d) => yScale(d.y))
     .curve(curveStepAfter);
 
+  // each series traces in with a riding head, 160 ms apart
+  let lanes = 0;
   series.forEach((s, i) => {
     const color = resolveColor(s, i, theme);
     const ordered = [...s.points].sort(
@@ -224,7 +228,7 @@ export function renderStepLineChart(
     );
     if (!ordered.length) return;
 
-    root
+    const stepPath = root
       .append('g')
       .attr('class', `series series-${s.id}`)
       .append('path')
@@ -234,6 +238,8 @@ export function renderStepLineChart(
       .attr('stroke-width', FD.stepStrokeWidth)
       .attr('stroke-linecap', 'round')
       .attr('d', lineGen);
+    motion(stepPath, 'line', { i: lanes, key: s.id });
+    lanes += 1;
   });
 
   // --- Reference overlay (KS "Ideal" / ROC "Random guessing") ---------------
@@ -249,7 +255,7 @@ export function renderStepLineChart(
       .y((d) => yScale(d.y));
     if (grafType === 'curve') overlayGen.curve(curveCatmullRom.alpha(0.5));
 
-    root
+    const overlay = root
       .append('path')
       .attr('class', `overlay overlay-${grafType}`)
       .datum(points)
@@ -259,6 +265,11 @@ export function renderStepLineChart(
       .attr('stroke-linecap', 'round')
       .attr('stroke-dasharray', grafType === 'line' ? FD.stepGuessDash : null)
       .attr('d', overlayGen);
+    // the reference traces alongside the first series, quietly (no head; dashed ones wipe so their
+    // dashes never squash). It sorts after the series, so cancel the engine's 160 ms-per-line stagger.
+    const nLines = lanes + 1;
+    const lineStep = Math.min(160, 480 / Math.max(1, nLines - 1));
+    motion(overlay, 'line', { i: 1000, d: -Math.round(lanes * lineStep), head: false, key: 'reference' });
   }
 
   // --- Max deviation marker (KS distance, curve only) -----------------------
@@ -291,6 +302,9 @@ export function renderStepLineChart(
         .append('g')
         .attr('class', 'max-deviation')
         .attr('pointer-events', 'none');
+      // the KS distance annotation rises in once both curves are in
+      motion(g, 'label', { d: PHASE.overlay + 120 });
+
 
       g.append('line')
         .attr('x1', mx)

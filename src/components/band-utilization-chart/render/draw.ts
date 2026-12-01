@@ -1,6 +1,8 @@
 import { scaleLinear } from 'd3-scale';
 import { select } from 'd3-selection';
 
+import { motion } from '../../../motion/tag.js';
+
 import type { WidgetTheme } from '../../../types/index.js';
 import { CHART_TYPE } from '../../../utils/chart-theme.js';
 import { FD, fdColors } from '../../../utils/fusedash-visual.js';
@@ -133,8 +135,16 @@ export function renderBandUtilization(
       .attr('font-size', FD.axisLabelSize)
       .text(fitRowLabel(row.label, gutter));
     rowLabel.append('title').text(row.label);
+    motion(rowLabel, 'axis', { i: rowIndex });
 
-    const layer = svg.append('g').attr('clip-path', `url(#${clipId})`);
+    // the row fills left → right from the start of its track as one stack (its shares hold);
+    // the track's rounded clip stays put on the outer layer
+    const layer = svg
+      .append('g')
+      .attr('clip-path', `url(#${clipId})`)
+      .append('g')
+      .attr('class', 'band-fill');
+    motion(layer, 'bar', { o: 'left', ax: plotX, i: rowIndex, key: row.label });
 
     for (const segment of row.segments) {
       if (segment.span <= 0) continue;
@@ -159,7 +169,7 @@ export function renderBandUtilization(
         .attr('aria-label', `${row.label} ${segment.name} ${segment.text}`);
 
       if (visibleWidth >= BAND_MIN_LABEL_PX && segment.text) {
-        layer
+        const valueLabel = layer
           .append('text')
           .attr('class', 'band-value')
           .attr('data-row', row.label)
@@ -173,6 +183,8 @@ export function renderBandUtilization(
           .attr('font-weight', 600)
           .attr('pointer-events', 'none')
           .text(segment.text);
+        // shares read once their row has filled
+        motion(valueLabel, 'label', { i: rowIndex, d: 760 });
       }
 
       if (showTooltip) {

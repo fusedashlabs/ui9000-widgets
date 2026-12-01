@@ -125,8 +125,10 @@ describe('renderBiasVarianceChart', () => {
       onHover: ({ entries }: { entries: BiasVarianceHoverEntry[] }) => hovers.push({ entries }),
     });
     const target = svg.querySelector('.hover-target') as SVGRectElement;
+    // dimming is on stroke-opacity: `opacity` belongs to the entrance motion
     const opacity = (index: number) =>
-      svg.querySelector(`.series-${index}`)?.getAttribute('opacity');
+      svg.querySelector(`.series-${index}`)?.getAttribute('stroke-opacity');
+
 
     // Bottom of the frame at x = 0: `Variance` (0.08) is the nearest curve.
     target.dispatchEvent(

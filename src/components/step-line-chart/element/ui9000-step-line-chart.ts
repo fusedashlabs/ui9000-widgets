@@ -132,6 +132,7 @@ export class Ui9000StepLineChart extends Ui9000ChartElement {
     const theme = readThemeFromElement(this);
     const { width, height, margin } = getStepLineDimensions(root);
 
+    const snap = this.motion.before(root);
     renderStepLineChart(root, {
       series,
       width,
@@ -159,6 +160,7 @@ export class Ui9000StepLineChart extends Ui9000ChartElement {
         : undefined,
       onLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     });
+    this.motion.after(root, snap);
   }
 
   override render() {

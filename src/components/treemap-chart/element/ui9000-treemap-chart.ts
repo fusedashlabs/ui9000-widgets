@@ -122,6 +122,7 @@ export class Ui9000TreemapChart extends Ui9000ChartElement {
     const theme = readThemeFromElement(this);
     const { width, height } = getTreemapDimensions(root);
 
+    const snap = this.motion.before(root);
     renderTreemapChart(root, {
       model,
       width,
@@ -135,6 +136,7 @@ export class Ui9000TreemapChart extends Ui9000ChartElement {
         : undefined,
       onLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     });
+    this.motion.after(root, snap);
   }
 
   private renderLegend() {

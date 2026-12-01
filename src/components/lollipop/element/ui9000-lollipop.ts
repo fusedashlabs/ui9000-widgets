@@ -177,6 +177,7 @@ export class Ui9000Lollipop extends Ui9000ChartElement {
       this.orientation === 'horizontal' && minPlotSpan > availPlotH + 1;
     this._fixedXAxis = needsFixedXAxis;
 
+    const snap = this.motion.before(root);
     renderLollipopChart(root, {
       series,
       width,
@@ -203,6 +204,7 @@ export class Ui9000Lollipop extends Ui9000ChartElement {
         : undefined,
       onPointLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     });
+    this.motion.after(root, snap);
 
     if (xAxisRoot && !needsFixedXAxis) {
       xAxisRoot.replaceChildren();

@@ -207,17 +207,21 @@ describe('ui9000-matrix-chart', () => {
     el.remove();
   });
 
-  it('reveals the columns only on the first draw', async () => {
+  it('tags the columns for the motion engine, on every draw, with no CSS reveal of its own', async () => {
     const el = await mount();
     const root = el.shadowRoot;
-    expect(root.querySelectorAll('.heatmap-reveal').length).toBeGreaterThan(0);
+    const columns = root.querySelectorAll('g.heatmap-cells[data-m="cell"]');
+    expect(columns.length).toBeGreaterThan(0);
+    expect([...columns].map((c) => c.getAttribute('data-m-slot'))).toEqual([...columns].map((_, i) => String(i)));
+    expect(root.querySelectorAll('.heatmap-reveal')).toHaveLength(0);
 
     sizeShadow(el, 800, 500);
     for (const cb of observed) cb();
     await flush();
-    expect(root.querySelectorAll('.heatmap-reveal')).toHaveLength(0);
+    expect(root.querySelectorAll('g.heatmap-cells[data-m="cell"]').length).toBe(columns.length);
     el.remove();
   });
+
 
   it('gives each chart its own gradients', async () => {
     const first = await mount();

@@ -3,6 +3,8 @@ import { scaleLinear, type NumberValue, type ScaleLinear } from 'd3-scale';
 import { pointer, select } from 'd3-selection';
 import { curveMonotoneX, line as d3Line } from 'd3-shape';
 
+import { motion } from '../../../motion/tag.js';
+
 import type { WidgetTheme } from '../../../types/index.js';
 import {
   calculateNumTicks,
@@ -135,6 +137,7 @@ export function renderPartialDependenceChart(
     .attr('transform', `translate(0,${plotBottom})`)
     .call(axisBottom(xScale).ticks(numXTicks).tickFormat(axisTickFormat(xScale, numXTicks)));
   xAxis.select('.domain').attr('stroke', fdColors(themeMode).axisStroke);
+  motion(xAxis.select('.domain'), 'baseline');
   xAxis.selectAll('line').attr('stroke', fdColors(themeMode).axisStroke);
   xAxis
     .selectAll('text')
@@ -158,7 +161,7 @@ export function renderPartialDependenceChart(
     .y((d) => yScale(d.y))
     .curve(curveMonotoneX);
 
-  svg
+  const iceLines = svg
     .append('g')
     .attr('class', 'ice-lines')
     .selectAll('path')
@@ -167,11 +170,14 @@ export function renderPartialDependenceChart(
     .attr('d', (d) => lineGenerator(d.points) ?? '')
     .attr('fill', 'none')
     .attr('stroke', color)
-    .attr('opacity', FD.pdpIceOpacity)
+    // stroke-opacity (same pixels as opacity on a stroke-only path) so the trace keeps the faint ink
+    .attr('stroke-opacity', FD.pdpIceOpacity)
     .attr('stroke-width', FD.pdpIceStrokeWidth);
+  // the individual (ICE) curves trace in quietly, a faint stagger apart, no heads
+  motion(iceLines, 'line', { head: false, i: (_, i) => i, dur: 900 });
 
   if (averageSeries.length) {
-    svg
+    const avgLine = svg
       .append('path')
       .attr('class', 'avg-line')
       .attr('d', lineGenerator(averageSeries) ?? '')
@@ -179,6 +185,8 @@ export function renderPartialDependenceChart(
       .attr('stroke', color)
       .attr('stroke-width', FD.pdpAverageStrokeWidth)
       .attr('stroke-dasharray', FD.pdpAverageDash);
+    // the partial dependence (average) draws last, over its curves
+    motion(avgLine, 'line', { i: iceSeries.length, dur: 900 });
   }
 
   if (!showTooltip || !onHover) return;

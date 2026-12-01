@@ -112,6 +112,7 @@ export class Ui9000AreaChart extends Ui9000ChartElement {
     const theme = readThemeFromElement(this);
     const { width, height, margin } = getAreaChartDimensions(root);
 
+    const snap = this.motion.before(root);
     renderAreaChart(root, {
       model,
       width,
@@ -141,6 +142,7 @@ export class Ui9000AreaChart extends Ui9000ChartElement {
         : undefined,
       onPointLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     });
+    this.motion.after(root, snap);
   }
 
   override render() {

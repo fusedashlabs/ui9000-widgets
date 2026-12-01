@@ -140,6 +140,7 @@ export class Ui9000AreaGroupedBarChart extends Ui9000ChartElement {
     const theme = readThemeFromElement(this);
     const { width, height, margin } = getAreaGroupedBarChartDimensions(root);
 
+    const snap = this.motion.before(root);
     renderAreaGroupedBarChart(root, {
       model,
       width,
@@ -157,6 +158,7 @@ export class Ui9000AreaGroupedBarChart extends Ui9000ChartElement {
         : undefined,
       onLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     });
+    this.motion.after(root, snap);
   }
 
   override render() {

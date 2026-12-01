@@ -40,6 +40,16 @@
  */
 import type { Selection } from 'd3-selection';
 
+import { STAGGER } from './tokens.js';
+
+/**
+ * The engine's own per-item stagger for a role with `n` members (engine.ts `stepFor`). Charts that set their
+ * own schedule through `d` subtract it, so the engine's stagger does not add on top of theirs.
+ */
+export const engineStep = (n: number, step: number, cap: number = STAGGER.cap): number =>
+  n <= 1 ? 0 : Math.min(step, cap / (n - 1));
+
+
 export type MotionRole =
   | 'grid' | 'baseline' | 'axisline' | 'axis' | 'bar' | 'line' | 'area' | 'dot' | 'sweep' | 'cell' | 'link'
   | 'pop' | 'radial' | 'reveal' | 'needle' | 'draw' | 'label' | 'fade' | 'value' | 'meter' | 'rise' | 'row';

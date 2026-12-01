@@ -125,6 +125,7 @@ export class Ui9000LineChart extends Ui9000ChartElement {
     const theme = readThemeFromElement(this);
     const { width, height, margin } = getLineChartDimensions(root);
 
+    const snap = this.motion.before(root);
     renderLineChart(root, {
       series,
       width,
@@ -151,6 +152,7 @@ export class Ui9000LineChart extends Ui9000ChartElement {
         : undefined,
       onPointLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     });
+    this.motion.after(root, snap);
   }
 
   override render() {

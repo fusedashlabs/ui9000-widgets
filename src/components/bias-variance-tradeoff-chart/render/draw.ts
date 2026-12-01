@@ -2,6 +2,8 @@ import { scaleLinear } from 'd3-scale';
 import { pointer, select } from 'd3-selection';
 import { curveMonotoneX, line as d3Line } from 'd3-shape';
 
+import { motion } from '../../../motion/tag.js';
+
 import type { WidgetTheme } from '../../../types/index.js';
 import { FD, fdColors, seriesColor as fdSeriesColor } from '../../../utils/fusedash-visual.js';
 import {
@@ -62,7 +64,10 @@ function appendLimitLabel(
   const height = 16;
   const left = align === 'center' ? x - width / 2 : x + 8;
 
-  parent
+  // the value pill rises in once the curves have landed
+  const pill = parent.append('g').attr('class', 'domain-limit-pill');
+  motion(pill, 'label', { d: 1120 });
+  pill
     .append('rect')
     .attr('x', left)
     .attr('y', y)
@@ -71,7 +76,7 @@ function appendLimitLabel(
     .attr('rx', 6)
     .attr('ry', 6)
     .attr('fill', FD.domainLimitLabelFill);
-  parent
+  pill
     .append('text')
     .attr('x', left + width / 2)
     .attr('y', y + 11)
@@ -110,7 +115,7 @@ function renderDomainLimits(
         clamp(xScale(v), bounds.left, bounds.right),
       );
       if (hasBand) {
-        group
+        const band = group
           .append('rect')
           .attr('x', Math.min(positions[0], positions[1]))
           .attr('y', bounds.top)
@@ -118,9 +123,10 @@ function renderDomainLimits(
           .attr('height', bounds.bottom - bounds.top)
           .attr('fill', color)
           .attr('fill-opacity', FD.domainLimitFillOpacity);
+        motion(band, 'fade', { d: 1000 });
       }
       positions.forEach((x, i) => {
-        group
+        const rule = group
           .append('line')
           .attr('x1', x)
           .attr('x2', x)
@@ -128,17 +134,21 @@ function renderDomainLimits(
           .attr('y2', bounds.bottom)
           .attr('stroke', color)
           .attr('stroke-dasharray', FD.domainLimitDash);
-        group
+        // limits are annotations: they arrive once the curves have landed
+        motion(rule, 'draw', { d: 700 });
+        const capTop = group
           .append('path')
           .attr('d', `M ${x},${bounds.top + arrow} L ${x - 6},${bounds.top} L ${x + 6},${bounds.top} Z`)
           .attr('fill', color);
-        group
+        const capBottom = group
           .append('path')
           .attr(
             'd',
             `M ${x},${bounds.bottom - arrow} L ${x - 6},${bounds.bottom} L ${x + 6},${bounds.bottom} Z`,
           )
           .attr('fill', color);
+        motion(capTop, 'pop', { d: 760 });
+        motion(capBottom, 'pop', { d: 760 });
         appendLimitLabel(group, {
           x,
           y: bounds.top + arrow,
@@ -151,7 +161,7 @@ function renderDomainLimits(
 
     const positions = limit.values.map((v) => clamp(yScale(v), bounds.top, bounds.bottom));
     if (hasBand) {
-      group
+      const band = group
         .append('rect')
         .attr('x', bounds.left)
         .attr('y', Math.min(positions[0], positions[1]))
@@ -159,9 +169,10 @@ function renderDomainLimits(
         .attr('height', Math.abs(positions[1] - positions[0]))
         .attr('fill', color)
         .attr('fill-opacity', FD.domainLimitFillOpacity);
+      motion(band, 'fade', { d: 1000 });
     }
     positions.forEach((y, i) => {
-      group
+      const rule = group
         .append('line')
         .attr('x1', bounds.left)
         .attr('x2', bounds.right)
@@ -169,20 +180,23 @@ function renderDomainLimits(
         .attr('y2', y)
         .attr('stroke', color)
         .attr('stroke-dasharray', FD.domainLimitDash);
-      group
+      motion(rule, 'draw', { d: 700 });
+      const capRight = group
         .append('path')
         .attr(
           'd',
           `M ${bounds.right - arrow},${y} L ${bounds.right},${y - 6} L ${bounds.right},${y + 6} Z`,
         )
         .attr('fill', color);
-      group
+      const capLeft = group
         .append('path')
         .attr(
           'd',
           `M ${bounds.left + arrow},${y} L ${bounds.left},${y - 6} L ${bounds.left},${y + 6} Z`,
         )
         .attr('fill', color);
+      motion(capRight, 'pop', { d: 760 });
+      motion(capLeft, 'pop', { d: 760 });
       appendLimitLabel(group, {
         x: bounds.left,
         y: y - 17,
@@ -273,36 +287,40 @@ export function renderBiasVarianceChart(
 
   const curves = root.append('g').attr('class', 'series-layer');
   series.forEach((s, i) => {
-    curves
+    const curve = curves
       .append('path')
       .attr('class', `series series-${i}`)
       .datum(s.points)
       .attr('fill', 'none')
       .attr('stroke', resolveColor(s, i, theme))
       .attr('stroke-width', FD.biasVarianceLineWidth)
-      .attr('opacity', FD.biasVarianceLineOpacity)
+      // stroke-opacity (same pixels as opacity on a stroke-only path) so the trace keeps its ink
+      .attr('stroke-opacity', FD.biasVarianceLineOpacity)
       .attr('pointer-events', 'none')
       .attr('d', lineGen);
+    // each curve traces in with a soft dot riding its tip, 160 ms after the previous one
+    motion(curve, 'line', { i });
   });
 
   /**
    * Hover focus: fade every other curve (FuseDash line-hover convention). Both
-   * helpers only touch the `opacity` attribute, so the plot is never rebuilt.
+   * helpers only touch the `stroke-opacity` attribute (eased by the shared motion
+   * CSS), so the plot is never rebuilt.
    */
   const allSeriesPaths = () => curves.selectAll<SVGPathElement, unknown>('path.series');
   const focusSeries = (focused: number): void => {
-    allSeriesPaths().attr('opacity', (_d, i) =>
+    allSeriesPaths().attr('stroke-opacity', (_d, i) =>
       i === focused ? 1 : FD.biasVarianceLineOpacityDimmed,
     );
   };
   const restoreSeries = (): void => {
-    allSeriesPaths().attr('opacity', FD.biasVarianceLineOpacity);
+    allSeriesPaths().attr('stroke-opacity', FD.biasVarianceLineOpacity);
   };
 
   const axes = root.append('g').attr('class', 'axes').attr('pointer-events', 'none');
 
   for (const tick of yTicks) {
-    axes
+    const label = axes
       .append('text')
       .attr('x', plotLeft - 8)
       .attr('y', yScale(tick) + 4)
@@ -310,10 +328,11 @@ export function renderBiasVarianceChart(
       .attr('fill', fdColors(themeMode).biasVarianceLabelFill)
       .attr('font-size', FD.axisLabelSize)
       .text(formatTradeoffValue(tick));
+    motion(label, 'axis');
   }
 
   for (const tick of xTicks) {
-    axes
+    const label = axes
       .append('text')
       .attr('x', xScale(tick))
       .attr('y', plotBottom + 18)
@@ -321,22 +340,26 @@ export function renderBiasVarianceChart(
       .attr('fill', fdColors(themeMode).biasVarianceLabelFill)
       .attr('font-size', FD.axisLabelSize)
       .text(formatTradeoffValue(tick));
+    motion(label, 'axis');
   }
 
-  axes
+  // the axis lines draw in with the grid (y bottom → top, x left → right)
+  const yAxisLine = axes
     .append('line')
     .attr('x1', plotLeft)
     .attr('x2', plotLeft)
     .attr('y1', plotTop)
     .attr('y2', plotBottom)
     .attr('stroke', fdColors(themeMode).biasVarianceAxisStroke);
-  axes
+  const xAxisLine = axes
     .append('line')
     .attr('x1', plotLeft)
     .attr('x2', plotRight)
     .attr('y1', plotBottom)
     .attr('y2', plotBottom)
     .attr('stroke', fdColors(themeMode).biasVarianceAxisStroke);
+  motion(yAxisLine, 'baseline');
+  motion(xAxisLine, 'baseline');
 
   if (model.domainsLimits.length) {
     renderDomainLimits(root, model.domainsLimits, xScale, yScale, {
@@ -352,6 +375,7 @@ export function renderBiasVarianceChart(
   const hoverLayer = root.append('g').attr('class', 'hover').attr('pointer-events', 'none');
   const guide = hoverLayer
     .append('line')
+    .attr('class', 'hover-guide')
     .attr('stroke', fdColors(themeMode).biasVarianceAxisStroke)
     .attr('stroke-width', 1)
     .attr('stroke-dasharray', FD.domainLimitDash)

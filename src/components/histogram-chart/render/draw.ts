@@ -2,6 +2,8 @@ import { axisBottom, axisLeft } from 'd3-axis';
 import { scaleBand, scaleLinear } from 'd3-scale';
 import { select } from 'd3-selection';
 
+import { engineStep, motion } from '../../../motion/tag.js';
+import { STAGGER } from '../../../motion/tokens.js';
 import type { WidgetTheme } from '../../../types/index.js';
 import type { AxisLabelTooltipHandlers } from '../../../utils/axis-labels.js';
 import { applyLeftGutterYAxisLabels, resolvePlotLeftMargin } from '../../../utils/axis-labels.js';
@@ -153,7 +155,14 @@ export function renderHistogramChart(
     }
   }
 
-  // Stacked rects
+  // Stacked rects. Entrance: bins grow from the baseline in a left → right wave; a stacked bin rises
+  // as one column (every segment scales about the shared baseline, all starting together).
+  const binCount = model.bins.length;
+  const rectCount = model.bins.reduce((n, b) => n + b.stacks.length, 0);
+  const waveStep = engineStep(binCount, STAGGER.bar);
+  const barStep = engineStep(rectCount, STAGGER.bar);
+  const baseY = yScale(0);
+  let k = 0;
   for (const bin of model.bins) {
     const key = String(bin.index);
     const bx = xBand(key) ?? 0;
@@ -176,8 +185,18 @@ export function renderHistogramChart(
         .attr('fill', color)
         .attr('fill-opacity', 0.8)
         .style('cursor', onStackHover ? 'pointer' : 'default');
+      const wave = Math.max(0, binKeys.indexOf(key));
+      motion(rect, 'bar', {
+        o: 'bottom',
+        ay: baseY,
+        i: k,
+        d: Math.round(wave * waveStep - k * barStep),
+        key: `${bin.index}|${stack.group}`,
+      });
+      k += 1;
 
       if (onStackHover) {
+
         rect
           .on('mouseenter', function (this: SVGRectElement, event: MouseEvent) {
             g.selectAll('.bin').attr('opacity', 0.2);

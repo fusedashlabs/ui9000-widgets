@@ -16,6 +16,7 @@ import {
   FD,
   fdColors,
 } from '../../../utils/fusedash-visual.js';
+import { barGroupedBandPadding } from '../../bar-chart/lib/layout.js';
 import {
   areaGroupedBarYDomain,
   formatAgbAxisTick,
@@ -103,7 +104,10 @@ export function renderAreaGroupedBarChart(
   const xScale = scaleBand<string>()
     .domain(categories)
     .range([plotLeft, plotRight])
-    .padding(0);
+    // A gutter between groups, as the grouped bar chart leaves: without it the last bar
+    // of one category touches the first of the next.
+    .paddingInner(barGroupedBandPadding(groups.length))
+    .paddingOuter(barGroupedBandPadding(groups.length) / 2);
 
   // The bars of a group stand a fixed gap apart, the gap the grouped bar chart leaves.
   const barGap = groups.length > 1 ? Math.min(FD.barGroupGap, xScale.bandwidth() / groups.length / 2) : 0;

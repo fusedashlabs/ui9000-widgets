@@ -36,13 +36,17 @@ describe('renderAreaGroupedBarChart', () => {
     }
   });
 
-  it('keeps the bars of a group inside their category', () => {
-    const container = draw(640);
-    const first = container.querySelector('.bar-category')!;
-    const bars = [...first.querySelectorAll('.bar')];
-    const last = bars.at(-1)!;
-    const next = container.querySelectorAll('.bar-category')[1]!;
+  it.each([640, 1100])('leaves a gutter between the last bar of a category and the first of the next at %ipx', (width) => {
+    const container = draw(width);
     const shift = (el: Element) => Number(/translate\(([\d.]+)/.exec(el.getAttribute('transform') ?? '')?.[1]);
-    expect(Number(last.getAttribute('x')) + Number(last.getAttribute('width'))).toBeLessThanOrEqual(shift(next) - shift(first) + 1e-6);
+    const groups = [...container.querySelectorAll('.bar-category')];
+    for (let i = 1; i < groups.length; i += 1) {
+      const lastOfPrevious = [...groups[i - 1]!.querySelectorAll('.bar')].at(-1)!;
+      const firstOfNext = groups[i]!.querySelector('.bar')!;
+      const end = shift(groups[i - 1]!) + Number(lastOfPrevious.getAttribute('x')) + Number(lastOfPrevious.getAttribute('width'));
+      const start = shift(groups[i]!) + Number(firstOfNext.getAttribute('x'));
+      // Wider than the gap inside a group, so a group reads as one.
+      expect(start - end).toBeGreaterThan(FD.barGroupGap);
+    }
   });
 });

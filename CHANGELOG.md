@@ -5,7 +5,7 @@
 ### Fixed
 
 - **bubble-chart**: the value in a bubble is white with a black outline (it was black with a white one). The X axis labels take the Y axis's colour and size; **scatter-plot-chart** had the same mismatch and gets the same fix. The rule is in `docs/THEMING.md` and `src/components/tests/axis-text.test.ts` checks it.
-- **area-grouped-bar-chart**: the bars of a group stand the grouped bar chart's gap apart instead of touching.
+- **area-grouped-bar-chart**: categories no longer touch: the last bar of one stands a gutter away from the first of the next (the grouped bar chart's band padding), and the bars of a group stand its 1px gap apart.
 - **histogram-chart**: the bins are spaced by `optimalBucketCount` when the payload sends it, so empty buckets that send no rows no longer stretch the bars along the axis.
 
 ### Added

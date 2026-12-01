@@ -1,0 +1,867 @@
+{
+  "chartType": "chordNetworkChart",
+  "name": "Where readers come from",
+  "xAxe": [
+    "country"
+  ],
+  "yAxe": [
+    "views",
+    "viewsPerPerson",
+    "viewsPerSpeaker"
+  ],
+  "groupBy": [
+    "language"
+  ],
+  "axisDetails": {
+    "country": {
+      "label": "Locations"
+    },
+    "language": {
+      "label": "Languages"
+    },
+    "views": {
+      "label": "Page views"
+    },
+    "viewsPerPerson": {
+      "label": "Views / person"
+    },
+    "viewsPerSpeaker": {
+      "label": "Views / speaker"
+    }
+  },
+  "data": [
+    {
+      "country": "Germany",
+      "language": "German",
+      "views": 472,
+      "viewsPerPerson": 6.2,
+      "viewsPerSpeaker": 8
+    },
+    {
+      "country": "Germany",
+      "language": "English",
+      "views": 234,
+      "viewsPerPerson": 6.2,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Germany",
+      "language": "French",
+      "views": 12,
+      "viewsPerPerson": 6.2,
+      "viewsPerSpeaker": 18
+    },
+    {
+      "country": "France",
+      "language": "French",
+      "views": 30,
+      "viewsPerPerson": 2.4,
+      "viewsPerSpeaker": 18
+    },
+    {
+      "country": "France",
+      "language": "English",
+      "views": 653,
+      "viewsPerPerson": 2.4,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Italy",
+      "language": "Italian",
+      "views": 124,
+      "viewsPerPerson": 11.4,
+      "viewsPerSpeaker": 16
+    },
+    {
+      "country": "Italy",
+      "language": "English",
+      "views": 340,
+      "viewsPerPerson": 11.4,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Italy",
+      "language": "Spanish",
+      "views": 333,
+      "viewsPerPerson": 11.4,
+      "viewsPerSpeaker": 10
+    },
+    {
+      "country": "Spain",
+      "language": "Spanish",
+      "views": 81,
+      "viewsPerPerson": 22.6,
+      "viewsPerSpeaker": 10
+    },
+    {
+      "country": "Spain",
+      "language": "English",
+      "views": 583,
+      "viewsPerPerson": 22.6,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Poland",
+      "language": "Polish",
+      "views": 82,
+      "viewsPerPerson": 5.1,
+      "viewsPerSpeaker": 10
+    },
+    {
+      "country": "Poland",
+      "language": "English",
+      "views": 90,
+      "viewsPerPerson": 5.1,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Poland",
+      "language": "Spanish",
+      "views": 719,
+      "viewsPerPerson": 5.1,
+      "viewsPerSpeaker": 10
+    },
+    {
+      "country": "Poland",
+      "language": "Dutch",
+      "views": 266,
+      "viewsPerPerson": 5.1,
+      "viewsPerSpeaker": 9
+    },
+    {
+      "country": "Netherlands",
+      "language": "Dutch",
+      "views": 28,
+      "viewsPerPerson": 14.2,
+      "viewsPerSpeaker": 9
+    },
+    {
+      "country": "Sweden",
+      "language": "Swedish",
+      "views": 31,
+      "viewsPerPerson": 18.2,
+      "viewsPerSpeaker": 8
+    },
+    {
+      "country": "Sweden",
+      "language": "English",
+      "views": 10,
+      "viewsPerPerson": 18.2,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Romania",
+      "language": "Romanian",
+      "views": 466,
+      "viewsPerPerson": 15.8,
+      "viewsPerSpeaker": 9
+    },
+    {
+      "country": "Romania",
+      "language": "English",
+      "views": 382,
+      "viewsPerPerson": 15.8,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Portugal",
+      "language": "Portuguese",
+      "views": 768,
+      "viewsPerPerson": 4.2,
+      "viewsPerSpeaker": 20
+    },
+    {
+      "country": "Portugal",
+      "language": "English",
+      "views": 18,
+      "viewsPerPerson": 4.2,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Greece",
+      "language": "Greek",
+      "views": 363,
+      "viewsPerPerson": 11.7,
+      "viewsPerSpeaker": 17
+    },
+    {
+      "country": "Greece",
+      "language": "English",
+      "views": 520,
+      "viewsPerPerson": 11.7,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Czechia",
+      "language": "Czech",
+      "views": 730,
+      "viewsPerPerson": 7.1,
+      "viewsPerSpeaker": 2
+    },
+    {
+      "country": "Czechia",
+      "language": "English",
+      "views": 300,
+      "viewsPerPerson": 7.1,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Hungary",
+      "language": "Hungarian",
+      "views": 871,
+      "viewsPerPerson": 22.6,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Hungary",
+      "language": "English",
+      "views": 22,
+      "viewsPerPerson": 22.6,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Hungary",
+      "language": "Spanish",
+      "views": 482,
+      "viewsPerPerson": 22.6,
+      "viewsPerSpeaker": 10
+    },
+    {
+      "country": "Finland",
+      "language": "Finnish",
+      "views": 630,
+      "viewsPerPerson": 14.5,
+      "viewsPerSpeaker": 9
+    },
+    {
+      "country": "Finland",
+      "language": "English",
+      "views": 118,
+      "viewsPerPerson": 14.5,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Finland",
+      "language": "Spanish",
+      "views": 121,
+      "viewsPerPerson": 14.5,
+      "viewsPerSpeaker": 10
+    },
+    {
+      "country": "Norway",
+      "language": "Norwegian",
+      "views": 319,
+      "viewsPerPerson": 15.2,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Norway",
+      "language": "English",
+      "views": 27,
+      "viewsPerPerson": 15.2,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "United States",
+      "language": "English",
+      "views": 57,
+      "viewsPerPerson": 7.8,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Canada",
+      "language": "French",
+      "views": 30,
+      "viewsPerPerson": 5.3,
+      "viewsPerSpeaker": 18
+    },
+    {
+      "country": "Canada",
+      "language": "English",
+      "views": 350,
+      "viewsPerPerson": 5.3,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Canada",
+      "language": "Spanish",
+      "views": 146,
+      "viewsPerPerson": 5.3,
+      "viewsPerSpeaker": 10
+    },
+    {
+      "country": "Mexico",
+      "language": "Spanish",
+      "views": 21,
+      "viewsPerPerson": 7,
+      "viewsPerSpeaker": 10
+    },
+    {
+      "country": "Mexico",
+      "language": "English",
+      "views": 34,
+      "viewsPerPerson": 7,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Mexico",
+      "language": "Arabic",
+      "views": 242,
+      "viewsPerPerson": 7,
+      "viewsPerSpeaker": 14
+    },
+    {
+      "country": "Japan",
+      "language": "Japanese",
+      "views": 11,
+      "viewsPerPerson": 10.6,
+      "viewsPerSpeaker": 18
+    },
+    {
+      "country": "Japan",
+      "language": "English",
+      "views": 810,
+      "viewsPerPerson": 10.6,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Japan",
+      "language": "Spanish",
+      "views": 272,
+      "viewsPerPerson": 10.6,
+      "viewsPerSpeaker": 10
+    },
+    {
+      "country": "China",
+      "language": "Chinese",
+      "views": 42,
+      "viewsPerPerson": 9.6,
+      "viewsPerSpeaker": 14
+    },
+    {
+      "country": "China",
+      "language": "English",
+      "views": 16,
+      "viewsPerPerson": 9.6,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "China",
+      "language": "Hindi",
+      "views": 10,
+      "viewsPerPerson": 9.6,
+      "viewsPerSpeaker": 17
+    },
+    {
+      "country": "India",
+      "language": "Hindi",
+      "views": 11,
+      "viewsPerPerson": 22.4,
+      "viewsPerSpeaker": 17
+    },
+    {
+      "country": "India",
+      "language": "English",
+      "views": 57,
+      "viewsPerPerson": 22.4,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Indonesia",
+      "language": "Indonesian",
+      "views": 17,
+      "viewsPerPerson": 6.8,
+      "viewsPerSpeaker": 20
+    },
+    {
+      "country": "Indonesia",
+      "language": "English",
+      "views": 401,
+      "viewsPerPerson": 6.8,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Indonesia",
+      "language": "Arabic",
+      "views": 157,
+      "viewsPerPerson": 6.8,
+      "viewsPerSpeaker": 14
+    },
+    {
+      "country": "Vietnam",
+      "language": "Vietnamese",
+      "views": 161,
+      "viewsPerPerson": 2.7,
+      "viewsPerSpeaker": 16
+    },
+    {
+      "country": "Vietnam",
+      "language": "English",
+      "views": 707,
+      "viewsPerPerson": 2.7,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Vietnam",
+      "language": "French",
+      "views": 433,
+      "viewsPerPerson": 2.7,
+      "viewsPerSpeaker": 18
+    },
+    {
+      "country": "Thailand",
+      "language": "Thai",
+      "views": 886,
+      "viewsPerPerson": 7.1,
+      "viewsPerSpeaker": 1
+    },
+    {
+      "country": "South Korea",
+      "language": "Korean",
+      "views": 558,
+      "viewsPerPerson": 20.5,
+      "viewsPerSpeaker": 7
+    },
+    {
+      "country": "South Korea",
+      "language": "English",
+      "views": 471,
+      "viewsPerPerson": 20.5,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Philippines",
+      "language": "Tagalog",
+      "views": 752,
+      "viewsPerPerson": 4.4,
+      "viewsPerSpeaker": 6
+    },
+    {
+      "country": "Philippines",
+      "language": "English",
+      "views": 243,
+      "viewsPerPerson": 4.4,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Philippines",
+      "language": "Malay",
+      "views": 61,
+      "viewsPerPerson": 4.4,
+      "viewsPerSpeaker": 7
+    },
+    {
+      "country": "Malaysia",
+      "language": "Malay",
+      "views": 206,
+      "viewsPerPerson": 9.1,
+      "viewsPerSpeaker": 7
+    },
+    {
+      "country": "Malaysia",
+      "language": "German",
+      "views": 80,
+      "viewsPerPerson": 9.1,
+      "viewsPerSpeaker": 8
+    },
+    {
+      "country": "Malaysia",
+      "language": "Bengali",
+      "views": 34,
+      "viewsPerPerson": 9.1,
+      "viewsPerSpeaker": 7
+    },
+    {
+      "country": "Bangladesh",
+      "language": "Bengali",
+      "views": 188,
+      "viewsPerPerson": 8.2,
+      "viewsPerSpeaker": 7
+    },
+    {
+      "country": "Bangladesh",
+      "language": "English",
+      "views": 107,
+      "viewsPerPerson": 8.2,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Bangladesh",
+      "language": "Spanish",
+      "views": 38,
+      "viewsPerPerson": 8.2,
+      "viewsPerSpeaker": 10
+    },
+    {
+      "country": "Pakistan",
+      "language": "Urdu",
+      "views": 103,
+      "viewsPerPerson": 7.5,
+      "viewsPerSpeaker": 14
+    },
+    {
+      "country": "Pakistan",
+      "language": "English",
+      "views": 817,
+      "viewsPerPerson": 7.5,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Turkey",
+      "language": "Turkish",
+      "views": 728,
+      "viewsPerPerson": 19.7,
+      "viewsPerSpeaker": 12
+    },
+    {
+      "country": "Turkey",
+      "language": "Arabic",
+      "views": 742,
+      "viewsPerPerson": 19.7,
+      "viewsPerSpeaker": 14
+    },
+    {
+      "country": "Nigeria",
+      "language": "Yoruba",
+      "views": 633,
+      "viewsPerPerson": 9.8,
+      "viewsPerSpeaker": 6
+    },
+    {
+      "country": "Nigeria",
+      "language": "English",
+      "views": 367,
+      "viewsPerPerson": 9.8,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Egypt",
+      "language": "Arabic",
+      "views": 886,
+      "viewsPerPerson": 20.4,
+      "viewsPerSpeaker": 14
+    },
+    {
+      "country": "Egypt",
+      "language": "English",
+      "views": 446,
+      "viewsPerPerson": 20.4,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Kenya",
+      "language": "Swahili",
+      "views": 218,
+      "viewsPerPerson": 17.1,
+      "viewsPerSpeaker": 11
+    },
+    {
+      "country": "Kenya",
+      "language": "Afrikaans",
+      "views": 222,
+      "viewsPerPerson": 17.1,
+      "viewsPerSpeaker": 20
+    },
+    {
+      "country": "South Africa",
+      "language": "Afrikaans",
+      "views": 226,
+      "viewsPerPerson": 2.7,
+      "viewsPerSpeaker": 20
+    },
+    {
+      "country": "South Africa",
+      "language": "English",
+      "views": 11,
+      "viewsPerPerson": 2.7,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "South Africa",
+      "language": "Arabic",
+      "views": 21,
+      "viewsPerPerson": 2.7,
+      "viewsPerSpeaker": 14
+    },
+    {
+      "country": "Morocco",
+      "language": "Arabic",
+      "views": 124,
+      "viewsPerPerson": 6,
+      "viewsPerSpeaker": 14
+    },
+    {
+      "country": "Morocco",
+      "language": "English",
+      "views": 25,
+      "viewsPerPerson": 6,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Ethiopia",
+      "language": "Amharic",
+      "views": 706,
+      "viewsPerPerson": 20,
+      "viewsPerSpeaker": 6
+    },
+    {
+      "country": "Ethiopia",
+      "language": "English",
+      "views": 16,
+      "viewsPerPerson": 20,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Ghana",
+      "language": "Hausa",
+      "views": 70,
+      "viewsPerPerson": 7,
+      "viewsPerSpeaker": 4
+    },
+    {
+      "country": "Ghana",
+      "language": "English",
+      "views": 676,
+      "viewsPerPerson": 7,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Ghana",
+      "language": "Arabic",
+      "views": 68,
+      "viewsPerPerson": 7,
+      "viewsPerSpeaker": 14
+    },
+    {
+      "country": "Algeria",
+      "language": "French",
+      "views": 92,
+      "viewsPerPerson": 4.4,
+      "viewsPerSpeaker": 18
+    },
+    {
+      "country": "Algeria",
+      "language": "English",
+      "views": 593,
+      "viewsPerPerson": 4.4,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Algeria",
+      "language": "Arabic",
+      "views": 730,
+      "viewsPerPerson": 4.4,
+      "viewsPerSpeaker": 14
+    },
+    {
+      "country": "Algeria",
+      "language": "Swahili",
+      "views": 103,
+      "viewsPerPerson": 4.4,
+      "viewsPerSpeaker": 11
+    },
+    {
+      "country": "Tanzania",
+      "language": "Swahili",
+      "views": 470,
+      "viewsPerPerson": 4.3,
+      "viewsPerSpeaker": 11
+    },
+    {
+      "country": "Tanzania",
+      "language": "French",
+      "views": 603,
+      "viewsPerPerson": 4.3,
+      "viewsPerSpeaker": 18
+    },
+    {
+      "country": "Tanzania",
+      "language": "Yoruba",
+      "views": 216,
+      "viewsPerPerson": 4.3,
+      "viewsPerSpeaker": 6
+    },
+    {
+      "country": "Brazil",
+      "language": "Portuguese",
+      "views": 190,
+      "viewsPerPerson": 3.1,
+      "viewsPerSpeaker": 20
+    },
+    {
+      "country": "Brazil",
+      "language": "English",
+      "views": 25,
+      "viewsPerPerson": 3.1,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Brazil",
+      "language": "Spanish",
+      "views": 13,
+      "viewsPerPerson": 3.1,
+      "viewsPerSpeaker": 10
+    },
+    {
+      "country": "Argentina",
+      "language": "Spanish",
+      "views": 120,
+      "viewsPerPerson": 13.9,
+      "viewsPerSpeaker": 10
+    },
+    {
+      "country": "Argentina",
+      "language": "English",
+      "views": 799,
+      "viewsPerPerson": 13.9,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Argentina",
+      "language": "Russian",
+      "views": 16,
+      "viewsPerPerson": 13.9,
+      "viewsPerSpeaker": 12
+    },
+    {
+      "country": "Colombia",
+      "language": "Spanish",
+      "views": 761,
+      "viewsPerPerson": 3.3,
+      "viewsPerSpeaker": 10
+    },
+    {
+      "country": "Colombia",
+      "language": "English",
+      "views": 277,
+      "viewsPerPerson": 3.3,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Chile",
+      "language": "Spanish",
+      "views": 762,
+      "viewsPerPerson": 22,
+      "viewsPerSpeaker": 10
+    },
+    {
+      "country": "Chile",
+      "language": "English",
+      "views": 594,
+      "viewsPerPerson": 22,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Peru",
+      "language": "Quechua",
+      "views": 18,
+      "viewsPerPerson": 1.7,
+      "viewsPerSpeaker": 21
+    },
+    {
+      "country": "Peru",
+      "language": "English",
+      "views": 804,
+      "viewsPerPerson": 1.7,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Peru",
+      "language": "Russian",
+      "views": 809,
+      "viewsPerPerson": 1.7,
+      "viewsPerSpeaker": 12
+    },
+    {
+      "country": "Peru",
+      "language": "Spanish",
+      "views": 158,
+      "viewsPerPerson": 1.7,
+      "viewsPerSpeaker": 10
+    },
+    {
+      "country": "Venezuela",
+      "language": "Spanish",
+      "views": 512,
+      "viewsPerPerson": 12.8,
+      "viewsPerSpeaker": 10
+    },
+    {
+      "country": "Venezuela",
+      "language": "English",
+      "views": 716,
+      "viewsPerPerson": 12.8,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Ecuador",
+      "language": "Spanish",
+      "views": 836,
+      "viewsPerPerson": 12.7,
+      "viewsPerSpeaker": 10
+    },
+    {
+      "country": "Ecuador",
+      "language": "English",
+      "views": 147,
+      "viewsPerPerson": 12.7,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Ecuador",
+      "language": "Portuguese",
+      "views": 553,
+      "viewsPerPerson": 12.7,
+      "viewsPerSpeaker": 20
+    },
+    {
+      "country": "Australia",
+      "language": "English",
+      "views": 50,
+      "viewsPerPerson": 14.6,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "Australia",
+      "language": "Arabic",
+      "views": 10,
+      "viewsPerPerson": 14.6,
+      "viewsPerSpeaker": 14
+    },
+    {
+      "country": "New Zealand",
+      "language": "Maori",
+      "views": 98,
+      "viewsPerPerson": 6.5,
+      "viewsPerSpeaker": 18
+    },
+    {
+      "country": "New Zealand",
+      "language": "English",
+      "views": 23,
+      "viewsPerPerson": 6.5,
+      "viewsPerSpeaker": 5
+    },
+    {
+      "country": "New Zealand",
+      "language": "Spanish",
+      "views": 257,
+      "viewsPerPerson": 6.5,
+      "viewsPerSpeaker": 10
+    },
+    {
+      "country": "Fiji",
+      "language": "Fijian",
+      "views": 113,
+      "viewsPerPerson": 16.1,
+      "viewsPerSpeaker": 11
+    },
+    {
+      "country": "Fiji",
+      "language": "English",
+      "views": 55,
+      "viewsPerPerson": 16.1,
+      "viewsPerSpeaker": 5
+    }
+  ]
+}

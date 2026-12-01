@@ -35,6 +35,9 @@ import radarMeta from '../../radar-chart/metadata.json';
 import radialBarMeta from '../../radial-bar-chart/metadata.json';
 import sankeyMeta from '../../sankey-chart/metadata.json';
 import flowSankeyMeta from '../../flow-sankey-chart/metadata.json';
+import chordFlowMeta from '../../chord-flow-chart/metadata.json';
+import chordNetworkMeta from '../../chord-network-chart/metadata.json';
+import ganttMeta from '../../gantt-chart/metadata.json';
 import scatterPlotMeta from '../../scatter-plot-chart/metadata.json';
 import scatterSparklineMeta from '../../scatter-sparkline-chart/metadata.json';
 import sparkAreaMeta from '../../spark-area-chart/metadata.json';
@@ -102,6 +105,9 @@ const METADATA: ChartMetadataLike[] = [
   radialBarMeta,
   sankeyMeta,
   flowSankeyMeta,
+  chordFlowMeta,
+  chordNetworkMeta,
+  ganttMeta,
   scatterPlotMeta,
   scatterSparklineMeta,
   sparkAreaMeta,

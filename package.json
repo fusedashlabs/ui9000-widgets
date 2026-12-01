@@ -1,6 +1,6 @@
 {
   "name": "@fusedashlabs/widgets",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Props-only chart web components for UI9000 / FuseDash MCP resources",
   "license": "Apache-2.0",
   "type": "module",
@@ -103,6 +103,18 @@
     "./flow-sankey-chart": {
       "types": "./dist/components/flow-sankey-chart/index.d.ts",
       "import": "./dist/components/flow-sankey-chart/index.js"
+    },
+    "./chord-flow-chart": {
+      "types": "./dist/components/chord-flow-chart/index.d.ts",
+      "import": "./dist/components/chord-flow-chart/index.js"
+    },
+    "./chord-network-chart": {
+      "types": "./dist/components/chord-network-chart/index.d.ts",
+      "import": "./dist/components/chord-network-chart/index.js"
+    },
+    "./gantt-chart": {
+      "types": "./dist/components/gantt-chart/index.d.ts",
+      "import": "./dist/components/gantt-chart/index.js"
     },
     "./parallel-coordinates-chart": {
       "types": "./dist/components/parallel-coordinates-chart/index.d.ts",
@@ -299,6 +311,18 @@
     "./lazy/flow-sankey-chart": {
       "types": "./dist/lazy/flow-sankey-chart.d.ts",
       "import": "./dist/lazy/flow-sankey-chart.js"
+    },
+    "./lazy/chord-flow-chart": {
+      "types": "./dist/lazy/chord-flow-chart.d.ts",
+      "import": "./dist/lazy/chord-flow-chart.js"
+    },
+    "./lazy/chord-network-chart": {
+      "types": "./dist/lazy/chord-network-chart.d.ts",
+      "import": "./dist/lazy/chord-network-chart.js"
+    },
+    "./lazy/gantt-chart": {
+      "types": "./dist/lazy/gantt-chart.d.ts",
+      "import": "./dist/lazy/gantt-chart.js"
     },
     "./lazy/parallel-coordinates-chart": {
       "types": "./dist/lazy/parallel-coordinates-chart.d.ts",

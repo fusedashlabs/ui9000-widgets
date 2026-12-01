@@ -215,7 +215,10 @@ export function renderBubbleChart(
           return Number.isInteger(numeric) ? formatAxisTick(numeric) : '';
         }),
     )
-    .call((g) => g.select('.domain').attr('stroke', axisStroke));
+    .call((g) => g.select('.domain').attr('stroke', axisStroke))
+    .selectAll('text')
+    .attr('fill', labelFill)
+    .attr('font-size', FD.axisLabelSize);
 
   const bubbleLayer = plot.append('g').attr('class', 'bubbles');
   const containers = bubbleLayer
@@ -249,8 +252,8 @@ export function renderBubbleChart(
         .attr('y', cy)
         .attr('text-anchor', 'middle')
         .attr('dominant-baseline', 'middle')
-        .attr('fill', '#000')
-        .attr('stroke', '#fff')
+        .attr('fill', '#fff')
+        .attr('stroke', '#000')
         .attr('stroke-width', 2)
         .attr('paint-order', 'stroke fill')
         .attr('font-size', 12)

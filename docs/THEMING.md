@@ -35,4 +35,8 @@ Dark values are the FuseDash shell neutrals. Series colors stay the light palett
 | `--ui9000-color-border` | `#e5e7eb` | `#444B57` |
 | `--ui9000-color-grid` | `#afb3bb` | `#444B57` |
 
+## Axis text
+
+Both axes of a chart write their tick labels in the same font, size and colour: `fdColors(mode).axisLabelFill` at `FD.axisLabelSize` (`#6c7584` / 12px light, `#A4A9B1` dark). A chart that draws its axes with `d3-axis` sets `fill` and `font-size` on the text of the X axis as well as the Y axis; d3 leaves the X axis in the page's text colour at 10px otherwise. `src/components/tests/axis-text.test.ts` checks it for the charts that draw d3 axes, and a new chart with an `.x-axis` and a `.y-axis` joins its list.
+
 Changing the host context redraws a mounted chart. Call `applyWidgetContext` again; do not remount the element.

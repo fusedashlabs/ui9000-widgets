@@ -199,7 +199,10 @@ export function renderScatterPlot(
           return Number.isInteger(numeric) ? formatAxisTick(numeric, xField, axisDetails) : '';
         }),
     )
-    .call((g) => g.select('.domain').attr('stroke', axisStroke));
+    .call((g) => g.select('.domain').attr('stroke', axisStroke))
+    .selectAll('text')
+    .attr('fill', labelFill)
+    .attr('font-size', FD.axisLabelSize);
 
   if (showReferenceLine) {
     const vMin = Math.max(xScale.domain()[0] as number, yScale.domain()[0] as number);

@@ -52,6 +52,8 @@ export interface HistogramFuseRow {
 export interface HistogramFusePayload {
   xMin: number;
   xMax: number;
+  /** How many equal bins span `xMin`–`xMax`. Without it, the highest bucket index says. */
+  bucketCount?: number;
   groups?: string[];
   data: HistogramFuseRow[];
 }

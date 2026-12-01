@@ -111,6 +111,42 @@ describe('normalizeHistogramData', () => {
     expect(collectYMax(model)).toBe(8);
   });
 
+  it('spaces the bins by the declared count when the last buckets sent no rows', () => {
+    const model = normalizeHistogramData({
+      data: [
+        {
+          min: 0,
+          max: 100,
+          optimalBucketCount: 10,
+          histogramResults: [
+            { _id: { v: 'a' }, count: 4, bucketIndex: 0 },
+            { _id: { v: 'b' }, count: 9, bucketIndex: 3 },
+          ],
+        },
+      ],
+    } as never);
+    expect(model.bins).toHaveLength(10);
+    expect(model.bins[3]).toMatchObject({ x0: 30, x1: 40 });
+    expect(model.bins[9]).toMatchObject({ x0: 90, x1: 100, stacks: [] });
+  });
+
+  it('without a declared count, the highest bucket index sets it', () => {
+    const model = normalizeHistogramData({
+      data: [
+        {
+          min: 0,
+          max: 40,
+          histogramResults: [
+            { _id: { v: 'a' }, count: 4, bucketIndex: 0 },
+            { _id: { v: 'b' }, count: 9, bucketIndex: 3 },
+          ],
+        },
+      ],
+    } as never);
+    expect(model.bins).toHaveLength(4);
+    expect(model.bins[3]).toMatchObject({ x0: 30, x1: 40 });
+  });
+
   it('returns empty for nullish / empty', () => {
     expect(normalizeHistogramData(null)).toEqual({
       bins: [],

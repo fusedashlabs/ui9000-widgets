@@ -170,7 +170,10 @@ function fromFusePayload(payload: HistogramFusePayload): HistogramModel {
     bucketMap.set(bi, list);
   }
 
-  const binsCount = maxBucket + 1;
+  // Empty buckets send no rows, so the highest index can fall short of the count the
+  // bins were cut into; counting from it would stretch the bars across the axis.
+  const declared = Number(payload.bucketCount);
+  const binsCount = Math.max(maxBucket + 1, Number.isFinite(declared) ? Math.floor(declared) : 0);
   if (binsCount <= 0) {
     return { bins: [], groups: payload.groups ?? [], xMin, xMax };
   }
@@ -250,6 +253,7 @@ function fromNestedWidget(input: Record<string, unknown>): HistogramModel | null
   const model = fromFusePayload({
     xMin: Number(first.min ?? input.xMin ?? 0),
     xMax: Number(first.max ?? input.xMax ?? 1),
+    bucketCount: Number(first.optimalBucketCount),
     data: results as HistogramFuseRow[],
     groups,
   });

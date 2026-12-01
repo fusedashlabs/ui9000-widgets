@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.11.0 — 2026-12-01
+
 ### Fixed
 
 - **bubble-chart**: the value in a bubble is white with a black outline (it was black with a white one). The X axis labels take the Y axis's colour and size; **scatter-plot-chart** had the same mismatch and gets the same fix. The rule is in `docs/THEMING.md` and `src/components/tests/axis-text.test.ts` checks it.

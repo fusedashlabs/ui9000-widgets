@@ -1,4 +1,4 @@
-import { LitElement, nothing } from 'lit';
+import { LitElement, nothing, type PropertyValues } from 'lit';
 import { property, state } from 'lit/decorators.js';
 
 import {
@@ -24,6 +24,8 @@ import { parseChartStyleId, type ChartStyleId } from '../utils/chart-theme.js';
 import { useSeriesMode } from '../utils/fuse-palette.js';
 import { resolveHeaderVariant, type WidgetHeaderVariant } from './widget-header.js';
 import { subscribeHostTheme } from './theme-watch.js';
+import { ChartMotion } from '../motion/controller.js';
+import { chartPropsChanged } from '../utils/lit-draw.js';
 
 /** Shared widget chrome: header, axis-label tooltip, menu. */
 export abstract class Ui9000ChartElement extends LitElement {
@@ -79,8 +81,15 @@ export abstract class Ui9000ChartElement extends LitElement {
   private _styleId: ChartStyleId = 'default';
   private _unwatchTheme: (() => void) | null = null;
 
+  /**
+   * Entrance / update / theme motion. Charts call `motion.before(root)` and
+   * `motion.after(root, snap)` around their draw; template widgets call `motion.after(shadowRoot)`.
+   */
+  protected readonly motion = new ChartMotion(this);
+
   override connectedCallback(): void {
     super.connectedCallback();
+    this.motion.connect();
     document.addEventListener('click', this._onDocClick);
     this._resolvedMode = this.themeMode();
     if (this.getAttribute('data-mode') !== this._resolvedMode) {
@@ -91,11 +100,18 @@ export abstract class Ui9000ChartElement extends LitElement {
   }
 
   override disconnectedCallback(): void {
+    this.motion.disconnect();
     this._unwatchTheme?.();
     this._unwatchTheme = null;
     document.removeEventListener('click', this._onDocClick);
     dismissTooltips(this);
     super.disconnectedCallback();
+  }
+
+  /** Data or options changed after the first render: the next draw is an update, not a resize. */
+  protected override update(changed: PropertyValues): void {
+    if (this.hasUpdated && chartPropsChanged(changed)) this.motion.dataChanged();
+    super.update(changed);
   }
 
   /**
@@ -132,6 +148,7 @@ export abstract class Ui9000ChartElement extends LitElement {
     this._resolvedMode = next;
     this._styleId = styleId;
     if (this.getAttribute('data-mode') !== next) this.setAttribute('data-mode', next);
+    this.motion.themeChanged();
     this.onThemeChange();
   }
 

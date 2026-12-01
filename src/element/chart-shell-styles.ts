@@ -488,4 +488,10 @@ export const chartShellStyles = css`
     font-weight: var(--ui9000-font-weight-empty, 400);
     line-height: var(--ui9000-line-height-empty, 20px);
   }
+
+  /* The motion engine's line heads and update ghosts never catch the pointer. */
+  .fd-motion-head,
+  .fd-motion-ghost {
+    pointer-events: none;
+  }
 `;

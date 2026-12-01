@@ -1,0 +1,104 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { ChartMotion } from './controller.js';
+import { motionSettings } from './tokens.js';
+
+/** jsdom has no Web Animations; a stand-in that is already finished is enough for the controller. */
+function stubAnimate(): ReturnType<typeof vi.fn> {
+  const animate = vi.fn(() => ({
+    currentTime: 0,
+    pause: vi.fn(),
+    play: vi.fn(),
+    cancel: vi.fn(),
+    finished: Promise.resolve(),
+  }));
+  Object.defineProperty(Element.prototype, 'animate', { value: animate, configurable: true, writable: true });
+  return animate;
+}
+
+function unstubAnimate(): void {
+  delete (Element.prototype as Partial<Element>).animate;
+}
+
+afterEach(() => {
+  unstubAnimate();
+  globalThis.__FD_MOTION__ = undefined;
+  vi.unstubAllGlobals();
+});
+
+describe('motionSettings', () => {
+  it('is off without Web Animations, whatever the host asks for', () => {
+    globalThis.__FD_MOTION__ = { enabled: true };
+    expect(motionSettings().enabled).toBe(false);
+  });
+
+  it('is on at normal speed by default', () => {
+    stubAnimate();
+    expect(motionSettings()).toEqual({ speed: 1, enabled: true });
+  });
+
+  it('follows the reduced-motion setting', () => {
+    stubAnimate();
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce') }));
+    expect(motionSettings().enabled).toBe(false);
+  });
+
+  it('lets the host override speed and the switch; a bad speed falls back to 1', () => {
+    stubAnimate();
+    globalThis.__FD_MOTION__ = { speed: 4, enabled: false };
+    expect(motionSettings()).toEqual({ speed: 4, enabled: false });
+    globalThis.__FD_MOTION__ = { speed: -2 };
+    expect(motionSettings().speed).toBe(1);
+  });
+});
+
+describe('ChartMotion', () => {
+  let host: HTMLElement;
+  let marks: HTMLElement;
+  let motion: ChartMotion;
+
+  beforeEach(() => {
+    stubAnimate();
+    host = document.createElement('div');
+    marks = document.createElement('div');
+    marks.innerHTML = '<p>plot</p>';
+    host.append(marks);
+    document.body.append(host);
+    motion = new ChartMotion(host);
+    motion.connect();
+    // first draw: the entrance (nothing tagged here, so it is over at once)
+    expect(motion.before(marks)).toBeNull();
+    motion.after(marks, null, null);
+  });
+
+  afterEach(() => {
+    motion.disconnect();
+    host.remove();
+  });
+
+  it('treats a plain redraw (resize) as instant', () => {
+    expect(motion.before(marks)).toBeNull();
+  });
+
+  it('blends a data change: snapshot before, ghost of the old picture after', () => {
+    motion.dataChanged();
+    const snap = motion.before(marks);
+    expect(snap).not.toBeNull();
+    marks.innerHTML = '<p>new plot</p>';
+    motion.after(marks, snap, null);
+    expect(marks.querySelector('.fd-motion-ghost')?.textContent).toBe('plot');
+    // the next redraw is a resize again
+    expect(motion.before(marks)).toBeNull();
+  });
+
+  it('crossfades a theme change', () => {
+    motion.themeChanged();
+    expect(motion.before(marks)).not.toBeNull();
+  });
+
+  it('skips the update when motion is off', () => {
+    globalThis.__FD_MOTION__ = { enabled: false };
+    motion.dataChanged();
+    expect(motion.before(marks)).toBeNull();
+  });
+});

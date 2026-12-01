@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Fixed
+
+- **bubble-chart**: the value in a bubble is white with a black outline (it was black with a white one). The X axis labels take the Y axis's colour and size; **scatter-plot-chart** had the same mismatch and gets the same fix. The rule is in `docs/THEMING.md` and `src/components/tests/axis-text.test.ts` checks it.
+- **area-grouped-bar-chart**: the bars of a group stand the grouped bar chart's gap apart instead of touching.
+- **histogram-chart**: the bins are spaced by `optimalBucketCount` when the payload sends it, so empty buckets that send no rows no longer stretch the bars along the axis.
+
+### Added
+
+- **radial-bar-chart**: pointing at a ring's label, or at its name in the legend, lights its arc and dims the others. `renderRadialBarChart` returns `{ highlight(index) }`.
+
 ## 0.10.0 — 2026-11-30
 
 ### Breaking

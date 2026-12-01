@@ -59,10 +59,17 @@ function drawRings(
  * FuseDash RadialBarChart — D3 rewrite of the client widget.
  * Rings sweep 270° clockwise from 12 o'clock; the legend lives in the Lit shell.
  */
+export interface RadialBarHandle {
+  /** Lights the arc at `index` (in `bars` order) and dims the rest; `null` releases it. */
+  highlight: (index: number | null) => void;
+}
+
+const NO_HANDLE: RadialBarHandle = { highlight: () => undefined };
+
 export function renderRadialBarChart(
   container: HTMLElement,
   options: RenderRadialBarChartOptions,
-): void {
+): RadialBarHandle {
   const {
     bars,
     width,
@@ -76,13 +83,13 @@ export function renderRadialBarChart(
   } = options;
 
   container.replaceChildren();
-  if (!bars.length || width <= 0 || height <= 0) return;
+  if (!bars.length || width <= 0 || height <= 0) return NO_HANDLE;
 
   const angleScale = radialBarAngleScale(bars.map((bar) => bar.value));
   const ticks = angleScale.ticks(FD.radialBarTicks);
 
   const outerRadius = radialBarOuterRadius(width, height, margin);
-  if (outerRadius <= 0) return;
+  if (outerRadius <= 0) return NO_HANDLE;
 
   const innerRadius = outerRadius * FD.radialBarInnerRadiusRatio;
   const radiusScale = radialBarRadiusScale(innerRadius, outerRadius);
@@ -153,6 +160,14 @@ export function renderRadialBarChart(
       .text(formatCompactNumber(value));
   });
 
+  const highlight = (index: number | null): void => {
+    root
+      .selectAll<SVGPathElement, RadialBarDatum & { index: number }>('.radial-bar')
+      .attr('opacity', (d) =>
+        index === null ? FD.radialBarArcOpacity : d.index === index ? 1 : FD.radialBarArcOpacityDimmed,
+      );
+  };
+
   // Ring labels sit in the empty quarter, above and left of the hole.
   const ringLabels = root.append('g').attr('class', 'radial-ring-labels');
   bars.forEach((bar, i) => {
@@ -170,6 +185,11 @@ export function renderRadialBarChart(
       onAxisLabelHover: options.onAxisLabelHover,
       onAxisLabelLeave: options.onAxisLabelLeave,
     });
+    // Namespaced, so the label's own tooltip handlers stay.
+    text
+      .style('cursor', 'default')
+      .on('mouseenter.highlight', () => highlight(i))
+      .on('mouseleave.highlight', () => highlight(null));
   });
 
   const barArc = arc<RadialBarDatum & { index: number }>()
@@ -198,17 +218,18 @@ export function renderRadialBarChart(
   if (showTooltip && onHover) {
     paths
       .style('cursor', 'pointer')
-      .on('mouseenter', function (event: MouseEvent, datum) {
-        root.selectAll('.radial-bar').attr('opacity', FD.radialBarArcOpacityDimmed);
-        select(this).attr('opacity', 1);
+      .on('mouseenter', (event: MouseEvent, datum) => {
+        highlight(datum.index);
         onHover({ bar: datum, event });
       })
       .on('mousemove', (event: MouseEvent, datum) => {
         onHover({ bar: datum, event });
       })
       .on('mouseleave', () => {
-        root.selectAll('.radial-bar').attr('opacity', FD.radialBarArcOpacity);
+        highlight(null);
         onLeave?.();
       });
   }
+
+  return { highlight };
 }

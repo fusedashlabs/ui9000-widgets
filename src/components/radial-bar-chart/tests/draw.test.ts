@@ -52,6 +52,35 @@ describe('renderRadialBarChart', () => {
     expect(plain.style.cursor).toBe('');
   });
 
+  it('lights the arc of a ring label that is pointed at, and releases it', () => {
+    const container = draw();
+    const arcs = [...container.querySelectorAll<SVGPathElement>('.radial-bar')];
+    const labels = [...container.querySelectorAll('.radial-ring-label')];
+    labels[2]!.dispatchEvent(new MouseEvent('mouseenter'));
+    expect(arcs.map((arc) => arc.getAttribute('opacity'))).toEqual(
+      arcs.map((_, i) => String(i === 2 ? 1 : FD.radialBarArcOpacityDimmed)),
+    );
+    labels[2]!.dispatchEvent(new MouseEvent('mouseleave'));
+    expect(arcs.every((arc) => arc.getAttribute('opacity') === String(FD.radialBarArcOpacity))).toBe(true);
+  });
+
+  it('lights an arc by index for the legend, with no tooltip handler', () => {
+    const container = document.createElement('div');
+    const handle = renderRadialBarChart(container, {
+      bars: normalizeRadialBarData(radialBarFixture as never).bars,
+      width: 640,
+      height: 520,
+      margin: { ...FD.radialBarMargin },
+      theme: DEFAULT_THEME,
+    });
+    const arcs = [...container.querySelectorAll<SVGPathElement>('.radial-bar')];
+    handle.highlight(0);
+    expect(arcs[0]!.getAttribute('opacity')).toBe('1');
+    expect(arcs[1]!.getAttribute('opacity')).toBe(String(FD.radialBarArcOpacityDimmed));
+    handle.highlight(null);
+    expect(arcs[1]!.getAttribute('opacity')).toBe(String(FD.radialBarArcOpacity));
+  });
+
   it('replaces the previous drawing instead of stacking SVGs', () => {
     const container = draw();
     renderRadialBarChart(container, {

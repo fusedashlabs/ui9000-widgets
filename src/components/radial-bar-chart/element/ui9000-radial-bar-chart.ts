@@ -15,7 +15,7 @@ import {
   type RadialBarChartData,
   type RadialBarModel,
 } from '../lib/index.js';
-import { renderRadialBarChart } from '../render/draw.js';
+import { renderRadialBarChart, type RadialBarHandle } from '../render/draw.js';
 import { radialBarChartStyles } from './styles.js';
 import { dsText } from '../../../element/ds-text.js';
 
@@ -48,6 +48,8 @@ export class Ui9000RadialBarChart extends Ui9000ChartElement {
 
   private _resizeObserver?: ResizeObserver;
   private _raf = 0;
+  private _handle: RadialBarHandle = { highlight: () => undefined };
+  private readonly _legendBound = new WeakSet<HTMLElement>();
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -62,7 +64,24 @@ export class Ui9000RadialBarChart extends Ui9000ChartElement {
   }
 
   override updated(changed: PropertyValues): void {
+    this.bindLegendHighlight();
     if (chartPropsChanged(changed)) this.scheduleDraw();
+  }
+
+  /** Pointing at a name in the legend lights its arc, as pointing at the arc's own label does. */
+  private bindLegendHighlight(): void {
+    const items = this.shadowRoot?.querySelectorAll<HTMLElement>('.legend-item') ?? [];
+    items.forEach((item, position) => {
+      if (this._legendBound.has(item)) return;
+      this._legendBound.add(item);
+      const light = (on: boolean): void => {
+        const label = this._model?.legend[position]?.label;
+        const index = this._model?.bars.findIndex((bar) => bar.label === label) ?? -1;
+        this._handle.highlight(on && index >= 0 ? index : null);
+      };
+      item.addEventListener('mouseenter', () => light(true));
+      item.addEventListener('mouseleave', () => light(false));
+    });
   }
 
   protected override onThemeChange(): void {
@@ -108,7 +127,7 @@ export class Ui9000RadialBarChart extends Ui9000ChartElement {
     const xField = model.xField;
     const yField = model.yField;
 
-    renderRadialBarChart(root, {
+    this._handle = renderRadialBarChart(root, {
       bars: model.bars,
       width,
       height,

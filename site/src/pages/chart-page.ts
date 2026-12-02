@@ -172,6 +172,16 @@ export class SiteChartPage extends LightElement {
     if (preset) this.choosePreset(preset);
   }
 
+  /** The selected preset clicked again: play its entrance once more. */
+  private onPresetReplay(): void {
+    this.replayEntrance();
+  }
+
+  /** Charts replay their entrance on request; other elements are skipped. */
+  private replayEntrance(): void {
+    (this.chart as (HTMLElement & { replayEntrance?: () => void }) | undefined)?.replayEntrance?.();
+  }
+
   private onSettingChange(event: CustomEvent<SettingChangeDetail>): void {
     const { name, value } = event.detail;
     this.commit({ ...this.chartState, values: { ...this.chartState.values, [name]: value } });
@@ -193,9 +203,9 @@ export class SiteChartPage extends LightElement {
       // the first draw plays the entrance anyway
       this.seenPresets.add(this.preset.id);
     } else if (!this.seenPresets.has(this.preset.id)) {
-      // a preset not seen yet this visit builds in from zero instead of blending from the old one
+      // a preset not seen yet this visit builds in from zero; the redraw below carries the entrance on
       this.seenPresets.add(this.preset.id);
-      (this.chart as HTMLElement & { replayEntrance?: () => void }).replayEntrance?.();
+      this.replayEntrance();
     }
     applyState(this.chart, this.controls, this.applied, this.preset.data);
     this.chart.setAttribute('aria-label', label);
@@ -379,6 +389,7 @@ export class SiteChartPage extends LightElement {
             .idPrefix=${`${config.id}-setting`}
             ?dirty=${differsFromPreset(this.controls, preset, values, this.hiddenSettings)}
             @preset-change=${this.onPresetChange}
+            @preset-replay=${this.onPresetReplay}
             @setting-change=${this.onSettingChange}
             @settings-reset=${this.onReset}
           ></site-settings-panel>

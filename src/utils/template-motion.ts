@@ -6,7 +6,7 @@
 /* global DocumentOrShadowRoot, CSSTransition, CSSAnimation */
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
-import { MOTION_REPLAY_EVENT } from '../motion/controller.js';
+import { entrancePending, MOTION_REPLAY_EVENT } from '../motion/controller.js';
 import { bezier, readNumber } from '../motion/engine.js';
 import { DUR, EASE, motionSettings } from '../motion/tokens.js';
 
@@ -181,7 +181,7 @@ export function motionBusy(root: DocumentOrShadowRoot): boolean {
 
 /** Call before the new data is committed (willUpdate). Null when nothing should animate. */
 export function captureUpdate(root: ShadowRoot | null): UpdateSnapshot | null {
-  if (!root || !motionSettings().enabled || motionBusy(root)) return null;
+  if (!root || !motionSettings().enabled || motionBusy(root) || entrancePending(root.host)) return null;
   const values = new Map<string, { value: number; shape: string }>();
   const boxes = new Map<string, DOMRect>();
   root.querySelectorAll<HTMLElement>('[data-m-key]').forEach((el) => {

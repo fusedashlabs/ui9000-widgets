@@ -88,8 +88,8 @@ export abstract class Ui9000ChartElement extends LitElement {
   protected readonly motion = new ChartMotion(this);
 
   /**
-   * Play the entrance again on the next draw. Call it right before giving the chart new data and that data builds
-   * in from zero instead of blending from the old picture (which is what new data does by default).
+   * Play the entrance again. Called right before giving the chart new data, that data builds in from zero instead of
+   * blending from the old picture (which is what new data does by default).
    */
   replayEntrance(): void {
     this.motion.replayEntrance();

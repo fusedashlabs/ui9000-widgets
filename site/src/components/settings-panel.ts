@@ -29,7 +29,8 @@ export interface PresetTile {
  * not rendered (`hiddenSettings`); its value stays in the page's state and comes back with the control.
  *
  * Uses native inputs only, so labels, focus and keyboard behaviour (Tab, Space, arrow keys in radio groups) come
- * for free. Fires `preset-change` with { id }, `setting-change` with { name, value } and `settings-reset`.
+ * for free. Fires `preset-change` with { id }, `preset-replay` with { id } (the selected tile clicked again),
+ * `setting-change` with { name, value } and `settings-reset`.
  */
 @customElement('site-settings-panel')
 export class SiteSettingsPanel extends LightElement {
@@ -98,9 +99,15 @@ export class SiteSettingsPanel extends LightElement {
     this.dispatchEvent(new CustomEvent<PresetChangeDetail>('preset-change', { detail: { id }, bubbles: true, composed: true }));
   }
 
+  /** A click on the selected tile fires no `change` (it is already checked): it asks for the entrance again. */
+  private clickPreset(id: string): void {
+    if (id !== this.presetId) return;
+    this.dispatchEvent(new CustomEvent<PresetChangeDetail>('preset-replay', { detail: { id }, bubbles: true, composed: true }));
+  }
+
   /**
    * The presets as a radio group of tiles: the picture of the data, then the name. Arrow keys move between them, as
-   * in any radio group. The selected tile takes no hover: clicking it again changes nothing.
+   * in any radio group. The selected tile takes no hover: clicking it again only replays the chart's entrance.
    */
   private renderPresets() {
     if (!this.presets.length) return nothing;
@@ -122,6 +129,7 @@ export class SiteSettingsPanel extends LightElement {
               .value=${preset.id}
               .checked=${preset.id === this.presetId}
               @change=${() => this.pickPreset(preset.id)}
+              @click=${() => this.clickPreset(preset.id)}
             />
             <span class="preset-face surface-inset">
               ${presetIcon(preset.icon)}

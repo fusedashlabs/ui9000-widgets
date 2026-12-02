@@ -1,3 +1,4 @@
+/* global FrameRequestCallback */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ChartMotion } from './controller.js';
@@ -154,6 +155,44 @@ describe('ChartMotion updates', () => {
       (ghost.querySelector(`[data-m-key="${key}"]`) as HTMLElement).style.opacity;
     expect(opacityOf('a')).toBe('0'); // shown by its new self
     expect(opacityOf('b')).toBe(''); // gone: dissolves
+  });
+
+  describe('replayEntrance', () => {
+    let frames: FrameRequestCallback[];
+    let animate: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+      frames = [];
+      vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb));
+      // the entrance asks `instanceof SVGGeometryElement` / `SVGTextElement`, classes jsdom does not have
+      vi.stubGlobal('SVGGeometryElement', class {});
+      vi.stubGlobal('SVGTextElement', class {});
+      animate = Element.prototype.animate as ReturnType<typeof vi.fn>;
+      animate.mockClear();
+    });
+
+    const nextFrame = () => frames.splice(0).forEach((cb) => cb(0));
+
+    it('plays the entrance with the new data when the data follows, never an update', () => {
+      motion.replayEntrance();
+      motion.dataChanged();
+      expect(motion.before(marks)).toBeNull();
+      marks.innerHTML = '<div><p data-m="label" data-m-key="c">c</p></div>';
+      motion.after(marks, null, null);
+      expect(animate).toHaveBeenCalled();
+      expect(marks.querySelector('.fd-motion-ghost')).toBeNull();
+      // the draw took the request: the frame after does not replay it again
+      animate.mockClear();
+      nextFrame();
+      expect(animate).not.toHaveBeenCalled();
+    });
+
+    it('replays the current picture when nothing redraws', () => {
+      motion.replayEntrance();
+      expect(animate).not.toHaveBeenCalled();
+      nextFrame();
+      expect(animate).toHaveBeenCalled();
+    });
   });
 
   it('carries a running update over a redraw instead of dropping it', () => {

@@ -318,15 +318,18 @@ function countUp(tl: Timeline, el: Element, delay: number, duration: number, fro
   const nt = readNumber(el);
   if (!nt) return;
   const s = tl.speed, d0 = delay * s, d1 = duration * s;
-  nt.node.nodeValue = nt.format(from);
+  // what this count last wrote: if the text is something else now, the widget rewrote it in place (template cards
+  // keep their text nodes across data changes) and the count must not put its old figure back
+  let wrote = (nt.node.nodeValue = nt.format(from));
+  const write = (text: string) => (wrote = nt.node.nodeValue = text);
   tl.ticker((elapsed) => {
-    if (!nt.node.isConnected) return false;
+    if (!nt.node.isConnected || nt.node.nodeValue !== wrote) return false;
     const p = (elapsed - d0) / d1;
     if (p >= 1) {
-      nt.node.nodeValue = nt.raw; // always land on the real text, never a half-counted one
+      write(nt.raw); // always land on the real text, never a half-counted one
       return false;
     }
-    nt.node.nodeValue = nt.format(from + (nt.value - from) * easeOut(Math.max(0, p)));
+    write(nt.format(from + (nt.value - from) * easeOut(Math.max(0, p))));
     return true;
   }, delay + duration);
 }

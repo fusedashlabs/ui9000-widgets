@@ -15,6 +15,16 @@ type Reason = 'enter' | 'update' | 'theme' | 'none';
 /** Fired on `window` to replay every visible chart's entrance (Storybook "Replay"). */
 export const MOTION_REPLAY_EVENT = 'fd-motion-replay';
 
+const controllers = new WeakMap<Element, ChartMotion>();
+
+/**
+ * True while `host` waits to play an entrance on its next draw (a replay asked for with new data on the way). Template
+ * widgets skip their in-place update then: the entrance counts and builds the new figures itself.
+ */
+export function entrancePending(host: Element): boolean {
+  return controllers.get(host)?.entering === true;
+}
+
 export class ChartMotion {
   private reason: Reason = 'enter';
   private visible = false;
@@ -28,8 +38,17 @@ export class ChartMotion {
   /** What the running update blends from, so a redraw in the middle of it can carry it on. */
   private updSnap: Snapshot | null = null;
   private updKind: 'update' | 'theme' = 'update';
+  /** The latest replay request, so a stale frame callback does nothing. */
+  private replayToken = 0;
 
-  constructor(private readonly host: HTMLElement) {}
+  constructor(private readonly host: HTMLElement) {
+    controllers.set(host, this);
+  }
+
+  /** The next draw is the entrance (see `entrancePending`). */
+  get entering(): boolean {
+    return this.reason === 'enter';
+  }
 
   connect(): void {
     this.reason = 'enter';
@@ -69,12 +88,30 @@ export class ChartMotion {
   }
 
   /**
-   * Make the next draw the full entrance again instead of an update (or a resize). New data never replays the
-   * entrance by itself; a host asks for it (the docs site does, the first time a preset is picked).
+   * Replay the full entrance. New data never replays it by itself; a host asks for it (the docs site does, the first
+   * time a preset is picked and when the picked one is clicked again). Called right before new data, the next draw
+   * is the entrance instead of an update. When nothing redraws by the next frame, the current picture replays.
+   * (Replaying the old picture straight away would not do: a card updating its text in place under a running count
+   * would have that count write the old figure back when it is cancelled.)
    */
   replayEntrance(): void {
+    // not drawn yet: the first draw is the entrance anyway
+    if (!this.lastMarks || !this.host.isConnected) return;
     this.cancel();
     this.reason = 'enter';
+    const token = ++this.replayToken;
+    requestAnimationFrame(() => {
+      if (token !== this.replayToken || this.reason !== 'enter') return;
+      this.reason = 'none';
+      this.replayNow();
+    });
+  }
+
+  /** Replay the entrance on the current picture. */
+  private replayNow(): void {
+    if (!this.lastMarks || !this.host.isConnected) return;
+    this.cancel();
+    if (motionSettings().enabled) this.restartEntrance(this.lastMarks, this.host.shadowRoot, false);
   }
 
   /** Call right before the chart redraws `marks`. Returns what `after` needs. */
@@ -152,10 +189,6 @@ export class ChartMotion {
   }
 
 
-  private onReplay = (): void => {
-    if (!this.lastMarks || !this.host.isConnected) return;
-    this.cancel();
-    if (!motionSettings().enabled) return;
-    this.restartEntrance(this.lastMarks, this.host.shadowRoot, false);
-  };
+  // straight away: the template widgets' own Replay listeners hold their layout around it
+  private onReplay = (): void => this.replayNow();
 }

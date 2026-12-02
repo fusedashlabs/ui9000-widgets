@@ -76,15 +76,11 @@
   overflow-wrap: anywhere;
 }
 
-/* Hover only on a tile a click would pick: not the selected one. */
+/* Hover only on a tile a click would pick: not the selected one (a click there only replays the entrance). */
 .preset-tile input:not(:checked):hover + .preset-face {
   --surface-edge-high: var(--site-control-edge-high-hover);
   --surface-edge-low: var(--site-control-edge-low-hover);
   color: var(--site-chip-text);
-}
-
-.preset-tile input:checked {
-  cursor: default;
 }
 
 

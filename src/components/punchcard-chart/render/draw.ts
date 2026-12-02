@@ -98,6 +98,7 @@ export function renderPunchcardChart(
 
   const values = model.cells.map((c) => c.value).filter(Number.isFinite);
   const ranges = generatePunchcardColorRanges(values, sequentialColors());
+  const textFill = themeMode === 'dark' ? '#ffffff' : fdColors(themeMode).axisLabelFill;
 
   const layoutMaxR = punchcardLayoutMaxRadius(
     innerW,
@@ -265,11 +266,15 @@ export function renderPunchcardChart(
     if (r >= PUNCHCARD_MIN_LABEL_RADIUS) {
       const figure = g
         .append('text')
+        .attr('class', 'bubble-label')
         .attr('x', cx)
         .attr('y', cy)
         .attr('text-anchor', 'middle')
         .attr('dominant-baseline', 'middle')
-        .attr('fill', '#000')
+        .attr('fill', themeMode === 'dark' ? '#ffffff' : '#000')
+        .attr('stroke', themeMode === 'dark' ? '#000' : '#fff')
+        .attr('stroke-width', 2)
+        .attr('paint-order', 'stroke fill')
         .attr('font-size', 12)
         .attr('pointer-events', 'none')
         .text(formatCompact(cell.value));
@@ -300,7 +305,7 @@ export function renderPunchcardChart(
   yAxis.selectAll('line').attr('stroke', 'none');
   yAxis
     .selectAll('text')
-    .attr('fill', fdColors(themeMode).axisLabelFill)
+    .attr('fill', textFill)
     .attr('font-size', FD.axisLabelSize);
 
   decorateAxisLabels(yAxis, {
@@ -318,7 +323,7 @@ export function renderPunchcardChart(
   xAxis.selectAll('line').attr('stroke', 'none');
   xAxis
     .selectAll('text')
-    .attr('fill', fdColors(themeMode).axisLabelFill)
+    .attr('fill', textFill)
     .attr('font-size', FD.axisLabelSize)
     .attr('text-anchor', 'middle');
 
@@ -341,7 +346,7 @@ export function renderPunchcardChart(
       .attr('x', m.left + innerW / 2)
       .attr('y', height - 2)
       .attr('text-anchor', 'middle')
-      .attr('fill', fdColors(themeMode).axisLabelFill)
+      .attr('fill', textFill)
       .attr('font-size', FD.axisLabelSize)
       .text(xLabel);
     motion(title, 'axis');
@@ -353,7 +358,7 @@ export function renderPunchcardChart(
       .attr('x', 4)
       .attr('y', 11)
       .attr('text-anchor', 'start')
-      .attr('fill', fdColors(themeMode).axisLabelFill)
+      .attr('fill', textFill)
       .attr('font-size', FD.axisLabelSize)
       .text(yLabel);
     motion(title, 'axis');

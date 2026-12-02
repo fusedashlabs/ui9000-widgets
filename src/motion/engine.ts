@@ -5,7 +5,7 @@
  * Every effect uses `fill: 'backwards'` (or removes itself): when the timeline ends — or is
  * cancelled — the chart is exactly its static render. Nothing is left in a half state.
  */
-/* global ParentNode, Keyframe */
+/* global ParentNode, Keyframe, FillMode */
 import { DUR, EASE, PHASE, RICH, STAGGER, TRAVEL, type MotionSettings } from './tokens.js';
 
 export type Origin = 'bottom' | 'top' | 'left' | 'right' | 'center';
@@ -86,7 +86,12 @@ export class Timeline {
 
 // ── helpers ──────────────────────────────────────────────────────────────────────────────────
 
-type AnimOpts = { delay: number; duration: number; easing: string };
+/**
+ * `fill` stays 'backwards' for the chart's own elements, so a finished effect leaves the static render.
+ * Helper elements the engine adds and removes itself (a mask's moving edge, the update ghost) pass 'both':
+ * they hold their end state until they are taken out, instead of snapping back for a frame or two first.
+ */
+type AnimOpts = { delay: number; duration: number; easing: string; fill?: FillMode };
 
 function play(tl: Timeline, el: Element, keyframes: Keyframe[], o: AnimOpts): Animation {
   const s = tl.speed;
@@ -94,7 +99,7 @@ function play(tl: Timeline, el: Element, keyframes: Keyframe[], o: AnimOpts): An
     delay: o.delay * s,
     duration: o.duration * s,
     easing: o.easing,
-    fill: 'backwards',
+    fill: o.fill ?? 'backwards',
   });
   return tl.add(a, o.delay + o.duration);
 }
@@ -613,7 +618,8 @@ function featherWipe(tl: Timeline, el: Element, side: string | null, delay: numb
   el.setAttribute('mask', `url(#${id})`);
   const dx = horizontal ? (leadsAtEnd ? len : -len) : 0;
   const dy = horizontal ? 0 : leadsAtEnd ? len : -len;
-  play(tl, rect, [{ transform: 'translate(0px, 0px)' }, { transform: `translate(${dx}px, ${dy}px)` }], { delay, duration, easing });
+  // 'both': at rest the rect sits off the element (hiding it); it must stay where it ended until the mask goes
+  play(tl, rect, [{ transform: 'translate(0px, 0px)' }, { transform: `translate(${dx}px, ${dy}px)` }], { delay, duration, easing, fill: 'both' });
   until(tl, el, delay + duration, () => {
     if (el.getAttribute('mask') === `url(#${id})`) el.removeAttribute('mask');
     mask.remove();
@@ -1213,7 +1219,9 @@ export function playUpdate(root: HTMLElement, snap: Snapshot, settings: MotionSe
   ghost.style.cssText = `position:absolute;left:${root.offsetLeft}px;top:${root.offsetTop}px;width:${root.offsetWidth}px;height:${root.offsetHeight}px;pointer-events:none;overflow:hidden;`;
   ghost.append(...snap.ghost);
   root.append(ghost);
-  play(tl, ghost, [{ opacity: 1 }, { opacity: 0 }], { delay: 0, duration: DUR.crossfade, easing: EASE.exit });
+  // 'both': at rest the ghost is opaque; it must stay faded out until it is removed
+  play(tl, ghost, [{ opacity: 1 }, { opacity: 0 }], { delay: 0, duration: DUR.crossfade, easing: EASE.exit, fill: 'both' });
+
   tl.cleanup(() => ghost.remove());
   tl.ticker((elapsed) => {
     if (elapsed >= DUR.crossfade * tl.speed + 20) {
@@ -1230,9 +1238,11 @@ export function playUpdate(root: HTMLElement, snap: Snapshot, settings: MotionSe
   }
 
   const fresh: HTMLElement[] = [];
+  const kept = new Set<string>();
   root.querySelectorAll<HTMLElement>('[data-m-key]').forEach((el) => {
     if (el.closest('.fd-motion-ghost')) return;
     const key = keyOf(el);
+    kept.add(key);
     const was = snap.rects.get(key);
     if (!was) {
       fresh.push(el);
@@ -1269,7 +1279,13 @@ export function playUpdate(root: HTMLElement, snap: Snapshot, settings: MotionSe
       ], { delay: 0, duration: DUR.update, easing: EASE.out });
     }
   });
+  // keyed marks the new state no longer has (a category or series that went away) have nothing to travel to:
+  // their old copy dissolves with the rest of the old picture instead of vanishing at once
+  snap.copies.forEach((copy, key) => {
+    if (!kept.has(key)) copy.style.opacity = '';
+  });
   // marks that are new in this state grow in quietly under the dissolving old picture (to their own opacity)
+
   const restingOpacity = fresh.map((el) => parseFloat(getComputedStyle(el).opacity) || 1);
   fresh.forEach((el, k) => {
     if (el.dataset.m === 'value') return;

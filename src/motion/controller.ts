@@ -25,6 +25,9 @@ export class ChartMotion {
   private upd: Timeline | null = null;
   private waiting: Timeline | null = null;
   private lastMarks: ParentNode | null = null;
+  /** What the running update blends from, so a redraw in the middle of it can carry it on. */
+  private updSnap: Snapshot | null = null;
+  private updKind: 'update' | 'theme' = 'update';
 
   constructor(private readonly host: HTMLElement) {}
 
@@ -92,10 +95,22 @@ export class ChartMotion {
       this.restartEntrance(marks, shell, false);
       return;
     }
-    // any redraw ends a running update: its ghost belongs to the DOM that was just replaced
+    // A plain redraw while an update is still playing (the plot resizes as a legend comes or goes) replaced the
+    // DOM the update ran on, ghost included. Blend from the same snapshot again over the new DOM and carry on
+    // from where it was, instead of cutting the dissolve short.
+    if (reason === 'none' && this.upd && !this.upd.done && this.updSnap && marks instanceof HTMLElement) {
+      const offset = this.upd.elapsed();
+      this.upd.cancel();
+      this.upd = playUpdate(marks, this.updSnap, settings, this.updKind);
+      this.upd.start(offset);
+      return;
+    }
     this.upd?.cancel();
     this.upd = null;
+    this.updSnap = null;
     if (snap && marks instanceof HTMLElement && (reason === 'update' || reason === 'theme')) {
+      this.updSnap = snap;
+      this.updKind = reason;
       this.upd = playUpdate(marks, snap, settings, reason);
       this.upd.start();
     }
@@ -124,7 +139,9 @@ export class ChartMotion {
     this.tl = null;
     this.upd?.cancel();
     this.upd = null;
+    this.updSnap = null;
   }
+
 
   private onReplay = (): void => {
     if (!this.lastMarks || !this.host.isConnected) return;

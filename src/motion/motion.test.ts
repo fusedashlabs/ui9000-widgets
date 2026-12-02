@@ -102,3 +102,58 @@ describe('ChartMotion', () => {
     expect(motion.before(marks)).toBeNull();
   });
 });
+
+describe('ChartMotion updates', () => {
+  let host: HTMLElement;
+  let marks: HTMLElement;
+  let motion: ChartMotion;
+
+  beforeEach(() => {
+    stubAnimate();
+    host = document.createElement('div');
+    marks = document.createElement('div');
+    host.append(marks);
+    document.body.append(host);
+    motion = new ChartMotion(host);
+    motion.connect();
+    // an untagged first draw: its entrance is over at once
+    marks.innerHTML = '<p>loading</p>';
+    motion.after(marks, null, null);
+    // then a plain redraw with keyed marks (HTML ones: the update treats any keyed mark alike)
+    marks.innerHTML = '<div><p data-m="label" data-m-key="a">a</p><p data-m="label" data-m-key="b">b</p></div>';
+    motion.after(marks, null, null);
+  });
+
+  afterEach(() => {
+    motion.disconnect();
+    host.remove();
+  });
+
+  it('lets a keyed mark the new state no longer has dissolve with the old picture', () => {
+    motion.dataChanged();
+    const snap = motion.before(marks);
+    marks.innerHTML = '<div><p data-m="label" data-m-key="a">a</p></div>';
+    // the travel code asks `instanceof SVGTextElement`, a class jsdom does not have
+    vi.stubGlobal('SVGTextElement', class {});
+    // `a` moved (jsdom lays nothing out, so say where it is now): it travels, shown by its new self
+    marks.querySelector('p')!.getBoundingClientRect = () => new DOMRect(50, 0, 10, 10);
+    motion.after(marks, snap, null);
+    const ghost = marks.querySelector('.fd-motion-ghost')!;
+    const opacityOf = (key: string) =>
+      (ghost.querySelector(`[data-m-key="${key}"]`) as HTMLElement).style.opacity;
+    expect(opacityOf('a')).toBe('0'); // shown by its new self
+    expect(opacityOf('b')).toBe(''); // gone: dissolves
+  });
+
+  it('carries a running update over a redraw instead of dropping it', () => {
+    motion.dataChanged();
+    const snap = motion.before(marks);
+    marks.innerHTML = '<div><p data-m="label" data-m-key="a">a</p></div>';
+    motion.after(marks, snap, null);
+    // a resize redraws: the chart clears its root, ghost included
+    marks.innerHTML = '<div><p data-m="label" data-m-key="a">a</p></div>';
+    expect(motion.before(marks)).toBeNull();
+    motion.after(marks, null, null);
+    expect(marks.querySelector('.fd-motion-ghost')).not.toBeNull();
+  });
+});

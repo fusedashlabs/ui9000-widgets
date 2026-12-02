@@ -96,6 +96,17 @@ describe('ChartMotion', () => {
     expect(motion.before(marks)).not.toBeNull();
   });
 
+  it('makes the next draw the entrance when asked, then leaves data changes to the update again', () => {
+    motion.replayEntrance();
+    motion.dataChanged();
+    expect(motion.before(marks)).toBeNull();
+    marks.innerHTML = '<p>new plot</p>';
+    motion.after(marks, null, null); // nothing tagged: the entrance is over at once
+    expect(marks.querySelector('.fd-motion-ghost')).toBeNull();
+    motion.dataChanged();
+    expect(motion.before(marks)).not.toBeNull();
+  });
+
   it('skips the update when motion is off', () => {
     globalThis.__FD_MOTION__ = { enabled: false };
     motion.dataChanged();

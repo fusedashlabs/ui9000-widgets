@@ -68,6 +68,15 @@ export class ChartMotion {
     if (this.reason === 'none') this.reason = 'theme';
   }
 
+  /**
+   * Make the next draw the full entrance again instead of an update (or a resize). New data never replays the
+   * entrance by itself; a host asks for it (the docs site does, the first time a preset is picked).
+   */
+  replayEntrance(): void {
+    this.cancel();
+    this.reason = 'enter';
+  }
+
   /** Call right before the chart redraws `marks`. Returns what `after` needs. */
   before(marks: HTMLElement): Snapshot | null {
     if ((this.reason === 'update' || this.reason === 'theme') && this.entranceFinished() && motionSettings().enabled) {

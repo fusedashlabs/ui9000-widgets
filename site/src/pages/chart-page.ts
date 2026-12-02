@@ -55,6 +55,8 @@ export class SiteChartPage extends LightElement {
   private controls: ControlSpec[] = [];
   private presets: ChartPreset[] = [];
   private chart?: HTMLElement;
+  /** Presets shown during this visit: the first time one is picked, the chart replays its entrance with it. */
+  private readonly seenPresets = new Set<string>();
   /** Query string this page last wrote, so its own URL updates are not read back as navigation. */
   private writtenQuery: string | null = null;
   /** The `?section=` already opened, so a settings change does not scroll back to it. */
@@ -188,6 +190,12 @@ export class SiteChartPage extends LightElement {
       this.chart.setAttribute('aria-label', label);
       for (const s of this.config.setup ?? []) this.chart.setAttribute(s.attribute, s.value());
       stage.append(this.chart);
+      // the first draw plays the entrance anyway
+      this.seenPresets.add(this.preset.id);
+    } else if (!this.seenPresets.has(this.preset.id)) {
+      // a preset not seen yet this visit builds in from zero instead of blending from the old one
+      this.seenPresets.add(this.preset.id);
+      (this.chart as HTMLElement & { replayEntrance?: () => void }).replayEntrance?.();
     }
     applyState(this.chart, this.controls, this.applied, this.preset.data);
     this.chart.setAttribute('aria-label', label);

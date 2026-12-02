@@ -331,11 +331,12 @@ export class Ui9000MapChart extends Ui9000ChartElement {
         ? (entry) => this.setTooltip(entry)
         : undefined,
     });
-    this.motion.after(root, snap);
-    if (gen !== this._drawGen) {
+    // after() spends the entrance. A draw that lost the race, or one whose element is already gone, must not spend it.
+    if (gen !== this._drawGen || !this.isConnected) {
       ctl?.destroy();
       return;
     }
+    this.motion.after(root, snap);
     this._ctl = ctl;
     if (!this._ctl) {
       this._empty = true;

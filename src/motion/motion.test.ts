@@ -52,6 +52,9 @@ describe('motionSettings', () => {
     stubAnimate();
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce') }));
     expect(motionSettings().enabled).toBe(false);
+    // Storybook's normal and slow modes set a speed and leave the switch unset
+    globalThis.__FD_MOTION__ = { speed: 4 };
+    expect(motionSettings()).toEqual({ speed: 4, enabled: false });
   });
 
   it('lets the host override speed and the switch; a bad speed falls back to 1', () => {

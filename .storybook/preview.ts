@@ -5,10 +5,14 @@ import { applyWidgetContext } from '../src/context/widget-context.js';
 import { MOTION_REPLAY_EVENT } from '../src/motion/controller.js';
 import './preview.css';
 
-/** Motion toolbar values, read by the engine from `globalThis.__FD_MOTION__`. */
+/**
+ * Motion toolbar values, read by the engine from `globalThis.__FD_MOTION__`.
+ * Normal and slow only set the speed: `enabled: true` would ignore prefers-reduced-motion.
+ * Off forces the chart static.
+ */
 const MOTION = {
-  on: { speed: 1, enabled: true },
-  slow: { speed: 4, enabled: true },
+  on: { speed: 1 },
+  slow: { speed: 4 },
   off: { speed: 1, enabled: false },
 } as const;
 

@@ -17,6 +17,16 @@ function stubAnimate(): ReturnType<typeof vi.fn> {
   return animate;
 }
 
+/**
+ * The engine asks `instanceof` of SVG classes the test DOM may not expose: jsdom has no `SVGTextElement` or
+ * `SVGGeometryElement`, and under Node 20 not even `SVGGElement` reaches the globals. Stand-ins for the missing ones.
+ */
+function stubMissingSvgClasses(): void {
+  for (const name of ['SVGGElement', 'SVGTextElement', 'SVGGeometryElement']) {
+    if (typeof (globalThis as Record<string, unknown>)[name] === 'undefined') vi.stubGlobal(name, class {});
+  }
+}
+
 function unstubAnimate(): void {
   delete (Element.prototype as Partial<Element>).animate;
 }
@@ -145,8 +155,7 @@ describe('ChartMotion updates', () => {
     motion.dataChanged();
     const snap = motion.before(marks);
     marks.innerHTML = '<div><p data-m="label" data-m-key="a">a</p></div>';
-    // the travel code asks `instanceof SVGTextElement`, a class jsdom does not have
-    vi.stubGlobal('SVGTextElement', class {});
+    stubMissingSvgClasses();
     // `a` moved (jsdom lays nothing out, so say where it is now): it travels, shown by its new self
     marks.querySelector('p')!.getBoundingClientRect = () => new DOMRect(50, 0, 10, 10);
     motion.after(marks, snap, null);
@@ -164,9 +173,7 @@ describe('ChartMotion updates', () => {
     beforeEach(() => {
       frames = [];
       vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb));
-      // the entrance asks `instanceof SVGGeometryElement` / `SVGTextElement`, classes jsdom does not have
-      vi.stubGlobal('SVGGeometryElement', class {});
-      vi.stubGlobal('SVGTextElement', class {});
+      stubMissingSvgClasses();
       animate = Element.prototype.animate as ReturnType<typeof vi.fn>;
       animate.mockClear();
     });

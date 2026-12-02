@@ -96,6 +96,7 @@ export class Ui9000HistogramChart extends Ui9000ChartElement {
     const theme = readThemeFromElement(this);
     const { width, height, margin } = getHistogramDimensions(root);
 
+    const snap = this.motion.before(root);
     renderHistogramChart(root, {
       model,
       width,
@@ -120,6 +121,7 @@ export class Ui9000HistogramChart extends Ui9000ChartElement {
         : undefined,
       onStackLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     });
+    this.motion.after(root, snap);
   }
 
   override render() {

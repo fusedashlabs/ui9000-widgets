@@ -267,14 +267,15 @@ export const componentAssetStyles = css`
     stroke-linecap: round;
   }
 
+  /* fill- / stroke-opacity (not opacity) so the entrance fade can run on top of them */
   .trend-area {
-    opacity: 0.16;
+    fill-opacity: 0.16;
   }
 
   .guide {
     stroke-width: 1;
     stroke-dasharray: 1.5 1.5;
-    opacity: 0.45;
+    stroke-opacity: 0.45;
   }
 
   .guide.warning { stroke: var(--cac-line-warning); }

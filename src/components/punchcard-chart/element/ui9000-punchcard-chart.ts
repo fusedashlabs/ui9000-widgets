@@ -84,6 +84,7 @@ export class Ui9000PunchcardChart extends Ui9000ChartElement {
     const theme = readThemeFromElement(this);
     const { width, height, margin } = getPunchcardDimensions(root);
 
+    const snap = this.motion.before(root);
     this.withSeriesMode(() => renderPunchcardChart(root, {
       model,
       width,
@@ -105,6 +106,7 @@ export class Ui9000PunchcardChart extends Ui9000ChartElement {
         : undefined,
       onCellLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     }));
+    this.motion.after(root, snap);
   }
 
   override render() {

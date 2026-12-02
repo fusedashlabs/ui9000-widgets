@@ -1,5 +1,6 @@
 import { select } from 'd3-selection';
 
+import { motion } from '../../../motion/tag.js';
 import type { WidgetTheme } from '../../../types/index.js';
 import { fdColors } from '../../../utils/fusedash-visual.js';
 import {
@@ -98,7 +99,9 @@ export function renderChordNetwork(container: HTMLElement, options: RenderChordN
       apply();
     });
 
-  svg
+  // Entrance: the rim draws round, the bars grow out of it in angle order, the hairlines then draw
+  // across the circle, and the names rise in once the web is in.
+  const rim = svg
     .append('circle')
     .attr('cx', layout.cx)
     .attr('cy', layout.cy)
@@ -106,12 +109,13 @@ export function renderChordNetwork(container: HTMLElement, options: RenderChordN
     .attr('fill', 'none')
     .attr('stroke', ink.gridStroke)
     .attr('stroke-opacity', 0.4);
+  motion(rim, 'draw', { d: -240, dur: 720 });
 
   const lines = svg
     .append('g')
     .attr('class', 'lines')
     .style('transition', 'opacity 0.15s ease');
-  lines
+  const linkEls = lines
     .selectAll('path')
     .data(layout.links)
     .join('path')
@@ -120,6 +124,7 @@ export function renderChordNetwork(container: HTMLElement, options: RenderChordN
     .attr('stroke', linkColor)
     .attr('stroke-opacity', baseOpacity)
     .attr('stroke-width', 0.75);
+  motion(linkEls, 'link', { i: (d) => Math.round(Math.min(d.a.angle, d.b.angle) * 1000), d: 300, key: (d) => d.id });
 
   const focused = svg.append('g').attr('class', 'focus').attr('pointer-events', 'none');
 
@@ -167,9 +172,13 @@ export function renderChordNetwork(container: HTMLElement, options: RenderChordN
     })
     .attr('stroke', (d) => (d.side === 'a' && !d.isOther ? colorFor(d.category) : ink.gridStroke))
     .style('transition', 'opacity 0.15s ease');
+  motion(bars, 'draw', { i: (d) => Math.round(d.angle * 1000), d: 0, dur: 520, key: (d) => d.key });
 
   const labels = svg.append('g').attr('class', 'labels').attr('pointer-events', 'none');
   const centre = svg.append('text').attr('class', 'centre').attr('text-anchor', 'middle').attr('pointer-events', 'none');
+  motion(labels, 'label');
+  motion(centre, 'label', { i: 1 });
+
 
   const reach = layout.showLabels
     ? layout.labelRadius + 120

@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Added
+
+- **Motion**: every chart has an entrance, ported from UI9000's motion engine (`src/motion`, spec in `docs/motion-spec.md`). The card settles, the axes and grid draw, then the data builds (bars grow, lines trace, rings sweep, cells wave in, nodes pop); a data or option change glides keyed marks to their new place, a theme change crossfades, a resize never replays. A chart off-screen waits until it scrolls into view. Reduced motion, or `globalThis.__FD_MOTION__ = { enabled: false }`, shows it at once. The chord flow, chord network, gantt and reasoning orchestration charts get entrances of their own on the same engine.
+- **Motion for the cards**: the KPI, status gauge, loss indicator, component asset, incidents review, power path and custom widget cards build in (blocks rise, figures count up, meters fill, the gauge needle swings in). A data change counts each figure from its old value to the new one and glides meters and needles.
+
+
+### Changed
+
+- **matrix-chart**: its columns wave in through the motion engine instead of the CSS column reveal. **bias-variance-tradeoff-chart** and **partial-dependence-chart** dim curves with `stroke-opacity`, so a hover during the entrance still shows.
+
+
 ## 0.11.0 — 2026-12-01
 
 ### Fixed

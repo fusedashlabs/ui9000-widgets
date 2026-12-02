@@ -3,6 +3,7 @@ import { scaleBand, scaleLinear } from 'd3-scale';
 import { select } from 'd3-selection';
 import { area, curveLinear, line as d3Line } from 'd3-shape';
 
+import { motion } from '../../../motion/tag.js';
 import type { WidgetTheme } from '../../../types/index.js';
 import type { AxisLabelTooltipHandlers } from '../../../utils/axis-labels.js';
 import {
@@ -240,22 +241,33 @@ export function renderAreaChart(container: HTMLElement, options: RenderAreaChart
     .y((d) => yScale(d.y1))
     .curve(curveLinear);
 
+  // Entrance lanes: series trace one after another; a stack builds from its bottom layer up.
+  const drawable = series.filter((s) => toPlotPoints(s, xScale).length > 0);
+  const meanY0 = (s: AreaSeries): number =>
+    s.points.reduce((sum, p) => sum + p.y0, 0) / Math.max(1, s.points.length);
+  const laneOrder =
+    model.layout === 'stacked' ? [...drawable].sort((a, b) => meanY0(a) - meanY0(b)) : drawable;
+  const laneOf = new Map(laneOrder.map((s, k) => [s, k]));
+
   series.forEach((s, i) => {
     const color = resolveColor(s, i, theme);
     const plotPoints = toPlotPoints(s, xScale);
     if (!plotPoints.length) return;
+    const lane = laneOf.get(s) ?? 0;
 
     const layer = root.append('g').attr('class', `series series-${s.id}`);
 
-    layer
+    // fill and line arrive together, left → right; stacked series build from the bottom one up
+    const areaPath = layer
       .append('path')
       .datum(plotPoints)
       .attr('class', 'area')
       .attr('fill', `url(#${safeGradientId(s.id)})`)
       .attr('pointer-events', 'none')
       .attr('d', areaGen);
+    motion(areaPath, 'area', { i: lane, key: s.id });
 
-    layer
+    const linePath = layer
       .append('path')
       .datum(plotPoints)
       .attr('class', 'line')
@@ -265,6 +277,10 @@ export function renderAreaChart(container: HTMLElement, options: RenderAreaChart
       .attr('filter', glowUrl || null)
       .attr('pointer-events', 'none')
       .attr('d', lineGen);
+    motion(linePath, 'line', { i: lane, key: s.id });
+    // markers pop as the line's head reaches them
+    const xFirst = plotPoints[0].x;
+    const xSpan = plotPoints[plotPoints.length - 1].x - xFirst || 1;
 
     const shape = s.marker ?? marker;
     if (showPoints && shape !== 'disabled') {
@@ -275,6 +291,8 @@ export function renderAreaChart(container: HTMLElement, options: RenderAreaChart
           .append('g')
           .attr('class', 'marker')
           .style('cursor', onPointHover ? 'pointer' : 'default');
+        motion(hit, 'dot', { x: (p.x - xFirst) / xSpan, lane, key: `${s.id}|${p.category}` });
+
 
         appendLineMarker(hit, {
           shape,

@@ -41,7 +41,6 @@ export class Ui9000MatrixChart extends Ui9000ChartElement {
   private _raf = 0;
   private _drawnSignature: string | null = null;
   private _drawnModel: MatrixModel | null = null;
-  private _revealed = false;
   private readonly _chartId = `ui9000-matrix-${(nextChartId += 1)}`;
   private _modelJson: string | null = null;
   private _model: MatrixModel = {
@@ -121,10 +120,7 @@ export class Ui9000MatrixChart extends Ui9000ChartElement {
     this._drawnSignature = signature;
     this._drawnModel = model;
 
-    // The reveal runs once, when the grid opens, not on every redraw.
-    const reveal = !this._revealed;
-    this._revealed = true;
-
+    const snap = this.motion.before(root);
     this.withSeriesMode(() =>
       renderMatrixChart(root, {
       model,
@@ -134,7 +130,6 @@ export class Ui9000MatrixChart extends Ui9000ChartElement {
       fontFamily: readThemeFromElement(this).fontFamily,
       idPrefix: this._chartId,
       isInKpi: this.inKpi,
-      reveal,
       onCellHover: this.showTooltip
         ? ({ cell, event }) => {
             this.openTooltip(event, this.tooltipContent(model, cell));
@@ -164,6 +159,7 @@ export class Ui9000MatrixChart extends Ui9000ChartElement {
       onCellLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     }),
     );
+    this.motion.after(root, snap);
   }
 
   /**

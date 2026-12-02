@@ -189,6 +189,7 @@ export class Ui9000ReasoningOrchestrationGraph extends Ui9000ChartElement {
     }
     const width = root.clientWidth || FALLBACK.width;
     const height = root.clientHeight || FALLBACK.height;
+    const snap = this.motion.before(canvas);
     this._controller = renderReasoningOrchestration(canvas, {
       model,
       width,
@@ -219,6 +220,7 @@ export class Ui9000ReasoningOrchestrationGraph extends Ui9000ChartElement {
         },
       },
     });
+    this.motion.after(canvas, snap);
     this.drawStrips(width);
     this.measureLegend();
   }

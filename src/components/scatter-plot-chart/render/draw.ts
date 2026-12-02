@@ -11,6 +11,8 @@ import {
   type SymbolType,
 } from 'd3-shape';
 
+import { motion } from '../../../motion/tag.js';
+
 import type { WidgetTheme } from '../../../types/index.js';
 import type { ChartMarkerShape } from '../../../utils/chart-formatting/types.js';
 import {
@@ -200,6 +202,8 @@ export function renderScatterPlot(
         }),
     )
     .call((g) => g.select('.domain').attr('stroke', axisStroke))
+    // the x axis line draws in with the grid
+    .call((g) => motion(g.select('.domain'), 'baseline'))
     .selectAll('text')
     .attr('fill', labelFill)
     .attr('font-size', FD.axisLabelSize);
@@ -207,8 +211,9 @@ export function renderScatterPlot(
   if (showReferenceLine) {
     const vMin = Math.max(xScale.domain()[0] as number, yScale.domain()[0] as number);
     const vMax = Math.min(xScale.domain()[1] as number, yScale.domain()[1] as number);
-    plot
+    const refLine = plot
       .append('line')
+      .attr('class', 'reference-line')
       .attr('x1', xScale(vMin))
       .attr('y1', yScale(vMin))
       .attr('x2', xScale(vMax))
@@ -217,6 +222,22 @@ export function renderScatterPlot(
       .attr('stroke-dasharray', '5,5')
       .attr('stroke-width', 2)
       .attr('pointer-events', 'none');
+    // y = x draws in (dashes revealed, never squashed) once the points have landed
+    motion(refLine, 'line', { head: false, d: 620, dur: 760 });
+  }
+
+  // entrance order: a left → right wave (ties bottom → top)
+  const rank = new Map<ScatterPoint, number>();
+  [...points]
+    .sort((a, b) => a.x - b.x || a.y - b.y)
+    .forEach((p, r) => rank.set(p, r));
+  const groupCount = new Map<string, number>();
+  const pointKey = new Map<ScatterPoint, string>();
+  for (const p of points) {
+    const id = p.row?.id;
+    const n = groupCount.get(p.groupKey) ?? 0;
+    groupCount.set(p.groupKey, n + 1);
+    pointKey.set(p, id != null && id !== '' ? `id:${String(id)}` : `${p.groupKey}|${n}`);
   }
 
   const markerLayer = plot.append('g').attr('class', 'scatter-markers');
@@ -227,6 +248,9 @@ export function renderScatterPlot(
     .append('g')
     .attr('class', 'scatterplot-marker-container')
     .attr('opacity', 1)
+    .call((sel) =>
+      motion(sel, 'dot', { i: (p) => rank.get(p) ?? 0, key: (p) => pointKey.get(p) ?? '' }),
+    )
     .each(function (point) {
       const shape = point.markerShape;
       const pathGen = symbol().type(markerSymbol(shape)).size(FD.scatterMarkerSize);

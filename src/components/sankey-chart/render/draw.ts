@@ -2,6 +2,7 @@ import { sankey, type SankeyLink, type SankeyNode } from 'd3-sankey';
 import { select } from 'd3-selection';
 import { linkHorizontal } from 'd3-shape';
 
+import { motion } from '../../../motion/tag.js';
 import type { WidgetTheme } from '../../../types/index.js';
 import { FD, fdColors, hexWithAlpha } from '../../../utils/fusedash-visual.js';
 import {
@@ -50,6 +51,10 @@ export interface RenderSankeyOptions {
 
 interface LinkView {
   key: string;
+  /** Identity across redraws (source → target), so a ribbon glides when the data changes. */
+  pair: string;
+  /** Entrance order: source column, then top → bottom. */
+  order: number;
   path: string;
   color: string;
   strokeWidth: number;
@@ -62,6 +67,8 @@ interface LinkView {
 
 interface NodeView {
   id: string;
+  /** Entrance order: column, then top → bottom. */
+  order: number;
   label: string;
   x0: number;
   x1: number;
@@ -146,6 +153,8 @@ export function renderSankeyChart(
 
     linkViews.push({
       key,
+      pair: `${source.name.trim()}>${target.name.trim()}`,
+      order: (source.depth ?? 0) * 1e6 + (link.y0 ?? 0),
       path,
       color: pickRangeColor(colorRanges, link.value, fallbackColor),
       // FuseDash insets the ribbon by 3px; keep it drawable when it is thinner.
@@ -169,6 +178,7 @@ export function renderSankeyChart(
   const maxDepth = graph.nodes.reduce((max, n) => Math.max(max, n.depth ?? 0), 0);
   const nodeViews: NodeView[] = graph.nodes.map((node) => ({
     id: node.name,
+    order: (node.depth ?? 0) * 1e6 + (node.y0 ?? 0),
     label: node.label,
     x0: node.x0 ?? 0,
     x1: node.x1 ?? 0,
@@ -207,6 +217,8 @@ export function renderSankeyChart(
     .attr('stroke-width', (d) => d.strokeWidth)
     // CSS transition only — no d3-transition on the hover hot path.
     .style('transition', 'opacity 0.3s, stroke 0.3s');
+  // ribbons draw from their source node to their target, column by column, once the nodes are in
+  motion(linkPaths, 'link', { i: (d) => d.order, d: 200, key: (d) => d.pair });
 
   const labels = svg
     .append('g')
@@ -222,6 +234,8 @@ export function renderSankeyChart(
     .attr('fill', theme.text)
     .style('cursor', 'pointer')
     .text((d) => truncateNodeLabel(d.label));
+  // node names rise in once the flow has reached their column
+  motion(labels, 'label', { i: (d) => d.order, d: (d) => (d.atMaxDepth ? 1020 : 680) });
 
   const rules = showRules
     ? svg
@@ -234,6 +248,8 @@ export function renderSankeyChart(
         .attr('y1', (d) => d.y0)
         .attr('x2', (d) => d.x1)
         .attr('y2', (d) => d.y0)
+        // the node rules come first: each grows from its left edge, column by column
+        .call((nodes) => motion(nodes, 'bar', { o: 'left', i: (d) => d.order, key: (d) => d.id }))
     : null;
 
   let selectedId: string | null = null;

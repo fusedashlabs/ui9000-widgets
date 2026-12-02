@@ -1,0 +1,36 @@
+/* Replay pill: plays every visible chart's entrance again (stories only, not docs pages). */
+:root { --fd-replay-ink: #374151; --fd-replay-bg: #ffffff; --fd-replay-line: #e5e7eb; }
+:root[data-theme='dark'] { --fd-replay-ink: #e5e7eb; --fd-replay-bg: #1a1e26; --fd-replay-line: #2f3540; }
+
+.fd-replay {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px 6px 10px;
+  font: 600 12px/1 system-ui, -apple-system, sans-serif;
+  color: var(--fd-replay-ink);
+  background: var(--fd-replay-bg);
+  border: 1px solid var(--fd-replay-line);
+  border-radius: 999px;
+  box-shadow: 0 4px 14px rgba(15, 20, 30, 0.08);
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+.fd-replay:hover { transform: translateY(-1px); }
+.fd-replay:active { transform: translateY(0); }
+.fd-replay:focus-visible { outline: 2px solid #473dd9; outline-offset: 2px; }
+.fd-replay svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.5s cubic-bezier(.22,1,.36,1);
+}
+.fd-replay:hover svg { transform: rotate(-200deg); }

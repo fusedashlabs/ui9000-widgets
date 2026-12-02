@@ -317,6 +317,7 @@ export class Ui9000MapChart extends Ui9000ChartElement {
     };
     this._model = model;
 
+    const snap = this.motion.before(root);
     const ctl = await renderMapChart(root, {
       model,
       token,
@@ -330,10 +331,12 @@ export class Ui9000MapChart extends Ui9000ChartElement {
         ? (entry) => this.setTooltip(entry)
         : undefined,
     });
-    if (gen !== this._drawGen) {
+    // after() spends the entrance. A draw that lost the race, or one whose element is already gone, must not spend it.
+    if (gen !== this._drawGen || !this.isConnected) {
       ctl?.destroy();
       return;
     }
+    this.motion.after(root, snap);
     this._ctl = ctl;
     if (!this._ctl) {
       this._empty = true;
@@ -461,7 +464,8 @@ export class Ui9000MapChart extends Ui9000ChartElement {
     if (!layers.length) return nothing;
 
     return html`
-      <div class="map-legend" part="legend">
+      <div class="map-legend" part="legend" data-m="rise" data-m-d="240">
+
         <div class="legend-panel-header">
           <p class="legend-kicker">Legend</p>
           <button

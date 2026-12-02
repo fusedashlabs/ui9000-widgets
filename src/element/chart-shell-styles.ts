@@ -488,4 +488,28 @@ export const chartShellStyles = css`
     font-weight: var(--ui9000-font-weight-empty, 400);
     line-height: var(--ui9000-line-height-empty, 20px);
   }
+
+  /* Motion: hover and focus changes on drawn marks ease instead of snapping. */
+  .chart-root [data-m],
+  .chart-root .series,
+  .chart-root .hover-guide,
+  .chart-root .category-highlight {
+    transition:
+      opacity 0.22s ease,
+      fill-opacity 0.22s ease,
+      stroke-opacity 0.22s ease,
+      filter 0.22s ease;
+  }
+  /* Hover lifts (pie slices, bars that step forward) glide out and back. */
+  .chart-root .pie-path {
+    transition:
+      opacity 0.22s ease,
+      transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  /* The motion engine's line heads and update ghosts never catch the pointer. */
+
+  .fd-motion-head,
+  .fd-motion-ghost {
+    pointer-events: none;
+  }
 `;

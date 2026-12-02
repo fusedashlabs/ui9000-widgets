@@ -105,6 +105,7 @@ export class Ui9000DonutChart extends Ui9000ChartElement {
     const outerRadius = plotSize / 2;
     const innerRadius = computeDonutInnerRadius(outerRadius);
 
+    const snap = this.motion.before(root);
     renderPieChart(root, {
       slices: model.slices,
       width,
@@ -139,6 +140,7 @@ export class Ui9000DonutChart extends Ui9000ChartElement {
         : undefined,
       onLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     });
+    this.motion.after(root, snap);
   }
 
   override render() {

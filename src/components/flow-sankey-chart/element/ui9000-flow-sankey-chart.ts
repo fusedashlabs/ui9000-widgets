@@ -269,6 +269,7 @@ export class Ui9000FlowSankeyChart extends Ui9000ChartElement {
 
     const { width, height } = getFlowSankeyDimensions(root);
 
+    const snap = this.motion.before(root);
     renderFlowSankeyChart(root, {
       model,
       width,
@@ -317,6 +318,7 @@ export class Ui9000FlowSankeyChart extends Ui9000ChartElement {
         );
       },
     });
+    this.motion.after(root, snap);
   }
 
   /** Says so when the cap left the smallest flows off the plot. */

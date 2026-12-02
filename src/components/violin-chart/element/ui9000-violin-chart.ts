@@ -101,6 +101,7 @@ export class Ui9000ViolinChart extends Ui9000ChartElement {
     const orientation = this.orientation;
     const { width, height, margin } = getViolinDimensions(root, orientation);
 
+    const snap = this.motion.before(root);
     renderViolinChart(root, {
       model,
       width,
@@ -114,6 +115,7 @@ export class Ui9000ViolinChart extends Ui9000ChartElement {
       yLabel: this.yLabel || undefined,
       ...this.axisLabelHandlers(),
     });
+    this.motion.after(root, snap);
   }
 
   override render() {

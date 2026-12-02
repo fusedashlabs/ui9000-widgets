@@ -101,6 +101,7 @@ export class Ui9000PolarAreaChart extends Ui9000ChartElement {
     const theme = readThemeFromElement(this);
     const { width, height, margin } = getPolarAreaDimensions(root, this.scale);
 
+    const snap = this.motion.before(root);
     renderPolarAreaChart(root, {
       model,
       width,
@@ -136,6 +137,7 @@ export class Ui9000PolarAreaChart extends Ui9000ChartElement {
         : undefined,
       onLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     });
+    this.motion.after(root, snap);
   }
 
   override render() {

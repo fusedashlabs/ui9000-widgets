@@ -104,6 +104,7 @@ export class Ui9000ParallelCoordinatesChart extends Ui9000ChartElement {
     const theme = readThemeFromElement(this);
     const colorKey = this.colorKey || this._activeColorKey || model.colorKey;
 
+    const snap = this.motion.before(root);
     renderParallelCoordinatesChart(root, {
       model,
       width,
@@ -131,6 +132,7 @@ export class Ui9000ParallelCoordinatesChart extends Ui9000ChartElement {
         : undefined,
       onRowLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     });
+    this.motion.after(root, snap);
   }
 
   override render() {

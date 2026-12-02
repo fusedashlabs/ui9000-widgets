@@ -1,8 +1,10 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import fixture from '../../../stories/fixtures/map.fusedash.json';
+import { ChartMotion } from '../../../motion/controller.js';
 import { registerMapChart, Ui9000MapChart } from '../index.js';
 import * as draw from '../render/draw.js';
+import type { MapChartController } from '../render/draw.js';
 
 const TAG = 'ui9000-map-chart';
 
@@ -143,4 +145,92 @@ describe(TAG, () => {
     registerMapChart();
     expect(customElements.get(TAG)).toBe(first);
   });
+
+  it('does not play motion for a map draw that a newer one has replaced', async () => {
+    const firstDestroy = vi.fn();
+    const { promise, resolve } = deferred<MapChartController | null>();
+    let calls = 0;
+    const spy = vi.spyOn(draw, 'renderMapChart').mockImplementation(() => {
+      calls += 1;
+      return calls === 1 ? promise : Promise.resolve(controller());
+    });
+    const el = await mount(countryMap(), { 'mapbox-token': 'pk.test' });
+    expect(spy).toHaveBeenCalledTimes(1);
+    const after = vi.spyOn(motionOf(el), 'after');
+
+    el.setAttribute('data', JSON.stringify(countryMap('Austria')));
+    await settle(el);
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(after).toHaveBeenCalledTimes(1);
+
+    resolve(controller(firstDestroy));
+    await flush();
+    expect(after).toHaveBeenCalledTimes(1);
+    expect(firstDestroy).toHaveBeenCalledTimes(1);
+
+    spy.mockRestore();
+    el.remove();
+  });
+
+  it('does not play motion for a map draw that finishes after the chart is gone', async () => {
+    const destroy = vi.fn();
+    const { promise, resolve } = deferred<MapChartController | null>();
+    const spy = vi.spyOn(draw, 'renderMapChart').mockReturnValue(promise);
+    const el = await mount(countryMap(), { 'mapbox-token': 'pk.test' });
+    const after = vi.spyOn(motionOf(el), 'after');
+    el.remove();
+
+    resolve(controller(destroy));
+    await flush();
+    expect(after).not.toHaveBeenCalled();
+    expect(destroy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
+  });
 });
+
+function motionOf(el: Ui9000MapChart): ChartMotion {
+  return (el as unknown as { motion: ChartMotion }).motion;
+}
+
+function controller(destroy = vi.fn()): MapChartController {
+  return { resize() {}, destroy, setYear() {}, applyLegend() {} };
+}
+
+function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+  let resolve: (value: T) => void = () => {};
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+async function flush(): Promise<void> {
+  await new Promise((r) => setTimeout(r, 0));
+}
+
+function countryMap(name = 'France') {
+  return {
+    ...fixture,
+    name,
+    geoJson: {
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          properties: { name, iso_a3: 'FRA' },
+          geometry: {
+            type: 'Polygon',
+            coordinates: [
+              [
+                [0, 0],
+                [1, 0],
+                [1, 1],
+                [0, 0],
+              ],
+            ],
+          },
+        },
+      ],
+    },
+  };
+}

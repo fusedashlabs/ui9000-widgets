@@ -130,6 +130,7 @@ export class Ui9000GiniImpurityEntropyChart extends Ui9000ChartElement {
 
     const { width, height, margin } = getGiniImpurityEntropyDimensions(root);
 
+    const snap = this.motion.before(root);
     renderGiniImpurityEntropyChart(root, {
       model,
       width,
@@ -152,6 +153,7 @@ export class Ui9000GiniImpurityEntropyChart extends Ui9000ChartElement {
         : undefined,
       onLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     });
+    this.motion.after(root, snap);
   }
 
   override render() {

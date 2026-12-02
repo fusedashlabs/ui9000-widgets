@@ -1,5 +1,6 @@
 import { select, type Selection } from 'd3-selection';
 
+import { motion } from '../../../motion/tag.js';
 import type { WidgetTheme } from '../../../types/index.js';
 import { hexWithAlpha } from '../../../utils/fusedash-visual.js';
 import {
@@ -113,7 +114,9 @@ export function renderGanttChart(container: HTMLElement, options: RenderGanttOpt
     .attr('width', layout.timelineWidth)
     .attr('height', HEADER_HEIGHT)
     .attr('aria-hidden', 'true');
-  drawMonthHeader(headSvg.append('g') as G, scale, layout.timelineWidth, today, theme, border);
+  const monthHeader = headSvg.append('g') as G;
+  drawMonthHeader(monthHeader, scale, layout.timelineWidth, today, theme, border);
+  motion(monthHeader, 'axis');
 
   const body = root.append('div').attr('class', 'gantt-body');
   const inner = body.append('div').attr('class', 'gantt-inner');
@@ -229,6 +232,8 @@ export function renderGanttChart(container: HTMLElement, options: RenderGanttOpt
           .attr('stroke', muted)
           .attr('stroke-dasharray', '3 3')
           .attr('marker-end', `url(#${arrowId})`);
+        // dependencies wipe in left → right once both their bars are in
+        motion(el, 'link', { o: 'left', i: Math.max(i, j), d: 420 });
         arrows.push({ from: other.task, to: row.task, el });
       }
     });
@@ -259,6 +264,8 @@ export function renderGanttChart(container: HTMLElement, options: RenderGanttOpt
           .on('mouseleave', onLeaveRow)
           .on('click', () => (row.kind === 'group' ? toggleGroup(row.group.name) : traceTask(row.task.id)));
         for (const column of layout.columns) fillCell(el, column, row, model, grouped, collapsed, theme);
+        // table rows rise in top → bottom, alongside their bars
+        motion(el, 'row', { i, d: 600 });
         tableRows.push({ row, el });
       }
 
@@ -276,8 +283,10 @@ export function renderGanttChart(container: HTMLElement, options: RenderGanttOpt
           toggleGroup(group.name);
         });
         if (shut) {
-          g.append('rect').attr('x', x0).attr('y', y - 3).attr('width', Math.max(2, x1 - x0)).attr('height', 6).attr('rx', 3).attr('fill', colorFor(group.name)).attr('opacity', 0.7);
+          const summary = g.append('rect').attr('x', x0).attr('y', y - 3).attr('width', Math.max(2, x1 - x0)).attr('height', 6).attr('rx', 3).attr('fill', colorFor(group.name)).attr('opacity', 0.7);
+          motion(summary, 'bar', { o: 'left', i, key: row.key });
           nameBeside(g, group.name.toUpperCase(), x0, x1, y, muted, layout.timelineWidth);
+          motion(g.selectAll<SVGTextElement, unknown>(':scope > text'), 'label', { i });
         } else {
           g.append('text')
             .attr('x', Math.max(2, x0))
@@ -288,6 +297,7 @@ export function renderGanttChart(container: HTMLElement, options: RenderGanttOpt
             .attr('letter-spacing', 0.8)
             .attr('fill', muted)
             .text(clipLabel(group.name.toUpperCase(), 40));
+          motion(g.selectAll<SVGTextElement, unknown>(':scope > text'), 'label', { i, d: 600 });
         }
         return;
       }
@@ -327,11 +337,15 @@ export function renderGanttChart(container: HTMLElement, options: RenderGanttOpt
         mark.append('rect').attr('class', 'ring').attr('x', x0 - 1.5).attr('y', y - half - 1.5).attr('width', w + 3).attr('height', layout.barHeight + 3).attr('rx', 5).attr('fill', 'none').attr('stroke', theme.text).attr('stroke-width', 1.5).attr('display', 'none');
         nameBeside(g, task.name, x0, x0 + w, y, muted, layout.timelineWidth);
       }
+      // a task grows from its start date, a milestone pops; the rows go top → bottom, names rise after
+      if (task.milestone) motion(mark, 'pop', { i, key: row.key });
+      else motion(mark, 'bar', { o: 'left', i, key: row.key });
+      motion(g.selectAll<SVGTextElement, unknown>(':scope > text'), 'label', { i });
       taskEls.push({ task, el: g });
     });
 
     if (today >= scale!.minDay && today <= scale!.lastDay) {
-      svg
+      const todayLine = svg
         .append('line')
         .attr('class', 'today')
         .attr('x1', x(today))
@@ -341,8 +355,10 @@ export function renderGanttChart(container: HTMLElement, options: RenderGanttOpt
         .attr('stroke', theme.primary)
         .attr('stroke-width', 1.5)
         .attr('pointer-events', 'none');
+      motion(todayLine, 'draw', { d: 200, dur: 600 });
     }
     apply();
+
   }
 
   function applyHover(): void {

@@ -10,6 +10,8 @@ import {
   type ReasoningPath,
   type ReasoningStage,
 } from '../lib/index.js';
+import { motion } from '../../../motion/tag.js';
+import { PHASE } from '../../../motion/tokens.js';
 import { CHART_TYPE } from '../../../utils/chart-theme.js';
 import { chainEndColor, isDropped, modelColors, orchestrationPalette, pathMid, type OrchestrationPalette } from './palette.js';
 
@@ -368,8 +370,26 @@ export function renderReasoningOrchestration(
       handlers.onSelect?.({ pathId: null, nodeId: node?.id ?? null });
     });
 
+  // Entrance: the search grows out of its root. The stage rules come in with the frame, the root pops,
+  // then a disc spreading from the root reveals the hairlines, the nodes, the candidate paths and the
+  // highlighted chain, one after another; the notes rise in last.
+  const origin = (layout.primaryRoot ? layout.nodes.get(layout.primaryRoot) : undefined) ?? {
+    x: width / 2,
+    y: layout.base,
+  };
+  const reach = Math.hypot(Math.max(origin.x, width - origin.x), Math.max(origin.y, height - origin.y)) + 8;
+  const grow = { cx: origin.x, cy: origin.y, r: reach, dur: 1100 };
+  motion(rules, 'fade', { d: PHASE.grid, dur: 520 });
+  motion(rootLayer.selectAll<SVGCircleElement, unknown>('circle'), 'pop', { d: -240 });
+  motion(linkLayer, 'reveal', { ...grow, i: 0 });
+  motion(nodeLayer, 'reveal', { ...grow, i: 1, d: 120 });
+  motion(pathLayer, 'reveal', { ...grow, i: 2, d: 220 });
+  motion(highlightLayer, 'reveal', { ...grow, i: 3, d: 320 });
+  motion(noteLayer, 'label');
+
   return {
     layout,
+
     setSelection(next) {
       selection = next;
       paint();

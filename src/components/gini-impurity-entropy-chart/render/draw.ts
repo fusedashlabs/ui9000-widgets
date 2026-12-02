@@ -3,6 +3,8 @@ import { scaleLinear } from 'd3-scale';
 import { pointer, select } from 'd3-selection';
 import { curveCatmullRom, line as d3Line } from 'd3-shape';
 
+import { motion } from '../../../motion/tag.js';
+
 import type { WidgetTheme } from '../../../types/index.js';
 import {
   applyLeftGutterYAxisLabels,
@@ -129,7 +131,7 @@ export function renderGiniImpurityEntropyChart(
   const { overlays } = model;
   if (overlays.showCI && overlays.ci) {
     const [lo, hi] = overlays.ci;
-    root
+    const ciBand = root
       .append('rect')
       .attr('class', 'ci-band')
       .attr('x', xScale(lo))
@@ -138,6 +140,8 @@ export function renderGiniImpurityEntropyChart(
       .attr('height', plotBottom - plotTop)
       .attr('fill', FD.giniOverlayColor)
       .attr('fill-opacity', FD.giniOverlayBandOpacity);
+    // the confidence band is revealed left → right just ahead of the curves
+    motion(ciBand, 'area');
   }
 
   // --- Curves (client: Catmull-Rom, alpha 0.5) ---
@@ -148,7 +152,7 @@ export function renderGiniImpurityEntropyChart(
     .curve(curveCatmullRom.alpha(FD.giniCurveAlpha));
 
   const curves = root.append('g').attr('class', 'curves');
-  const curvePaths = model.series.map((series) =>
+  const curvePaths = model.series.map((series, i) =>
     curves
       .append('path')
       .attr('class', `curve curve-${series.id}`)
@@ -159,13 +163,15 @@ export function renderGiniImpurityEntropyChart(
       .attr('stroke-linecap', 'round')
       .attr('stroke-linejoin', 'round')
       .attr('stroke-dasharray', series.dash ?? null)
-      .attr('d', lineGen),
+      .attr('d', lineGen)
+      // each curve traces in with a soft dot riding its tip, 160 ms after the previous one
+      .call((path) => motion(path, 'line', { i })),
   );
 
   // --- p-hat guide ---
   if (overlays.showPHat && overlays.pHat !== undefined) {
     const x = xScale(overlays.pHat);
-    root
+    const pHatGuide = root
       .append('line')
       .attr('class', 'p-hat-guide')
       .attr('x1', x)
@@ -175,6 +181,8 @@ export function renderGiniImpurityEntropyChart(
       .attr('stroke', FD.giniOverlayColor)
       .attr('stroke-width', FD.lineStrokeWidth)
       .attr('stroke-dasharray', FD.giniOverlayDash);
+    // annotations arrive once the curves have landed
+    motion(pHatGuide, 'draw', { d: 700 });
   }
 
   // --- Candidate split: child markers + the ΔGini they buy ---
@@ -186,7 +194,7 @@ export function renderGiniImpurityEntropyChart(
       [split.pRight, split.rightValue],
     ];
     for (const [p, value] of markers) {
-      group
+      const marker = group
         .append('circle')
         .attr('cx', xScale(p))
         .attr('cy', yScale(value))
@@ -194,8 +202,9 @@ export function renderGiniImpurityEntropyChart(
         .attr('fill', FD.giniSplitMarkerFill)
         .attr('stroke', FD.giniSplitMarkerStroke)
         .attr('stroke-width', 1.5);
+      motion(marker, 'pop', { d: 780 });
     }
-    group
+    const splitLabel = group
       .append('text')
       .attr('class', 'split-label')
       .attr('x', xScale((split.pLeft + split.pRight) / 2))
@@ -208,6 +217,7 @@ export function renderGiniImpurityEntropyChart(
       .attr('fill', fdColors(themeMode).axisLabelFill)
       .attr('font-size', FD.axisLabelSize)
       .text(`ΔGini = ${split.delta.toFixed(3)}`);
+    motion(splitLabel, 'label', { d: 1160 });
   }
 
   // --- Axes ---
@@ -223,6 +233,7 @@ export function renderGiniImpurityEntropyChart(
         .tickFormat((d) => formatProbability(Number(d))),
     );
   xAxis.select('.domain').attr('stroke', fdColors(themeMode).axisStroke);
+  motion(xAxis.select('.domain'), 'baseline');
   xAxis
     .selectAll('text')
     .attr('fill', fdColors(themeMode).axisLabelFill)

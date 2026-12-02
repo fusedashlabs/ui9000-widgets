@@ -677,6 +677,7 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     this._drawnFont = readThemeFromElement(this).fontFamily;
 
     const { visibleIds, visibleLinkIds } = this.shownGraph();
+    const snap = this.motion.before(root);
     this.withSeriesMode(() =>
       renderNetworkGraph(root, {
         model,
@@ -693,6 +694,7 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
         onMove: () => this.scheduleFan(),
       }),
     );
+    this.motion.after(root, snap);
   }
 
   private drawFocus(): void {
@@ -861,7 +863,8 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     const types = model.labels ? this.legendTypes(model) : [];
 
     return html`
-      <div class="graph-legend" part="legend" ?data-compact=${compact && !this._legendOpen}>
+      <div class="graph-legend" part="legend" data-m="rise" data-m-d="240" ?data-compact=${compact && !this._legendOpen}>
+
         <div class="legend-panel-header">
           <p class="legend-kicker">Legend</p>
           <button

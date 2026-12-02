@@ -1,6 +1,8 @@
 import { select, type Selection } from 'd3-selection';
 import { arc } from 'd3-shape';
 
+import { motion } from '../../../motion/tag.js';
+import { PHASE } from '../../../motion/tokens.js';
 import type { WidgetTheme } from '../../../types/index.js';
 import {
   decorateManualAxisLabel,
@@ -116,8 +118,17 @@ export function renderRadialBarChart(
     .attr('transform', `translate(${width / 2}, ${height / 2})`);
 
   if (showGrid) {
+    // the frame: rings sweep in clockwise just ahead of the data
+    const gridG = root.append('g').attr('class', 'radial-grid');
+    motion(gridG, 'sweep', {
+      cx: 0,
+      cy: 0,
+      r: rimRadius + 4,
+      d: PHASE.grid - PHASE.marks,
+      dur: 820,
+    });
     drawRings(
-      root.append('g').attr('class', 'radial-grid'),
+      gridG,
       Array.from({ length: ringCount + 1 }, (_, i) =>
         radiusScale(innerRadius + ringInterval * i),
       ),
@@ -135,7 +146,7 @@ export function renderRadialBarChart(
     const sin = Math.sin(angle);
 
     if (showGrid) {
-      axisGroup
+      const spoke = axisGroup
         .append('line')
         .attr('x1', holeRadius * cos)
         .attr('y1', holeRadius * sin)
@@ -145,6 +156,8 @@ export function renderRadialBarChart(
         .attr('stroke-linejoin', 'round')
         .attr('stroke-linecap', 'round')
         .attr('stroke-dasharray', value === 0 ? null : FD.radialBarTickDash);
+      // spokes draw out from the hole (dashed ones fade, so their dashes never squash)
+      motion(spoke, 'draw', { d: PHASE.grid - PHASE.marks + 120, dur: 520 });
     }
 
     const labelRadius = rimRadius + FD.radialBarTickLabelOffset;
@@ -180,6 +193,7 @@ export function renderRadialBarChart(
       .attr('dominant-baseline', 'central')
       .attr('font-size', FD.radialBarRingLabelSize)
       .attr('fill', fdColors(themeMode).radialBarLabelFill);
+    motion(text, 'axis', { i });
     decorateManualAxisLabel(text, bar.label, {
       maxLength: labelLimit,
       onAxisLabelHover: options.onAxisLabelHover,
@@ -203,10 +217,12 @@ export function renderRadialBarChart(
       d.value >= 0 ? Math.min(angleScale(d.value), RADIAL_BAR_SWEEP) : zeroAngle,
     );
 
-  const paths = root
-    .append('g')
-    .attr('class', 'radial-bars')
+  // the rings sweep in clockwise from twelve o'clock (sweeps are 120 ms apart in DOM order: cancel that)
+  const barsG = root.append('g').attr('class', 'radial-bars');
+  motion(barsG, 'sweep', { cx: 0, cy: 0, r: rimRadius + 4, d: showGrid ? -120 : 0 });
+  const paths = barsG
     .selectAll('path')
+
     .data(bars.map((bar, index) => ({ ...bar, index })))
     .enter()
     .append('path')

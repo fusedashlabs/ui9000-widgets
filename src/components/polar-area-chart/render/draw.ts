@@ -2,6 +2,8 @@ import { scaleLinear } from 'd3-scale';
 import { select, type Selection } from 'd3-selection';
 import { arc } from 'd3-shape';
 
+import { motion } from '../../../motion/tag.js';
+import { PHASE } from '../../../motion/tokens.js';
 import type { ChartDimensions, WidgetTheme } from '../../../types/index.js';
 import {
   decorateManualAxisLabel,
@@ -133,6 +135,7 @@ function drawCategoryLabels(
       .attr('font-size', FD.polarCategoryLabelSize)
       .attr('dominant-baseline', 'central')
       .attr('fill', fdColors(themeMode).polarCategoryLabelFill);
+    motion(text, 'axis', { i });
 
     decorateManualAxisLabel(text, category, {
       ...handlers,
@@ -240,6 +243,14 @@ export function renderPolarAreaChart(
       .append('g')
       .attr('class', 'polar-grid')
       .attr('pointer-events', 'none');
+    // the frame: rings and spokes sweep in clockwise just ahead of the wedges
+    motion(gridGroup, 'sweep', {
+      cx: 0,
+      cy: 0,
+      r: gridOuter + FD.polarSpokeCapRadius + 4,
+      d: PHASE.grid - PHASE.marks,
+      dur: 820,
+    });
     drawGridRings(gridGroup, ticks, radial, themeMode);
     drawSpokes(gridGroup, model.categories, gridOuter, themeMode);
   }
@@ -264,9 +275,10 @@ export function renderPolarAreaChart(
     .endAngle((d) => d.endAngle);
 
   const stroke = fdColors(themeMode).sliceStroke;
-  const sectors = root
-    .append('g')
-    .attr('class', 'polar-sectors')
+  // the wedges sweep in clockwise from twelve o'clock (sweeps are 120 ms apart in DOM order: cancel that)
+  const sectorsG = root.append('g').attr('class', 'polar-sectors');
+  motion(sectorsG, 'sweep', { cx: 0, cy: 0, r: gridOuter + 8, d: showGrid ? -120 : 0 });
+  const sectors = sectorsG
     .selectAll('path')
     .data(model.sectors.map((sector, i) => ({ sector, ...angles[i] })))
     .enter()
@@ -283,14 +295,15 @@ export function renderPolarAreaChart(
   // the ring spacing itself is what has to clear a pill row.
   const fitsTicks = outerRadius >= FD.polarRadialSteps * FD.polarTickPillRowHeight;
   if (showGrid && fitsTicks) {
-    drawRadialTicks(
-      root.append('g').attr('class', 'polar-ticks').attr('pointer-events', 'none'),
-      ticks,
-      radial,
-      theme,
-      themeMode,
-    );
+    const ticksG = root.append('g').attr('class', 'polar-ticks').attr('pointer-events', 'none');
+    drawRadialTicks(ticksG, ticks, radial, theme, themeMode);
+    // the value pills sit on top of the wedges: they rise in once the sweep has passed
+    motion(ticksG.selectAll<SVGGElement, number>(`.${TICK_CLASS}`), 'label', {
+      i: (_d, i) => i,
+      d: PHASE.marks + 380,
+    });
   }
+
 
   if (!showTooltip || !onHover) return;
 

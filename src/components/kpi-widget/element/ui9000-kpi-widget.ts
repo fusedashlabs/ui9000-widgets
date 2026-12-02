@@ -6,6 +6,13 @@ import { chartShellStyles, Ui9000ChartElement } from '../../../element/ui9000-ch
 import type { WidgetScale } from '../../../types/index.js';
 import { parseJsonAttr } from '../../../utils/chart-helpers.js';
 import {
+  captureUpdate,
+  FigureHold,
+  playUpdate,
+  QuietOverflow,
+  type UpdateSnapshot,
+} from '../../../utils/template-motion.js';
+import {
   getAdvancedSplitLayout,
   getKpiGridColumns,
   getKpiGridScrollAxis,
@@ -21,6 +28,25 @@ import {
 } from '../lib/index.js';
 import { kpiWidgetStyles } from './styles.js';
 import { dsText } from '../../../element/ds-text.js';
+
+/**
+ * Entrance timing (ms). A row of cards arrives as a gentle wave, left to right: each card's name
+ * rises, its figure counts up, then its chips pop. The advanced layout leads with the main figure,
+ * lets the nested chart build beside it, and brings the supporting KPIs in underneath.
+ */
+const ENTER = {
+  title: 40,
+  first: 90,
+  /** Supporting KPIs under an advanced chart start once the main figure is on its way. */
+  supporting: 520,
+  step: 70,
+  /** A row never takes longer than this to finish staggering. */
+  spread: 360,
+} as const;
+
+function waveStep(count: number): number {
+  return count <= 1 ? 0 : Math.min(ENTER.step, ENTER.spread / (count - 1));
+}
 
 @customElement('ui9000-kpi-widget')
 export class Ui9000KpiWidget extends Ui9000ChartElement {
@@ -44,6 +70,18 @@ export class Ui9000KpiWidget extends Ui9000ChartElement {
   private _resizeObserver?: ResizeObserver;
   private _raf = 0;
   private _rendererLoading = false;
+  /** Cards rise inside a scroll box: no scrollbar flash while they travel. */
+  private readonly _quiet = new QuietOverflow(this, () =>
+    this.renderRoot.querySelector<HTMLElement>('.kpi-supporting, .kpi-grid'),
+  );
+  /** A figure keeps its final width while it counts, so its unit and chip stay put. */
+  private readonly _hold = new FigureHold(this, () => this.renderRoot.querySelectorAll<HTMLElement>('.kpi-value'));
+  /** What the figures read before new data lands, so they count on from there. */
+  private _update: UpdateSnapshot | null = null;
+
+  override willUpdate(changed: PropertyValues): void {
+    if (this.hasUpdated && changed.has('_model')) this._update = captureUpdate(this.shadowRoot);
+  }
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -62,6 +100,14 @@ export class Ui9000KpiWidget extends Ui9000ChartElement {
       this._model = normalizeKpiData(parseJsonAttr<KpiWidgetData>(this.dataJson, null));
       this.updateGridLayout();
       this.ensureChartRenderer();
+    }
+    // the model's cards are in the DOM now: play the entrance (or note an update)
+    if (changed.has('_model') && this._model.layout !== 'empty') {
+      this._hold.around(() => {
+        this._quiet.around(() => this.motion.after(this.shadowRoot!));
+        playUpdate(this.shadowRoot, this._update);
+        this._update = null;
+      });
     }
   }
 
@@ -99,28 +145,41 @@ export class Ui9000KpiWidget extends Ui9000ChartElement {
     if (split !== this._advancedSplit) this._advancedSplit = split;
   }
 
-  private renderBadge(card: KpiCardModel) {
+  private renderBadge(card: KpiCardModel, at: number) {
     if (!card.status) return nothing;
+    // pop delays are counted from the data phase (320 ms)
     return html`
-      <span class="kpi-badge" data-variant=${card.status.variant}>${card.status.text}</span>
+      <span
+        class="kpi-badge"
+        data-variant=${card.status.variant}
+        data-m="pop"
+        data-m-slot="0"
+        data-m-d=${Math.max(0, at - 320)}
+      >${card.status.text}</span>
     `;
   }
 
-  private renderValue(card: KpiCardModel) {
+  private renderValue(card: KpiCardModel, at: number) {
     const label = card.label;
     const unitLeft = label?.position === 'left' && label.text;
     const unitRight = label?.position === 'right' && label.text;
     const showIndicator = Boolean(card.showPercentage && card.indicator);
 
     return html`
-      <div class="kpi-value-row">
+      <div class="kpi-value-row" data-m="rise" data-m-slot="0" data-m-d=${at}>
         ${unitLeft ? html`<span class="kpi-unit">${unitLeft}</span>` : nothing}
-        <h2 class="kpi-value">${card.value}</h2>
+        <h2
+          class="kpi-value"
+          data-m="value"
+          data-m-slot="0"
+          data-m-d=${at + 30}
+          data-m-key=${card.id}
+        >${card.value}</h2>
         ${card.suffix ? html`<span class="kpi-suffix">${card.suffix}</span>` : nothing}
         ${unitRight ? html`<span class="kpi-unit">${unitRight}</span>` : nothing}
         ${showIndicator
           ? html`
-              <span class="kpi-indicator">
+              <span class="kpi-indicator" data-m="pop" data-m-slot="0" data-m-d=${Math.max(0, at + 380 - 320)}>
                 <span class="kpi-indicator-arrow" aria-hidden="true">›</span>
                 ${card.indicator}
               </span>
@@ -130,7 +189,8 @@ export class Ui9000KpiWidget extends Ui9000ChartElement {
     `;
   }
 
-  private renderCard(card: KpiCardModel, role: KpiCardRole) {
+  /** `at`: when this card starts its entrance (ms). */
+  private renderCard(card: KpiCardModel, role: KpiCardRole, at: number) {
     const showName = !card.hideName;
     const showHeaderBadge = Boolean(card.status) && (role === 'single' || role === 'main');
     const showInlineBadge = Boolean(card.status) && !showHeaderBadge;
@@ -140,22 +200,33 @@ export class Ui9000KpiWidget extends Ui9000ChartElement {
         ${showName || showHeaderBadge
           ? html`
               <div class="kpi-header">
-                ${showName ? html`<p class="kpi-name">${card.name}</p>` : html`<span></span>`}
-                ${showHeaderBadge ? this.renderBadge(card) : nothing}
+                ${showName
+                  ? html`<p class="kpi-name" data-m="rise" data-m-slot="0" data-m-d=${at}>${card.name}</p>`
+                  : html`<span></span>`}
+                ${showHeaderBadge ? this.renderBadge(card, at + 260) : nothing}
               </div>
             `
           : nothing}
-        ${this.renderValue(card)}
+        ${this.renderValue(card, at + 50)}
         ${showInlineBadge || card.subtitle
           ? html`
-              <div class="kpi-subtitle-row">
-                ${showInlineBadge ? this.renderBadge(card) : nothing}
+              <div class="kpi-subtitle-row" data-m="rise" data-m-slot="0" data-m-d=${at + 150}>
+                ${showInlineBadge ? this.renderBadge(card, at + 380) : nothing}
                 ${card.subtitle ? html`<p class="kpi-subtitle">${card.subtitle}</p>` : nothing}
               </div>
             `
           : nothing}
       </article>
     `;
+  }
+
+  /** Footer blocks settle in after the last card has started. */
+  private footerStart(): number {
+    const model = this._model;
+    if (model.layout === 'advanced') {
+      return ENTER.supporting + waveStep(model.supporting.length) * Math.max(0, model.supporting.length - 1) + 140;
+    }
+    return ENTER.first + waveStep(model.cards.length) * Math.max(0, model.cards.length - 1) + 200;
   }
 
   private renderFooter() {
@@ -171,7 +242,7 @@ export class Ui9000KpiWidget extends Ui9000ChartElement {
       <div class="kpi-footer">
         ${hasTarget
           ? html`
-              <div class="kpi-footer-block">
+              <div class="kpi-footer-block" data-m="rise" data-m-slot="0" data-m-d=${this.footerStart()}>
                 <span class="kpi-footer-label">Target</span>
                 <span class="kpi-footer-value">${target}</span>
               </div>
@@ -179,7 +250,7 @@ export class Ui9000KpiWidget extends Ui9000ChartElement {
           : html`<span></span>`}
         ${updated
           ? html`
-              <div class="kpi-footer-block">
+              <div class="kpi-footer-block" data-m="rise" data-m-slot="0" data-m-d=${this.footerStart() + 50}>
                 <span class="kpi-footer-label">Updated</span>
                 <span class="kpi-footer-value">${updated}</span>
               </div>
@@ -210,11 +281,11 @@ export class Ui9000KpiWidget extends Ui9000ChartElement {
         <div class="kpi-advanced-main">
           <article class="kpi-card" data-role="main" aria-label=${main.name}>
             <div class="kpi-header">
-              <p class="kpi-name">${main.name}</p>
-              ${this.renderBadge(main)}
+              <p class="kpi-name" data-m="rise" data-m-slot="0" data-m-d=${ENTER.first}>${main.name}</p>
+              ${this.renderBadge(main, ENTER.first + 260)}
             </div>
             <div class="kpi-advanced-split" data-split=${this._advancedSplit}>
-              <div class="kpi-advanced-value">${this.renderValue(main)}</div>
+              <div class="kpi-advanced-value">${this.renderValue(main, ENTER.first + 60)}</div>
               ${viz && chartType
                 ? html`
                     <div class="kpi-advanced-chart">
@@ -240,7 +311,9 @@ export class Ui9000KpiWidget extends Ui9000ChartElement {
                 data-scroll=${this._scrollAxis}
                 style=${supportingStyle}
               >
-                ${supporting.map((card) => this.renderCard(card, 'supporting'))}
+                ${supporting.map((card, k) =>
+                  this.renderCard(card, 'supporting', ENTER.supporting + k * waveStep(supporting.length)),
+                )}
               </div>
             `
           : nothing}
@@ -271,7 +344,13 @@ export class Ui9000KpiWidget extends Ui9000ChartElement {
         <div class="kpi-actions">
           <slot name="actions" @slotchange=${(event: Event) => this.onHeaderActionsSlotChange(event)}></slot>
         </div>
-        ${title ? html`<div class="kpi-section-title">${dsText(title, { size: 'sm' })}</div>` : nothing}
+        ${title
+          ? html`<div class="kpi-section-title" data-m="rise" data-m-slot="0" data-m-d=${ENTER.title}>${dsText(
+              title,
+              { size: 'sm' },
+            )}</div>`
+
+          : nothing}
         ${layout === 'empty'
           ? html`<div class="empty">${dsText('No KPI data', { size: 'md' })}</div>`
           : layout === 'advanced'
@@ -283,8 +362,12 @@ export class Ui9000KpiWidget extends Ui9000ChartElement {
                   data-scroll=${this._scrollAxis}
                   style=${gridStyle}
                 >
-                  ${model.cards.map((card) =>
-                    this.renderCard(card, single ? 'single' : 'grid'),
+                  ${model.cards.map((card, k) =>
+                    this.renderCard(
+                      card,
+                      single ? 'single' : 'grid',
+                      ENTER.first + k * waveStep(model.cards.length),
+                    ),
                   )}
                 </div>
               `}

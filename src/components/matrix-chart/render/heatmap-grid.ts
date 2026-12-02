@@ -1,3 +1,4 @@
+import { tagEl } from '../../../motion/tag.js';
 import { CHART_TYPE } from '../../../utils/chart-theme.js';
 import {
   CELL_PITCH,
@@ -105,8 +106,13 @@ export interface HeatmapGridOptions {
   columnTotalsTitle?: string;
   /** Top-left area covered by something drawn over the grid. */
   cornerInset?: { width: number; height: number };
-  /** Columns fade in left to right. */
+  /** Columns fade in left to right (CSS; for a view that opens inside a chart, like the network graph's heatmap). */
   reveal?: boolean;
+  /**
+   * Tag the columns and rows for the shared motion engine instead (src/motion): the chart's entrance waves
+   * them in left to right, and Motion off / reduced motion / Replay apply. Wins over `reveal`.
+   */
+  motionTags?: boolean;
   measure?: MeasureText;
   onCellEnter?: (event: MouseEvent, cell: HeatmapCellInfo) => void;
   onRowEnter?: (event: MouseEvent, row: HeatmapRowInfo) => void;
@@ -339,6 +345,7 @@ export function renderHeatmapGrid(container: HTMLElement, options: HeatmapGridOp
     columnTotalsTitle,
     cornerInset,
     reveal = false,
+    motionTags = false,
     onCellEnter,
     onRowEnter,
     onColumnEnter,
@@ -367,6 +374,11 @@ export function renderHeatmapGrid(container: HTMLElement, options: HeatmapGridOp
       ? getReadableTextColor(fill, opacity, surface, ['#2E2156', '#FFFFFF'])
       : tokens.totalsText;
   const revealColumn = (el: SVGElement, index: number): void => {
+    // a column's header, total and cells share one slot, so they arrive together
+    if (motionTags) {
+      tagEl(el, 'cell', { i: index, slot: index });
+      return;
+    }
     if (!reveal) return;
     el.classList.add('heatmap-reveal');
     el.style.animationDelay = `${index * REVEAL_COLUMN_DELAY_MS}ms`;
@@ -598,7 +610,10 @@ export function renderHeatmapGrid(container: HTMLElement, options: HeatmapGridOp
       const totalShare = share(total, maxRowTotal);
       const opacity = totalShare * tokens.rowTotalsMax;
       const group = svgEl(body, 'g', { class: 'heatmap-row' });
-      if (reveal) group.classList.add('heatmap-reveal');
+      // row names and totals rise in once the columns are in
+      if (motionTags) tagEl(group, 'label', { i: rowIndex });
+      else if (reveal) group.classList.add('heatmap-reveal');
+
       if (onRowClick) {
         group.style.cursor = 'pointer';
         group.addEventListener('click', () => onRowClick(row));

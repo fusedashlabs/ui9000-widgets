@@ -2,6 +2,7 @@ import { axisLeft } from 'd3-axis';
 import { scaleBand, scaleLinear } from 'd3-scale';
 import { select, type Selection } from 'd3-selection';
 
+import { motion } from '../../../motion/tag.js';
 import type { WidgetTheme } from '../../../types/index.js';
 import type { AxisLabelTooltipHandlers } from '../../../utils/axis-labels.js';
 import {
@@ -510,6 +511,8 @@ export function renderBarChart(container: HTMLElement, options: RenderBarChartOp
     to: number;
     corners: BarCorners;
     diagonalGradient: boolean;
+    /** Entrance order: a wave across the categories (and series, when grouped). */
+    order: number;
   }): void => {
     const { category, seriesIndex, color, value, offset, size, from, to, corners } = opts;
     const negative = value < baselineValue;
@@ -531,16 +534,24 @@ export function renderBarChart(container: HTMLElement, options: RenderBarChartOp
     const w = vertical ? size : length;
     const h = vertical ? length : size;
 
-    barsG
+    const bar = barsG
       .append('path')
       .attr('class', `bar bar-${seriesIndex}`)
       .attr('data-category', category)
       .attr('data-series', series[seriesIndex].id)
       .attr('d', roundedRectPath(x, y, w, h, corners))
       .attr('fill', barGradient(defs, color, orientation, negative, opts.diagonalGradient));
+    // a stack rises as one bar from the shared baseline, so its proportions hold all the way up
+    motion(bar, 'bar', {
+      o: vertical ? (negative ? 'top' : 'bottom') : negative ? 'right' : 'left',
+      i: opts.order,
+      slot: opts.order,
+      key: `${category}|${series[seriesIndex].id}`,
+      ...(stacked ? (vertical ? { ay: baselinePos } : { ax: baselinePos }) : {}),
+    });
   };
 
-  categories.forEach((category) => {
+  categories.forEach((category, ci) => {
     const bandStart = bandScale(category);
     if (bandStart == null) return;
     const centre = bandStart + bandwidth / 2;
@@ -605,6 +616,7 @@ export function renderBarChart(container: HTMLElement, options: RenderBarChartOp
             to,
             corners,
             diagonalGradient: false,
+            order: ci,
           });
         });
       };
@@ -663,6 +675,7 @@ export function renderBarChart(container: HTMLElement, options: RenderBarChartOp
         to: valueScale(value),
         corners,
         diagonalGradient: !multi && vertical,
+        order: multi ? ci * series.length + i : ci,
       });
     });
   });
@@ -675,7 +688,8 @@ export function renderBarChart(container: HTMLElement, options: RenderBarChartOp
 
     if (points.length > 1) {
       const overlay = root.append('g').attr('class', 'cumulative');
-      overlay
+      // the running total traces in once the bars have grown; its dots pop as the head passes
+      const cumulativePath = overlay
         .append('path')
         .attr('fill', 'none')
         .attr('stroke', FD.barCumulativeColor)
@@ -684,8 +698,10 @@ export function renderBarChart(container: HTMLElement, options: RenderBarChartOp
           'd',
           points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' '),
         );
+      motion(cumulativePath, 'line', { d: 420 });
+      const x0 = points[0].x, xSpan = points[points.length - 1].x - x0 || 1;
       for (const p of points) {
-        overlay
+        const dot = overlay
           .append('circle')
           .attr('cx', p.x)
           .attr('cy', p.y)
@@ -693,9 +709,11 @@ export function renderBarChart(container: HTMLElement, options: RenderBarChartOp
           .attr('fill', FD.barCumulativeColor)
           .attr('stroke', '#ffffff')
           .attr('stroke-width', 1);
+        motion(dot, 'dot', { x: (p.x - x0) / xSpan, d: 420 });
       }
     }
   }
+
 
   // --- Axes -----------------------------------------------------------------
   const tickFormat = (d: unknown): string => formatCompact(Number(d));

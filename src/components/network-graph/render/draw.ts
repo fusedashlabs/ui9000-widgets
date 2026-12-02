@@ -14,6 +14,7 @@ import {
 import { select, type Selection } from 'd3-selection';
 import { zoom, zoomIdentity, type ZoomBehavior } from 'd3-zoom';
 
+import { motion } from '../../../motion/tag.js';
 import { createTextMeasure, type MeasureText } from '../../matrix-chart/lib/heatmap-layout.js';
 import { forceBoxCollide, forceDragPush, separateFootprints } from '../lib/box-collide.js';
 import { forceCircleBounds } from '../lib/circle-bounds.js';
@@ -267,6 +268,41 @@ function applyNodeState(
 }
 
 const endpoint = (end: string | SimNode): string => (typeof end === 'object' ? end.id : end);
+
+/**
+ * Entrance order, from the settled layout (the graph is laid out before the first paint, so these
+ * positions are final): nodes pop from the centre of the graph outwards with their names, and each
+ * edge draws once both its ends are in. Hidden nodes and edges end at their own opacity, 0.
+ */
+function tagEntrance(
+  nodes: SimNode[],
+  links: SimLink[],
+  nodeElements: Map<string, SVGGElement>,
+  lineElements: Map<string, SVGLineElement>,
+): void {
+  if (!nodes.length) return;
+  const xs = nodes.map((node) => node.x ?? 0);
+  const ys = nodes.map((node) => node.y ?? 0);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const rank = new Map(
+    [...nodes]
+      .sort((a, b) => Math.hypot((a.x ?? 0) - cx, (a.y ?? 0) - cy) - Math.hypot((b.x ?? 0) - cx, (b.y ?? 0) - cy))
+      .map((node, index) => [node.id, index]),
+  );
+  for (const node of nodes) {
+    const visual = nodeElements.get(node.id)?.querySelector<SVGGElement>('.node-visual');
+    if (visual) motion(select(visual), 'pop', { i: rank.get(node.id) ?? 0, key: node.id });
+  }
+  for (const link of links) {
+    const line = lineElements.get(link.id);
+    if (!line) continue;
+    const a = rank.get(endpoint(link.source as string | SimNode)) ?? 0;
+    const b = rank.get(endpoint(link.target as string | SimNode)) ?? 0;
+    motion(select(line), 'link', { i: Math.max(a, b) * 4096 + Math.min(a, b), d: 240 });
+  }
+}
+
 
 
 export function stopNetworkGraph(container: HTMLElement): void {
@@ -694,6 +730,7 @@ export function renderNetworkGraph(
 
   nextDecorId += 1;
   drawGraphDecor(decor, centerX, centerY, layoutRadius, `graph-decor-fade-${nextDecorId}`);
+  tagEntrance(nodes, links, nodeElements, lineElements);
 
   const setVisible = (ids: Set<string> | null, linkIds: Set<string> | null = null): void => {
     const shownNodes = ids ?? new Set(byId.keys());

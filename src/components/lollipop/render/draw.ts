@@ -2,6 +2,8 @@ import { axisBottom, axisLeft } from 'd3-axis';
 import { scaleBand, scaleLinear } from 'd3-scale';
 import { select, type Selection } from 'd3-selection';
 
+import { engineStep, motion } from '../../../motion/tag.js';
+import { STAGGER } from '../../../motion/tokens.js';
 import type { WidgetTheme } from '../../../types/index.js';
 import type { AxisLabelTooltipHandlers } from '../../../utils/axis-labels.js';
 import { decorateAxisLabels, applyLeftGutterYAxisLabels, resolvePlotLeftMargin } from '../../../utils/axis-labels.js';
@@ -25,6 +27,69 @@ import {
   type LollipopPoint,
   type LollipopSeries,
 } from '../lib/index.js';
+
+/** One drawn lollipop, kept until every mark is known so the entrance can be timed as a whole. */
+interface BuiltMark {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  stem: Selection<SVGLineElement, any, any, any>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  head: Selection<SVGGElement, any, any, any>;
+  /** Position in the left → right (top → bottom) wave. */
+  wave: number;
+  /** Position inside a stack (bottom first) — its head pops a beat after the one below. */
+  level: number;
+  origin: 'bottom' | 'top' | 'left' | 'right';
+  key: string;
+  /** Stacks rise as one from the shared baseline. */
+  anchor?: { ax?: number; ay?: number };
+}
+
+const STEM_MS = 460;
+/** The head pops as the stem settles at its full length. */
+const HEAD_AT = 300;
+const HEAD_MS = 420;
+
+/**
+ * Stems grow from the baseline in a wave across the categories (a stack rises as one), then each
+ * head pops as its stem arrives. Every mark gets its own start, so the engine's per-role stagger is
+ * cancelled out through `d`.
+ */
+function tagLollipopMotion(marks: BuiltMark[]): void {
+  const n = marks.length;
+  const waves = marks.reduce((m, b) => Math.max(m, b.wave), 0) + 1;
+  const waveStep = engineStep(waves, STAGGER.bar);
+  const barStep = engineStep(n, STAGGER.bar);
+  const popStep = engineStep(n, 40);
+  marks.forEach((b, k) => {
+    const start = b.wave * waveStep;
+    motion(b.stem, 'bar', {
+      o: b.origin,
+      i: k,
+      d: Math.round(start - k * barStep),
+      dur: STEM_MS,
+      key: b.key,
+      ...(b.anchor ?? {}),
+    });
+    motion(b.head, 'pop', {
+      i: k,
+      d: Math.round(start + HEAD_AT + b.level * 50 - k * popStep),
+      dur: HEAD_MS,
+      key: b.key,
+    });
+  });
+}
+
+/** Marker shapes are one or two elements; group them so the head pops as one piece. */
+function appendHead(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  parent: Selection<SVGGElement, any, any, any>,
+  opts: { shape: MarkerShape; color: string; cx: number; cy: number },
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+): Selection<SVGGElement, any, any, any> {
+  const head = parent.append('g').attr('class', 'lollipop-head');
+  appendLollipopMarkerVertical(head, opts);
+  return head;
+}
 
 export interface RenderLollipopOptions extends AxisLabelTooltipHandlers {
   series: LollipopSeries[];
@@ -152,6 +217,7 @@ export function renderLollipopChart(
     .style('font-family', theme.fontFamily);
 
   const root = svg.append('g').attr('class', 'plot');
+  const built: BuiltMark[] = [];
 
   if (vertical) {
     const xScale = scaleBand<string>()
@@ -241,6 +307,7 @@ export function renderLollipopChart(
       cx: number,
       cyTip: number,
       cyBase: number,
+      motionAt: { wave: number; level: number },
     ): void => {
       const color = p.color ?? resolveColor(s, si, theme);
       const layer = root.append('g').attr('class', `series series-${s.id}`);
@@ -248,7 +315,8 @@ export function renderLollipopChart(
         .append('g')
         .attr('class', 'lollipop')
         .style('cursor', onPointHover ? 'pointer' : 'default');
-      g.append('line')
+      const stem = g
+        .append('line')
         .attr('class', 'stem')
         .attr('x1', cx)
         .attr('x2', cx)
@@ -256,21 +324,30 @@ export function renderLollipopChart(
         .attr('y2', cyBase)
         .attr('stroke', hexWithAlpha(color, FD.lollipopStemAlphaPct))
         .attr('stroke-width', FD.lollipopStemWidth);
-      appendLollipopMarkerVertical(g, { shape: marker, color, cx, cy: cyTip });
+      const head = appendHead(g, { shape: marker, color, cx, cy: cyTip });
       g.append('circle')
         .attr('cx', cx)
         .attr('cy', cyTip)
         .attr('r', 12)
         .attr('fill', 'transparent');
       bindHover(g, s, p);
+      built.push({
+        stem,
+        head,
+        wave: motionAt.wave,
+        level: motionAt.level,
+        origin: cyTip > cyBase ? 'top' : 'bottom',
+        key: `${p.label}|${s.id}`,
+        anchor: stacked ? { ay: zeroY } : undefined,
+      });
     };
 
     if (stacked) {
-      for (const label of labels) {
+      labels.forEach((label, li) => {
         const bx = xScale(label);
-        if (bx == null) continue;
+        if (bx == null) return;
         const cx = bx + xScale.bandwidth() / 2;
-        for (const seg of stackSegments(series, label)) {
+        stackSegments(series, label).forEach((seg, level) => {
           drawVerticalMark(
             seg.series,
             seg.seriesIndex,
@@ -278,9 +355,10 @@ export function renderLollipopChart(
             cx,
             yScale(seg.end),
             yScale(seg.start),
+            { wave: li, level },
           );
-        }
-      }
+        });
+      });
     } else {
       series.forEach((s, si) => {
         const offset =
@@ -291,10 +369,14 @@ export function renderLollipopChart(
         s.points.forEach((p) => {
           if (xScale(p.label) == null || !Number.isFinite(p.value)) return;
           const cx = (xScale(p.label) ?? 0) + xScale.bandwidth() / 2 + offset;
-          drawVerticalMark(s, si, p, cx, yScale(p.value), zeroY);
+          drawVerticalMark(s, si, p, cx, yScale(p.value), zeroY, {
+            wave: labels.indexOf(p.label) * series.length + si,
+            level: 0,
+          });
         });
       });
     }
+    tagLollipopMotion(built);
 
     const xAxis = root
       .append('g')
@@ -405,6 +487,7 @@ export function renderLollipopChart(
       cy: number,
       xTip: number,
       xBase: number,
+      motionAt: { wave: number; level: number },
     ): void => {
       const color = p.color ?? resolveColor(s, si, theme);
       const layer = root.append('g').attr('class', `series series-${s.id}`);
@@ -413,23 +496,33 @@ export function renderLollipopChart(
         .style('cursor', onPointHover ? 'pointer' : 'default');
       const x1 = Math.min(xBase, xTip);
       const x2 = Math.max(xBase, xTip);
-      g.append('line')
+      const stem = g
+        .append('line')
         .attr('x1', x1)
         .attr('x2', x2)
         .attr('y1', cy)
         .attr('y2', cy)
         .attr('stroke', hexWithAlpha(color, FD.lollipopStemAlphaPct))
         .attr('stroke-width', FD.lollipopStemWidth);
-      appendLollipopMarkerVertical(g, { shape: marker, color, cx: xTip, cy });
+      const head = appendHead(g, { shape: marker, color, cx: xTip, cy });
       bindHoverH(g, s, p);
+      built.push({
+        stem,
+        head,
+        wave: motionAt.wave,
+        level: motionAt.level,
+        origin: 'left',
+        key: `${p.label}|${s.id}`,
+        anchor: { ax: zeroX },
+      });
     };
 
     if (stacked) {
-      for (const label of labels) {
+      labels.forEach((label, li) => {
         const by = yScale(label);
-        if (by == null) continue;
+        if (by == null) return;
         const cy = by + yScale.bandwidth() / 2;
-        for (const seg of stackSegments(series, label)) {
+        stackSegments(series, label).forEach((seg, level) => {
           drawHorizontalMark(
             seg.series,
             seg.seriesIndex,
@@ -437,9 +530,10 @@ export function renderLollipopChart(
             cy,
             xScale(seg.end),
             xScale(seg.start),
+            { wave: li, level },
           );
-        }
-      }
+        });
+      });
     } else {
       series.forEach((s, si) => {
         const color = resolveColor(s, si, theme);
@@ -457,23 +551,34 @@ export function renderLollipopChart(
           const g = layer
             .append('g')
             .style('cursor', onPointHover ? 'pointer' : 'default');
-          g.append('line')
+          const stem = g
+            .append('line')
             .attr('x1', zeroX)
             .attr('x2', p.value >= 0 ? cx - 2 : cx)
             .attr('y1', cy)
             .attr('y2', cy)
             .attr('stroke', hexWithAlpha(markerColor, FD.lollipopStemAlphaPct))
             .attr('stroke-width', FD.lollipopStemWidth);
-          appendLollipopMarkerVertical(g, {
+          const head = appendHead(g, {
             shape: marker,
             color: markerColor,
             cx,
             cy,
           });
           bindHoverH(g, s, p);
+          built.push({
+            stem,
+            head,
+            wave: labels.indexOf(p.label) * series.length + si,
+            level: 0,
+            origin: p.value >= 0 ? 'left' : 'right',
+            key: `${p.label}|${s.id}`,
+          });
         });
       });
     }
+    tagLollipopMotion(built);
+
 
     const yAxis = root
       .append('g')

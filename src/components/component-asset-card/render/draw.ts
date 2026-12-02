@@ -2,7 +2,15 @@ import { scaleLinear } from 'd3-scale';
 import { select } from 'd3-selection';
 import { area, curveMonotoneX, line } from 'd3-shape';
 
+import { motion } from '../../../motion/tag.js';
 import type { ComponentAssetLevel, ComponentAssetTrendPoint } from '../lib/index.js';
+
+/**
+ * Trend entrance, relative to the data phase (ms): the line traces left to right with its area, the
+ * breach guides appear as it passes them, then the level track is revealed along the same path with
+ * its pins popping in turn.
+ */
+export const TREND_MOTION_DELAY = 140;
 
 /** Trend size from the Figma card (node 34:23967), in CSS px. */
 export const TREND_WIDTH = 74;
@@ -89,15 +97,17 @@ export function drawTrend(root: HTMLElement, points: ComponentAssetTrendPoint[],
     .attr('height', TRACK_HEIGHT)
     .attr('rx', TRACK_HEIGHT / 2);
 
+  const along = (i: number) => (x(i) - x(0)) / (x(points.length - 1) - x(0) || 1);
   points.forEach((point, i) => {
     if (!isBreach(point.level)) return;
-    svg
+    const guide = svg
       .append('line')
       .attr('class', `guide ${point.level}`)
       .attr('x1', x(i))
       .attr('x2', x(i))
       .attr('y1', 0)
       .attr('y2', LINE_HEIGHT);
+    motion(guide, 'dot', { x: along(i), lane: 0, d: TREND_MOTION_DELAY });
   });
 
   const fill = area<ComponentAssetTrendPoint>()
@@ -109,12 +119,18 @@ export function drawTrend(root: HTMLElement, points: ComponentAssetTrendPoint[],
     .x((_, i) => x(i))
     .y((d) => y(d.value))
     .curve(curveMonotoneX);
-  svg.append('path').attr('class', 'trend-area').attr('d', fill(points) ?? '').attr('fill', `url(#${strokeId})`);
-  svg.append('path').attr('class', 'trend-line').attr('d', path(points) ?? '').attr('stroke', `url(#${strokeId})`);
+  const areaPath = svg.append('path').attr('class', 'trend-area').attr('d', fill(points) ?? '').attr('fill', `url(#${strokeId})`);
+  const linePath = svg.append('path').attr('class', 'trend-line').attr('d', path(points) ?? '').attr('stroke', `url(#${strokeId})`);
+  // too small for the riding head: the stroke alone traces in
+  motion(linePath, 'line', { i: 0, d: TREND_MOTION_DELAY, head: false });
+  motion(areaPath, 'area', { i: 0, d: TREND_MOTION_DELAY });
 
   // Each point owns the track up to the midpoints with its neighbours.
   const edge = (i: number) => (i <= 0 ? 0 : i >= points.length ? end : (x(i - 1) + x(i)) / 2);
-  const track = svg.append('g').attr('class', 'track').attr('clip-path', `url(#${clipId})`);
+  // The reveal runs on a plain wrapper so it never replaces the track's rounded clip.
+  const reveal = svg.append('g').attr('class', 'track-reveal');
+  motion(reveal, 'line', { i: 1, d: TREND_MOTION_DELAY });
+  const track = reveal.append('g').attr('class', 'track').attr('clip-path', `url(#${clipId})`);
   for (const run of runs(points)) {
     track
       .append('rect')
@@ -151,11 +167,13 @@ export function drawTrend(root: HTMLElement, points: ComponentAssetTrendPoint[],
   if (radius < PIN_MIN_RADIUS) return;
   points.forEach((point, i) => {
     if (!isBreach(point.level)) return;
-    svg
+    const pin = svg
       .append('circle')
       .attr('class', 'pin')
       .attr('cx', x(i))
       .attr('cy', TRACK_Y + TRACK_HEIGHT / 2)
       .attr('r', radius);
+    // pins pop as the track reveal (the second lane) reaches them
+    motion(pin, 'dot', { x: x(i) / width, lane: 1, d: TREND_MOTION_DELAY });
   });
 }

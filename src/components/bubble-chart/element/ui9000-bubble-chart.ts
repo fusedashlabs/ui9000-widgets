@@ -96,6 +96,7 @@ export class Ui9000BubbleChart extends Ui9000ChartElement {
     const theme = readThemeFromElement(this);
     const { width, height, margin } = getBubbleChartDimensions(root);
 
+    const snap = this.motion.before(root);
     renderBubbleChart(root, {
       model,
       width,
@@ -123,6 +124,7 @@ export class Ui9000BubbleChart extends Ui9000ChartElement {
         : undefined,
       onLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     });
+    this.motion.after(root, snap);
   }
 
   override render() {

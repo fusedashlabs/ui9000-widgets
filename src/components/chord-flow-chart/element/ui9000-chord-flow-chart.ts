@@ -136,6 +136,7 @@ export class Ui9000ChordFlowChart extends Ui9000ChartElement {
     const neutral = fdColors(themeMode).gridStroke;
     const { width, height } = getFlowSankeyDimensions(root);
 
+    const snap = this.motion.before(root);
     renderChordFlowChart(root, {
       model,
       width,
@@ -169,6 +170,7 @@ export class Ui9000ChordFlowChart extends Ui9000ChartElement {
         : undefined,
       onLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     });
+    this.motion.after(root, snap);
   }
 
   override render() {

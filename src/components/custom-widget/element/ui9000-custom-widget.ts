@@ -5,7 +5,9 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { chartShellStyles, Ui9000ChartElement } from '../../../element/ui9000-chart-base.js';
 import { loadChart } from '../../../lazy/index.js';
 import type { WidgetScale } from '../../../types/index.js';
+import { EASE, motionSettings } from '../../../motion/tokens.js';
 import { parseJsonAttr } from '../../../utils/chart-helpers.js';
+import { motionBusy } from '../../../utils/template-motion.js';
 import {
   normalizeCustomWidget,
   paneFlexDirection,
@@ -32,6 +34,14 @@ const EMPTY_MODEL: CustomWidgetModel = {
   widget: null,
   isEmpty: true,
 };
+
+/**
+ * Entrance (ms). The shell (card, title, actions) comes from the engine. Panes rise in after the
+ * title, left to right / top to bottom; whatever they hold builds itself inside them — the chart
+ * draws its frame and data, the table its rows, the KPI band its figures.
+ * Hosted elements are never tagged themselves: a tagged primitive leaves its entrance to us.
+ */
+const PANE_ENTER = { first: 160, step: 90 } as const;
 
 /** Client `WidgetDefaultState` copy, minus the editor-only toolbar */
 const DEFAULT_STATE_TITLE = 'Choose an Option';
@@ -94,11 +104,47 @@ export class Ui9000CustomWidget extends Ui9000ChartElement {
     void this.loadPaneElements();
   }
 
+  /** Pane kinds on screen before a data change: a pane that is new afterwards rises in. */
+  private _panesBefore: Set<string> | null = null;
+
   override willUpdate(changed: PropertyValues): void {
     if (changed.has('dataJson')) {
+      const root = this.shadowRoot;
+      if (this.hasUpdated && root && motionSettings().enabled && !motionBusy(root)) {
+        this._panesBefore = new Set(this._model.panes.map((pane) => pane.kind));
+      }
       this._model = normalizeCustomWidget(parseJsonAttr<unknown>(this.dataJson, null));
       void this.loadPaneElements();
     }
+  }
+
+  override updated(changed: PropertyValues): void {
+    if (!changed.has('_model')) return;
+    this.motion.after(this.shadowRoot!);
+    this.riseNewPanes();
+  }
+
+  /**
+   * A data change that adds a pane: it rises in like it did in the entrance, and what it holds builds
+   * itself inside it. Panes that stay simply take their new size (nested charts never replay on a
+   * resize).
+   */
+  private riseNewPanes(): void {
+    const before = this._panesBefore;
+    this._panesBefore = null;
+    if (!before) return;
+    const { speed } = motionSettings();
+    let k = 0;
+    this.renderRoot.querySelectorAll<HTMLElement>('.pane').forEach((pane) => {
+      if (before.has(pane.dataset.kind ?? '')) return;
+      pane.animate(
+        [
+          { opacity: 0, transform: 'translateY(10px)', filter: 'blur(4px)' },
+          { opacity: 1, transform: 'none', filter: 'blur(0px)' },
+        ],
+        { delay: (PANE_ENTER.first + k++ * PANE_ENTER.step) * speed, duration: 520 * speed, easing: EASE.out, fill: 'backwards' },
+      );
+    });
   }
 
   /** Register the child elements this model actually uses. */
@@ -147,8 +193,14 @@ export class Ui9000CustomWidget extends Ui9000ChartElement {
   }
 
   private renderEmpty(title: string, subtitle: string, className: string): TemplateResult {
+    const rise = className === 'default-state' ? 'rise' : nothing;
     return html`
-      <div class=${className}>
+      <div
+        class=${className}
+        data-m=${rise}
+        data-m-slot=${rise === 'rise' ? '0' : nothing}
+        data-m-d=${rise === 'rise' ? PANE_ENTER.first : nothing}
+      >
         <div>
           <strong>${title}</strong>
           <span>${subtitle}</span>
@@ -163,7 +215,7 @@ export class Ui9000CustomWidget extends Ui9000ChartElement {
       return this.renderEmpty(pane.emptyTitle, pane.emptySubtitle, 'pane-empty');
     }
     return html`
-      <div class="pane" data-kind=${pane.kind}>
+      <div class="pane" data-kind=${pane.kind} data-m="rise" data-m-slot="0" data-m-d=${this.paneAt(pane)}>
         <ui9000-table data=${JSON.stringify(table)}></ui9000-table>
       </div>
     `;
@@ -172,13 +224,13 @@ export class Ui9000CustomWidget extends Ui9000ChartElement {
   private renderText(pane: CustomPane): TemplateResult {
     if (!pane.text) {
       return html`
-        <div class="pane" data-kind=${pane.kind}>
+        <div class="pane" data-kind=${pane.kind} data-m="rise" data-m-slot="0" data-m-d=${this.paneAt(pane)}>
           ${this.renderEmpty(pane.emptyTitle, pane.emptySubtitle, 'pane-empty')}
         </div>
       `;
     }
     return html`
-      <div class="pane" data-kind=${pane.kind}>
+      <div class="pane" data-kind=${pane.kind} data-m="rise" data-m-slot="0" data-m-d=${this.paneAt(pane)}>
         <ui9000-text data=${JSON.stringify({ text: pane.text })}></ui9000-text>
       </div>
     `;
@@ -187,22 +239,27 @@ export class Ui9000CustomWidget extends Ui9000ChartElement {
   private renderImage(pane: CustomPane): TemplateResult {
     if (!pane.image) {
       return html`
-        <div class="pane" data-kind=${pane.kind}>
+        <div class="pane" data-kind=${pane.kind} data-m="rise" data-m-slot="0" data-m-d=${this.paneAt(pane)}>
           ${this.renderEmpty(pane.emptyTitle, pane.emptySubtitle, 'pane-empty')}
         </div>
       `;
     }
     return html`
-      <div class="pane" data-kind=${pane.kind}>
+      <div class="pane" data-kind=${pane.kind} data-m="rise" data-m-slot="0" data-m-d=${this.paneAt(pane)}>
         <ui9000-image data=${JSON.stringify({ src: pane.image.src, alt: pane.image.alt })}></ui9000-image>
       </div>
     `;
   }
 
+  /** When a pane rises: in arranged order, after the title. */
+  private paneAt(pane: CustomPane): number {
+    return PANE_ENTER.first + Math.max(0, this._model.panes.indexOf(pane)) * PANE_ENTER.step;
+  }
+
   private renderPane(pane: CustomPane): TemplateResult {
     if (pane.kind === 'tableWidget') {
       return pane.renderable ? this.renderTable(pane) : html`
-        <div class="pane" data-kind=${pane.kind}>
+        <div class="pane" data-kind=${pane.kind} data-m="rise" data-m-slot="0" data-m-d=${this.paneAt(pane)}>
           ${this.renderEmpty(pane.emptyTitle, pane.emptySubtitle, 'pane-empty')}
         </div>
       `;
@@ -211,13 +268,13 @@ export class Ui9000CustomWidget extends Ui9000ChartElement {
     if (pane.kind === 'imageWidget') return this.renderImage(pane);
     if (!pane.renderable) {
       return html`
-        <div class="pane" data-kind=${pane.kind}>
+        <div class="pane" data-kind=${pane.kind} data-m="rise" data-m-slot="0" data-m-d=${this.paneAt(pane)}>
           ${this.renderEmpty(pane.emptyTitle, pane.emptySubtitle, 'pane-empty')}
         </div>
       `;
     }
     return html`
-      <div class="pane" data-kind=${pane.kind}>
+      <div class="pane" data-kind=${pane.kind} data-m="rise" data-m-slot="0" data-m-d=${this.paneAt(pane)}>
         <ui9000-chart-renderer
           embedded
           data=${this.dataJson}

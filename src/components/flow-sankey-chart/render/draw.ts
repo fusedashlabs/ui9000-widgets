@@ -1,6 +1,7 @@
 import { sankey, type SankeyLink, type SankeyNode } from 'd3-sankey';
 import { select } from 'd3-selection';
 
+import { motion } from '../../../motion/tag.js';
 import type { WidgetTheme } from '../../../types/index.js';
 import { FD, fdColors } from '../../../utils/fusedash-visual.js';
 import {
@@ -85,6 +86,12 @@ export interface RenderFlowSankeyOptions {
 
 interface LinkView {
   key: string;
+  /** Identity across redraws (source → target), so a ribbon glides when the data changes. */
+  pair: string;
+  /** Source column — the entrance wipes the flow in column by column. */
+  stage: number;
+  /** Top edge at the source, for the top → bottom order inside a column. */
+  top: number;
   path: string;
   color: string;
   sourceId: string;
@@ -381,6 +388,9 @@ export function renderFlowSankeyChart(
 
     linkViews.push({
       key: `${source.id}>${target.id}#${index}`,
+      pair: `${source.id}>${target.id}`,
+      stage: source.stage,
+      top: (link.y0 ?? 0) - width / 2,
       path,
       color: severityColor(link.severity ?? null, neutral),
       sourceId: source.id,
@@ -470,7 +480,9 @@ export function renderFlowSankeyChart(
       .attr('y2', (t) => plotBottom - t * plotHeight)
       .attr('stroke', ink.gridStroke)
       .attr('stroke-dasharray', FD.gridDash)
-      .attr('opacity', 0.5);
+      .attr('opacity', 0.5)
+      // percentage stubs draw in with the frame (their labels are auto-tagged axis text)
+      .call((stubs) => motion(stubs, 'grid'));
 
     axis
       .selectAll('text')
@@ -503,7 +515,8 @@ export function renderFlowSankeyChart(
       .attr('font-size', FD.flowSankeyStageLabelSize)
       .attr('letter-spacing', FD.flowSankeyStageLabelTracking)
       .attr('fill', ink.flowSankeyStageLabelFill)
-      .text((d) => d.label.toUpperCase());
+      .text((d) => d.label.toUpperCase())
+      .call((headers) => motion(headers, 'axis', { i: (d) => d.stage }));
   }
 
   // ── Rails ────────────────────────────────────────────────────────────────
@@ -517,15 +530,27 @@ export function renderFlowSankeyChart(
       bowedBandPath(d.column.x0, d.column.x1, plotTop, plotBottom, bowAt),
     )
     .attr('fill', neutral)
-    .attr('opacity', 0.28);
+    .attr('opacity', 0.28)
+    // the stage rails run down from their header, left column first
+    .call((rails) => motion(rails, 'meter', { o: 'top', i: (d) => d.stage, d: 160 }));
 
   // ── Ribbons ──────────────────────────────────────────────────────────────
-  const linkPaths = svg
+  // Each ribbon sits in its own wrapper: the entrance wipe (and its fade) runs on the wrapper,
+  // so the ribbon's own resting / dimmed opacity is never overwritten mid-flight.
+  const ribbonGroups = svg
     .append('g')
     .attr('class', 'flow-links')
-    .selectAll<SVGPathElement, LinkView>('path')
+    .selectAll<SVGGElement, LinkView>('g')
     .data(linkViews)
-    .join('path')
+    .join('g');
+  // ribbons wipe in along the flow, column by column, once the nodes are in
+  motion(ribbonGroups, 'link', {
+    i: (d) => d.stage * 1e6 + d.top,
+    d: (d) => 100 + d.stage * 60,
+    key: (d) => d.pair,
+  });
+  const linkPaths = ribbonGroups
+    .append('path')
     .attr('d', (d) => d.path)
     .attr('fill', (d) => d.color)
     .attr('stroke', 'none')
@@ -543,7 +568,15 @@ export function renderFlowSankeyChart(
     .attr('d', (d) => d.path)
     .attr('fill', (d) => d.color)
     .attr('stroke', 'none')
-    .style('cursor', 'pointer');
+    .style('cursor', 'pointer')
+    // nodes come first: each band grows out of its own centre, column by column
+    .call((bars) =>
+      motion(bars, 'bar', {
+        o: 'center',
+        i: (d) => d.datum.stage * 1e6 + d.centerY,
+        key: (d) => d.id,
+      }),
+    );
 
   // ── Label blocks ─────────────────────────────────────────────────────────
   const labelViews = layoutLabels(nodeViews, {
@@ -567,6 +600,10 @@ export function renderFlowSankeyChart(
     const d = view.node;
     const group = select(this);
     let cursor = view.top;
+    // A block rises in line by line once the flow has reached its column. The lines are tagged
+    // (not the group) so the group's own dimmed opacity on a selected path is left alone.
+    const order = d.datum.stage * 1e6 + view.top;
+    const arrive = 640 + d.datum.stage * 160;
 
     if (d.datum.icon) {
       group
@@ -577,7 +614,8 @@ export function renderFlowSankeyChart(
         .attr('height', FD.flowSankeyIconSize)
         .attr('rx', FD.flowSankeyIconRadius)
         .attr('fill', d.color)
-        .attr('opacity', 0.9);
+        .attr('opacity', 0.9)
+        .call((icon) => motion(icon, 'pop', { i: order, d: arrive - 320 }));
       group
         .append('text')
         .attr('x', d.labelX + FD.flowSankeyIconSize / 2)
@@ -585,7 +623,8 @@ export function renderFlowSankeyChart(
         .attr('dy', '0.35em')
         .attr('text-anchor', 'middle')
         .attr('font-size', FD.flowSankeyIconSize * 0.55)
-        .text(d.datum.icon);
+        .text(d.datum.icon)
+        .call((glyph) => motion(glyph, 'label', { i: order, d: arrive }));
       cursor += FD.flowSankeyIconSize + LABEL_ICON_GAP;
     }
 
@@ -598,7 +637,8 @@ export function renderFlowSankeyChart(
         .attr('font-size', FD.flowSankeyLabelSize)
         .attr('font-weight', 500)
         .attr('fill', theme.text)
-        .text(line);
+        .text(line)
+        .call((name) => motion(name, 'label', { i: order + i + 1, d: arrive }));
     });
 
     const valueText = group
@@ -607,6 +647,10 @@ export function renderFlowSankeyChart(
       .attr('y', cursor + view.lines.length * LABEL_LINE)
       .attr('dy', '0.85em')
       .attr('font-size', FD.flowSankeyValueSize);
+    // The figure rises with its block. (Not a counting 'value': the engine collects value
+    // tags from both the shell and the chart root, which double-counts figures drawn inside
+    // the root and leaves them at 0.)
+    motion(valueText, 'label', { i: order + view.lines.length + 1, d: arrive });
     valueText
       .append('tspan')
       .attr('font-weight', 700)

@@ -4,6 +4,12 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { readCssVar } from '../../../context/widget-context.js';
 import { chartShellStyles, Ui9000ChartElement } from '../../../element/ui9000-chart-base.js';
 import { parseJsonAttr } from '../../../utils/chart-helpers.js';
+import {
+  captureUpdate,
+  FigureHold,
+  playUpdate,
+  type UpdateSnapshot,
+} from '../../../utils/template-motion.js';
 import { normalizeIncidentsReview, type IncidentsReviewModel } from '../lib/index.js';
 import { renderColumns, renderFilter } from '../render/index.js';
 import { incidentsReviewStyles } from './styles.js';
@@ -28,6 +34,13 @@ export class Ui9000IncidentsReviewCard extends Ui9000ChartElement {
   @state()
   private _mode: 'light' | 'dark' = 'light';
 
+  /** The total's column is sized by its own figure: it keeps that width while the figure counts. */
+  private readonly _hold = new FigureHold(this, () =>
+    this.renderRoot.querySelectorAll<HTMLElement>('.count.total .value'),
+  );
+  /** What the counts read before a data change, so they count on from there. */
+  private _update: UpdateSnapshot | null = null;
+
   constructor() {
     super();
     this.showHeader = false;
@@ -36,8 +49,19 @@ export class Ui9000IncidentsReviewCard extends Ui9000ChartElement {
   override willUpdate(changed: PropertyValues): void {
     this.syncMode();
     if (changed.has('dataJson')) {
+      if (this.hasUpdated) this._update = captureUpdate(this.shadowRoot);
       this._model = normalizeIncidentsReview(parseJsonAttr(this.dataJson, null));
     }
+  }
+
+  override updated(changed: PropertyValues): void {
+    if (!changed.has('_model') || this._model.empty) return;
+    this._hold.around(() => {
+      this.motion.after(this.shadowRoot!);
+      // a data change: counts count on from what they read, the track's segments glide to size
+      playUpdate(this.shadowRoot, this._update);
+      this._update = null;
+    });
   }
 
   private syncMode(): void {
@@ -57,11 +81,13 @@ export class Ui9000IncidentsReviewCard extends Ui9000ChartElement {
     }
 
     return html`
-      <section class="card" aria-label=${title || 'Incidents'}>
+      <section class="card" aria-label=${title || 'Incidents'} data-m="rise" data-m-slot="0" data-m-d="0">
         <div class="surface">
           ${title || filter
             ? html`<header class="head">
-                ${title ? html`<h2 class="title" title=${title}>${title}</h2>` : nothing}
+                ${title
+                  ? html`<h2 class="title" title=${title} data-m="rise" data-m-slot="0" data-m-d="90">${title}</h2>`
+                  : nothing}
                 ${filter ? renderFilter(filter) : nothing}
               </header>`
             : nothing}

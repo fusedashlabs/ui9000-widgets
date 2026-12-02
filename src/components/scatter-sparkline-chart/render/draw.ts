@@ -12,6 +12,7 @@ import {
   type SymbolType,
 } from 'd3-shape';
 
+import { motion } from '../../../motion/tag.js';
 import type { WidgetTheme } from '../../../types/index.js';
 import type { AxisLabelTooltipHandlers } from '../../../utils/axis-labels.js';
 import {
@@ -242,6 +243,10 @@ export function renderScatterSparklineChart(
     .y0(y0)
     .y1((d) => yScale(d.y));
 
+  // where the first line's tip is (as a fraction of its drawn length) when it reaches a given x,
+  // so scatter markers pop exactly as the tip passes over them
+  let tipAt: (px: number) => number = (px) => (px - plotLeft) / (plotRight - plotLeft || 1);
+
   series.forEach((s, i) => {
     const color = resolveColor(s, i, theme);
     const ordered = [...s.points].sort(
@@ -271,15 +276,17 @@ export function renderScatterSparklineChart(
       .attr('stop-color', color)
       .attr('stop-opacity', (d) => d.opacity);
 
-    group
+    const areaPath = group
       .append('path')
       .attr('class', 'area')
       .datum(ordered)
       .attr('fill', `url(#${gradientId})`)
       .attr('pointer-events', 'none')
       .attr('d', areaGen);
+    // the soft fill is revealed left → right together with its line
+    motion(areaPath, 'area', { i, key: s.id });
 
-    group
+    const linePath = group
       .append('path')
       .attr('class', 'line')
       .datum(ordered)
@@ -289,6 +296,35 @@ export function renderScatterSparklineChart(
       .attr('stroke-linecap', 'round')
       .attr('pointer-events', 'none')
       .attr('d', lineGen);
+    // the average traces in with a soft dot riding its tip
+    motion(linePath, 'line', { i, key: s.id });
+    if (i === 0) {
+      const pts: Array<[number, number] | null> = ordered.map((d) =>
+        lineGen.defined()(d, 0, ordered) ? [xPos(d.x), yScale(d.y)] : null,
+      );
+      const cum: Array<{ x: number; len: number }> = [];
+      let len = 0;
+      let prev: [number, number] | null = null;
+      for (const p of pts) {
+        if (p && prev) len += Math.hypot(p[0] - prev[0], p[1] - prev[1]);
+        if (p) cum.push({ x: p[0], len });
+        prev = p;
+      }
+      const total = len;
+      if (cum.length > 1 && total > 0) {
+        tipAt = (px) => {
+          if (px <= cum[0].x) return 0;
+          for (let k = 1; k < cum.length; k++) {
+            if (px <= cum[k].x) {
+              const a = cum[k - 1], b = cum[k];
+              const f = b.x > a.x ? (px - a.x) / (b.x - a.x) : 1;
+              return (a.len + (b.len - a.len) * f) / total;
+            }
+          }
+          return 1;
+        };
+      }
+    }
 
     group
       .append('path')
@@ -349,6 +385,8 @@ export function renderScatterSparklineChart(
   applyLeftGutterYAxisLabels(yAxis, plotLeft, { themeMode });
 
   const markerLayer = root.append('g').attr('class', 'scatter-markers');
+  // identity for update glides: group + x + occurrence (several markers can share one x)
+  const seen = new Map<string, number>();
   for (const point of scatterPoints) {
     const jitterKey = `${point.x}-${point.y}`;
     const baseDate = parseXDate(point.x);
@@ -364,7 +402,7 @@ export function renderScatterSparklineChart(
     const isDonut = point.markerShape === 'donut';
     const pathGen = symbol().type(markerSymbol(point.markerShape)).size(FD.scatterMarkerSize);
 
-    markerLayer
+    const markerPath = markerLayer
       .append('g')
       .attr('class', 'scatter-marker')
       .datum(point)
@@ -374,7 +412,16 @@ export function renderScatterSparklineChart(
       .attr('fill', isDonut ? 'none' : point.color)
       .attr('stroke', point.color)
       .attr('stroke-width', isDonut ? 1.5 : 0);
+    // markers pop left → right as the line's tip passes over them
+    const idKey = `${point.groupKey}|${point.x}`;
+    const n = seen.get(idKey) ?? 0;
+    seen.set(idKey, n + 1);
+    motion(markerPath, 'dot', {
+      x: Math.min(1, Math.max(0, tipAt(x))),
+      key: `${idKey}|${n}`,
+    });
   }
+
 
   if (!showTooltip) return;
 

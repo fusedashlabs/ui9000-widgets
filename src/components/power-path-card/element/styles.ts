@@ -181,9 +181,10 @@ export const powerPathStyles = css`
     stroke-linecap: round;
   }
 
+  /* fill-opacity (not opacity) so the entrance fade can run on top of it */
   .spark-halo {
     fill: var(--ppc-spark);
-    opacity: 0.3;
+    fill-opacity: 0.3;
   }
 
   .spark-dot {
@@ -243,6 +244,7 @@ export const powerPathStyles = css`
 
   .row {
     position: relative;
+    transition: background-color 0.22s ease;
     display: grid;
     grid-column: 1 / -1;
     grid-template-columns: subgrid;
@@ -261,6 +263,7 @@ export const powerPathStyles = css`
     inset: -0.5px 0 auto;
     height: 1px;
     background: var(--ppc-rule);
+    transition: background-color 0.22s ease;
   }
 
   .row:hover::before,

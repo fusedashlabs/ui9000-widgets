@@ -121,6 +121,7 @@ export class Ui9000SankeyChart extends Ui9000ChartElement {
     const theme = readThemeFromElement(this);
     const { width, height } = getSankeyDimensions(root);
 
+    const snap = this.motion.before(root);
     renderSankeyChart(root, {
       model,
       colorRanges,
@@ -152,6 +153,7 @@ export class Ui9000SankeyChart extends Ui9000ChartElement {
         : undefined,
       onLabelLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     });
+    this.motion.after(root, snap);
   }
 
   override render() {
@@ -165,8 +167,9 @@ export class Ui9000SankeyChart extends Ui9000ChartElement {
           ${this.renderLegend()}
           ${showHeaders
             ? html`<div class="axis-labels" part="axis-labels">
-                <div>${sourceLabel}</div>
-                <div>${targetLabel}</div>
+                <div data-m="rise" data-m-d="220">${sourceLabel}</div>
+                <div data-m="rise" data-m-d="280">${targetLabel}</div>
+
               </div>`
             : nothing}
 

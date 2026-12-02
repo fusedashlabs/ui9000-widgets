@@ -1,8 +1,11 @@
 import { axisBottom, axisLeft } from 'd3-axis';
 import { scaleBand, scaleLinear } from 'd3-scale';
-import { select } from 'd3-selection';
+import { select, type Selection } from 'd3-selection';
 
+import { engineStep, motion } from '../../../motion/tag.js';
+import { PHASE, STAGGER } from '../../../motion/tokens.js';
 import type { WidgetTheme } from '../../../types/index.js';
+
 import type { AxisLabelTooltipHandlers } from '../../../utils/axis-labels.js';
 import {
   applyLeftGutterYAxisLabels,
@@ -183,6 +186,70 @@ function connectorValue(step: WaterfallStep, steps: WaterfallStep[]): number {
     return steps[step.index - 1]?.level ?? step.level;
   }
   return step.start;
+}
+
+/** One bar after another (ms between starts), the whole relay never longer than RELAY_MAX. */
+const RELAY_STEP = 110;
+const RELAY_MAX = 760;
+const BAR_MS = 520;
+/** After its bar has landed: the connector draws, then the figure rises. */
+const CONNECTOR_AT = 260;
+const CONNECTOR_MS = 420;
+const LABEL_AT = 360;
+
+/**
+ * Entrance: the bars build in sequence (left → right, or bottom → top when horizontal), each growing
+ * from its running-total start toward its end; its connector draws once it has landed, then its figure
+ * rises. Every element gets its own start, so the engine's per-role stagger is cancelled through `d`.
+ */
+function tagWaterfallMotion(
+  steps: WaterfallStep[],
+  vertical: boolean,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  bars: Selection<SVGPathElement, WaterfallStep, any, any>,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  connectors: Selection<SVGLineElement, WaterfallStep, any, any>,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  tail: Selection<SVGLineElement, WaterfallStep, any, any> | null,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  labels: Array<Selection<SVGTextElement, WaterfallStep, any, any>>,
+): void {
+  const n = steps.length;
+  const relay = engineStep(n, RELAY_STEP, RELAY_MAX);
+  const barStep = engineStep(n, STAGGER.bar);
+  const labelStep = engineStep(n, STAGGER.label, 420);
+  const startOf = (d: WaterfallStep): number => d.index * relay;
+
+  motion(bars, 'bar', {
+    i: (d) => d.index,
+    o: (d) => (d.end >= d.start ? (vertical ? 'bottom' : 'left') : vertical ? 'top' : 'right'),
+    d: (d) => Math.round(startOf(d) - d.index * barStep),
+    dur: BAR_MS,
+    key: (d) => d.label,
+  });
+  // 'draw' staggers 60 ms per sorted position: connector k (k ≥ 1) sits at position k - 1, the tail last
+  motion(connectors, 'draw', {
+    i: (d) => d.index,
+    d: (d) => Math.round(startOf(d) + CONNECTOR_AT - (d.index - 1) * 60),
+    dur: CONNECTOR_MS,
+    key: (d) => d.label,
+  });
+  if (tail) {
+    const lastStart = (n - 1) * relay;
+    motion(tail, 'draw', {
+      i: n,
+      d: Math.round(lastStart + CONNECTOR_AT + 80 - (n - 1) * 60),
+      dur: CONNECTOR_MS,
+      key: 'tail',
+    });
+  }
+  for (const sel of labels) {
+    motion(sel, 'label', {
+      i: (d) => d.index,
+      d: (d) => Math.round(PHASE.marks + startOf(d) + LABEL_AT - d.index * labelStep),
+      key: (d) => d.label,
+    });
+  }
 }
 
 /**
@@ -463,7 +530,7 @@ export function renderWaterfallChart(
       .join('g')
       .attr('class', 'bar-container');
 
-    bar
+    const barPaths = bar
       .append('path')
       .attr('class', 'bar-path')
       .attr('fill', (d) => fillFor(d))
@@ -489,7 +556,7 @@ export function renderWaterfallChart(
         onStepLeave?.();
       });
 
-    bar
+    const connectors = bar
       .filter((d) => d.index !== 0)
       .append('line')
       .attr('class', 'bar-connector-line')
@@ -508,30 +575,30 @@ export function renderWaterfallChart(
       .attr('y1', (d) => yScale(connectorValue(d, steps)))
       .attr('y2', (d) => yScale(connectorValue(d, steps)));
 
-    if (last) {
-      bar
-        .filter((d) => d.index === 0)
-        .append('line')
-        .attr('class', 'bar-connector-line')
-        .attr('stroke', theme.text)
-        .attr('stroke-width', '1px')
-        .attr(
-          'x1',
-          (xScale(last.label) ?? 0) +
-            (xScale.bandwidth() - barSize) / 2 -
-            2,
-        )
-        .attr('x2', (xScale(last.label) ?? 0) + xScale.bandwidth())
-        .attr('y1', yScale(last.end))
-        .attr('y2', yScale(last.end));
-    }
+    const tail = !last
+      ? null
+      : bar
+      .filter((d) => d.index === 0)
+      .append('line')
+      .attr('class', 'bar-connector-line')
+      .attr('stroke', theme.text)
+      .attr('stroke-width', '1px')
+      .attr(
+        'x1',
+        (xScale(last.label) ?? 0) +
+          (xScale.bandwidth() - barSize) / 2 -
+          2,
+      )
+      .attr('x2', (xScale(last.label) ?? 0) + xScale.bandwidth())
+      .attr('y1', yScale(last.end))
+      .attr('y2', yScale(last.end));
 
     const minLabelY = 10;
     const maxLabelY = plotH - 10;
     const posPad = 10;
     const negPad = 26;
 
-    bar
+    const diffLabels = bar
       .filter((d) => d.index !== 0)
       .append('text')
       .attr('class', 'bar-difference-text')
@@ -550,7 +617,7 @@ export function renderWaterfallChart(
       .attr('pointer-events', 'none')
       .text((d) => formatSignedDiff(d.difference, d.vector));
 
-    bar
+    const firstLabel = bar
       .filter((d) => d.index === 0)
       .append('text')
       .attr('class', 'bar-difference-text')
@@ -567,6 +634,7 @@ export function renderWaterfallChart(
       .attr('pointer-events', 'none')
       .text((d) => formatCompactNumber(d.difference));
 
+    tagWaterfallMotion(steps, true, barPaths, connectors, tail, [diffLabels, firstLabel]);
     return;
   }
 
@@ -660,7 +728,7 @@ export function renderWaterfallChart(
     .join('g')
     .attr('class', 'bar-container');
 
-  bar
+  const barPaths = bar
     .append('path')
     .attr('class', 'bar-path')
     .attr('fill', (d) => fillFor(d))
@@ -686,7 +754,7 @@ export function renderWaterfallChart(
       onStepLeave?.();
     });
 
-  bar
+  const connectors = bar
     .filter((d) => d.index !== 0)
     .append('line')
     .attr('class', 'bar-connector-line')
@@ -708,28 +776,28 @@ export function renderWaterfallChart(
         2,
     );
 
-  if (last) {
-    bar
-      .filter((d) => d.index === 0)
-      .append('line')
-      .attr('class', 'bar-connector-line')
-      .attr('stroke', theme.text)
-      .attr('stroke-width', '1px')
-      .attr('x1', xScale(last.end))
-      .attr('x2', xScale(last.end))
-      .attr('y1', yScale(last.label) ?? 0)
-      .attr(
-        'y2',
-        (yScale(last.label) ?? 0) +
-          (yScale.bandwidth() + barSize) / 2 +
-          2,
-      );
-  }
+  const tail = !last
+    ? null
+    : bar
+        .filter((d) => d.index === 0)
+        .append('line')
+        .attr('class', 'bar-connector-line')
+        .attr('stroke', theme.text)
+        .attr('stroke-width', '1px')
+        .attr('x1', xScale(last.end))
+        .attr('x2', xScale(last.end))
+        .attr('y1', yScale(last.label) ?? 0)
+        .attr(
+          'y2',
+          (yScale(last.label) ?? 0) +
+            (yScale.bandwidth() + barSize) / 2 +
+            2,
+        );
 
   const posPad = 8;
   const negPad = 8;
 
-  bar
+  const diffLabels = bar
     .filter((d) => d.index !== 0)
     .append('text')
     .attr('class', 'bar-difference-text')
@@ -746,7 +814,7 @@ export function renderWaterfallChart(
     .attr('pointer-events', 'none')
     .text((d) => formatSignedDiff(d.difference, d.vector));
 
-  bar
+  const firstLabel = bar
     .filter((d) => d.index === 0)
     .append('text')
     .attr('class', 'bar-difference-text')
@@ -761,4 +829,6 @@ export function renderWaterfallChart(
     .attr('font-size', '10px')
     .attr('pointer-events', 'none')
     .text((d) => formatCompactNumber(d.difference));
+
+  tagWaterfallMotion(steps, false, barPaths, connectors, tail, [diffLabels, firstLabel]);
 }

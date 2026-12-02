@@ -98,6 +98,7 @@ export class Ui9000ScatterPlot extends Ui9000ChartElement {
     const theme = readThemeFromElement(this);
     const { width, height, margin } = getScatterPlotDimensions(root);
 
+    const snap = this.motion.before(root);
     renderScatterPlot(root, {
       points: model.points,
       width,
@@ -129,6 +130,7 @@ export class Ui9000ScatterPlot extends Ui9000ChartElement {
         : undefined,
       onLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     });
+    this.motion.after(root, snap);
   }
 
   override render() {

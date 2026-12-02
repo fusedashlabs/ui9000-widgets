@@ -102,6 +102,7 @@ export class Ui9000RadarChart extends Ui9000ChartElement {
     const xLabel = axisLabel(model.xField, model.axisDetails);
     const yLabel = axisLabel(model.yField, model.axisDetails);
 
+    const snap = this.motion.before(root);
     renderRadarChart(root, {
       series: model.series,
       categories: model.categories,
@@ -124,6 +125,7 @@ export class Ui9000RadarChart extends Ui9000ChartElement {
         : undefined,
       onPointLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     });
+    this.motion.after(root, snap);
   }
 
   override render() {

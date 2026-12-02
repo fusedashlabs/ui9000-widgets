@@ -127,6 +127,7 @@ export class Ui9000RadialBarChart extends Ui9000ChartElement {
     const xField = model.xField;
     const yField = model.yField;
 
+    const snap = this.motion.before(root);
     this._handle = renderRadialBarChart(root, {
       bars: model.bars,
       width,
@@ -158,6 +159,7 @@ export class Ui9000RadialBarChart extends Ui9000ChartElement {
         : undefined,
       onLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     });
+    this.motion.after(root, snap);
   }
 
   override render() {

@@ -2,6 +2,8 @@ import { axisBottom, axisLeft } from 'd3-axis';
 import { scaleBand, scaleLinear, type ScaleLinear } from 'd3-scale';
 import { select, type Selection } from 'd3-selection';
 
+import { motion } from '../../../motion/tag.js';
+
 import type { WidgetTheme } from '../../../types/index.js';
 import type { AxisLabelTooltipHandlers } from '../../../utils/axis-labels.js';
 import {
@@ -51,6 +53,29 @@ export interface RenderBoxPlotOptions extends AxisLabelTooltipHandlers {
 }
 
 const OUTLIER_RADIUS = 3;
+
+/**
+ * Entrance for one box: the median opens from its centre, the box grows out of the median line,
+ * the whiskers (with their caps) extend outwards from it, the outliers pop last.
+ * `order` places the box in a wave across the categories; `at` is the median position on the
+ * value axis (plot coordinates).
+ */
+function tagBin(
+  parts: {
+    whisker: Selection<SVGGElement, unknown, null, undefined>;
+    quartile: Selection<SVGPathElement, unknown, null, undefined>;
+    median: Selection<SVGLineElement, unknown, null, undefined>;
+    outliers: Array<Selection<SVGCircleElement, unknown, null, undefined>>;
+  },
+  opts: { order: number; at: number; horizontal: boolean; key: string },
+): void {
+  const { order, at, horizontal, key } = opts;
+  const anchor = horizontal ? { o: 'left' as const, ax: at } : { o: 'bottom' as const, ay: at };
+  motion(parts.median, 'bar', { o: 'center', i: order * 3, key: `${key}|median`, dur: 520 });
+  motion(parts.quartile, 'bar', { ...anchor, i: order * 3 + 1, key: `${key}|box` });
+  motion(parts.whisker, 'bar', { ...anchor, i: order * 3 + 2, d: 160, dur: 760, key: `${key}|whisker` });
+  parts.outliers.forEach((o, j) => motion(o, 'pop', { i: order * 1000 + j, d: 780, key: `${key}|o${j}` }));
+}
 
 function resolveGroupColor(
   groupIndex: number,
@@ -149,7 +174,9 @@ function renderHorizontalValueAxis(
           return formatCompactNumber(n, decimals);
         }),
     )
-    .call((g) => g.select('.domain').attr('stroke', fdColors(themeMode).axisStroke));
+    .call((g) => g.select('.domain').attr('stroke', fdColors(themeMode).axisStroke))
+    // the value axis line draws in with the grid
+    .call((g) => motion(g.select('.domain'), 'baseline'));
 
   host
     .selectAll('text')
@@ -249,6 +276,11 @@ export function renderBoxPlotChart(
   const groupOffset = (groupKey: string): number =>
     -groupSpan / 2 + (groupScale(groupKey) ?? 0) + BIN_SIZE / 2;
 
+  // entrance order: a wave across the categories, groups side by side within each
+  const labelIndex = new Map(labels.map((l, i) => [l, i]));
+  const binOrder = (label: string, group: string): number =>
+    (labelIndex.get(label) ?? 0) * groupCount + (groupColorIndex.get(group) ?? 0);
+
   container.style.height = `${svgH}px`;
   container.style.minHeight = `${svgH}px`;
 
@@ -338,8 +370,9 @@ export function renderBoxPlotChart(
         const yHi = yScale(box.biggestNonOutlier);
 
         const bin = plot.append('g').attr('class', 'bin-container').attr('opacity', 1);
+        const whisker = bin.append('g').attr('class', 'bin-whisker');
 
-        bin
+        whisker
           .append('line')
           .attr('class', 'bin-range')
           .attr('x1', cx)
@@ -351,7 +384,7 @@ export function renderBoxPlotChart(
 
         const capW = BIN_SIZE / 2 - 2;
         for (const y of [yLo, yHi]) {
-          bin
+          whisker
             .append('line')
             .attr('class', 'bin-limits-line')
             .attr('x1', cx - capW)
@@ -362,7 +395,7 @@ export function renderBoxPlotChart(
             .attr('stroke-width', 1);
         }
 
-        bin
+        const quartile = bin
           .append('path')
           .attr('class', 'bin-quartile')
           .attr('fill', color)
@@ -371,7 +404,7 @@ export function renderBoxPlotChart(
             roundedBoxVertical(cx, yQ3, yQ1, BIN_SIZE, BIN_BORDER_RADIUS),
           );
 
-        bin
+        const median = bin
           .append('line')
           .attr('class', 'bin-median')
           .attr('x1', cx - BIN_SIZE / 2 + 2)
@@ -381,19 +414,31 @@ export function renderBoxPlotChart(
           .attr('stroke', fdColors(themeMode).axisLabelFill)
           .attr('stroke-width', 2);
 
+        const outliers: Array<Selection<SVGCircleElement, unknown, null, undefined>> = [];
         for (const ov of box.outliers ?? []) {
           if (!Number.isFinite(ov)) continue;
-          bin
-            .append('circle')
-            .attr('class', 'bin-outlier')
-            .attr('cx', cx)
-            .attr('cy', yScale(ov))
-            .attr('r', OUTLIER_RADIUS)
-            .attr('fill', 'transparent')
-            .attr('stroke', fdColors(themeMode).axisLabelFill)
-            .attr('stroke-width', 1);
+          outliers.push(
+            bin
+              .append('circle')
+              .attr('class', 'bin-outlier')
+              .attr('cx', cx)
+              .attr('cy', yScale(ov))
+              .attr('r', OUTLIER_RADIUS)
+              .attr('fill', 'transparent')
+              .attr('stroke', fdColors(themeMode).axisLabelFill)
+              .attr('stroke-width', 1),
+          );
         }
 
+        tagBin(
+          { whisker, quartile, median, outliers },
+          {
+            order: binOrder(box.label, group),
+            at: yMed,
+            horizontal: false,
+            key: `${group}|${box.label}`,
+          },
+        );
         attachHover(plot, bin, box, onBoxHover, onBoxLeave);
       }
     }
@@ -404,6 +449,7 @@ export function renderBoxPlotChart(
       .attr('transform', `translate(0,${plotH})`)
       .call(axisBottom(xScale).tickSize(0).tickPadding(8));
     xAxis.select('.domain').attr('stroke', fdColors(themeMode).axisStroke);
+    motion(xAxis.select('.domain'), 'baseline');
     xAxis.selectAll('line').attr('stroke', 'none');
     xAxis
       .selectAll('text')
@@ -506,8 +552,9 @@ export function renderBoxPlotChart(
         const xHi = xScale(box.biggestNonOutlier);
 
         const bin = plot.append('g').attr('class', 'bin-container').attr('opacity', 1);
+        const whisker = bin.append('g').attr('class', 'bin-whisker');
 
-        bin
+        whisker
           .append('line')
           .attr('class', 'bin-range')
           .attr('x1', xLo)
@@ -519,7 +566,7 @@ export function renderBoxPlotChart(
 
         const capH = BIN_SIZE / 2 - 2;
         for (const x of [xLo, xHi]) {
-          bin
+          whisker
             .append('line')
             .attr('class', 'bin-limits-line')
             .attr('x1', x)
@@ -530,7 +577,7 @@ export function renderBoxPlotChart(
             .attr('stroke-width', 1);
         }
 
-        bin
+        const quartile = bin
           .append('path')
           .attr('class', 'bin-quartile')
           .attr('fill', color)
@@ -539,7 +586,7 @@ export function renderBoxPlotChart(
             roundedBoxHorizontal(cy, xQ1, xQ3, BIN_SIZE, BIN_BORDER_RADIUS),
           );
 
-        bin
+        const median = bin
           .append('line')
           .attr('class', 'bin-median')
           .attr('x1', xMed)
@@ -549,19 +596,31 @@ export function renderBoxPlotChart(
           .attr('stroke', fdColors(themeMode).axisLabelFill)
           .attr('stroke-width', 2);
 
+        const outliers: Array<Selection<SVGCircleElement, unknown, null, undefined>> = [];
         for (const ov of box.outliers ?? []) {
           if (!Number.isFinite(ov)) continue;
-          bin
-            .append('circle')
-            .attr('class', 'bin-outlier')
-            .attr('cx', xScale(ov))
-            .attr('cy', cy)
-            .attr('r', OUTLIER_RADIUS)
-            .attr('fill', 'transparent')
-            .attr('stroke', fdColors(themeMode).axisLabelFill)
-            .attr('stroke-width', 1);
+          outliers.push(
+            bin
+              .append('circle')
+              .attr('class', 'bin-outlier')
+              .attr('cx', xScale(ov))
+              .attr('cy', cy)
+              .attr('r', OUTLIER_RADIUS)
+              .attr('fill', 'transparent')
+              .attr('stroke', fdColors(themeMode).axisLabelFill)
+              .attr('stroke-width', 1),
+          );
         }
 
+        tagBin(
+          { whisker, quartile, median, outliers },
+          {
+            order: binOrder(box.label, group),
+            at: xMed,
+            horizontal: true,
+            key: `${group}|${box.label}`,
+          },
+        );
         attachHover(plot, bin, box, onBoxHover, onBoxLeave);
       }
     }
@@ -616,7 +675,7 @@ export function renderBoxPlotChart(
   }
 
   if (xLabel && !(horizontal && fixedBottomAxis)) {
-    svg
+    const xTitle = svg
       .append('text')
       .attr('x', m.left + plotW / 2)
       .attr('y', svgH - 2)
@@ -624,10 +683,11 @@ export function renderBoxPlotChart(
       .attr('fill', fdColors(themeMode).axisLabelFill)
       .attr('font-size', FD.axisLabelSize)
       .text(xLabel);
+    motion(xTitle, 'axis');
   }
 
   if (yLabel) {
-    svg
+    const yTitle = svg
       .append('text')
       .attr('x', 4)
       .attr('y', 11)
@@ -635,5 +695,6 @@ export function renderBoxPlotChart(
       .attr('fill', fdColors(themeMode).axisLabelFill)
       .attr('font-size', FD.axisLabelSize)
       .text(yLabel);
+    motion(yTitle, 'axis');
   }
 }

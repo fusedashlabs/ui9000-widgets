@@ -22,9 +22,7 @@ const engine = loadEngineCatalog(); // 20 beachhead ids
 
 Installable with no other UI9000 package. FuseDash `apps/charts` still renders its own Widgets/ — that consumer bump is outside this package.
 
-Demos: [mcp.ui9000.com/storybook](https://mcp.ui9000.com/storybook/) · `Engine/Playground` (one story per engine id). New surfaces are proven there, not via `mcp-ui` `generate_*` tools. FuseDash consumer (`apps/charts`) stays open.
-
-Docs site: [mcp.ui9000.com/storybook/docs](https://mcp.ui9000.com/storybook/docs/), a page per chart with its settings and code. Source in [`site/`](./site/README.md).
+Demos: [mcp.ui9000.com/storybook](https://mcp.ui9000.com/storybook/), the docs site (one page per chart, with its settings and code). Source in [`site/`](./site/README.md). Locally: `yarn dev:site` at http://localhost:5180. New surfaces are proven there, not via `mcp-ui` `generate_*` tools. FuseDash consumer (`apps/charts`) stays open.
 
 ## Porting charts
 

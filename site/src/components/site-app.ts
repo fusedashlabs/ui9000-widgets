@@ -259,7 +259,6 @@ export class SiteApp extends LightElement {
             <span>© 2026 UI9000.com</span>
             <span class="footer-links">
               <a href="https://ui9000.com/" rel="noopener">ui9000.com</a>
-              <a href="https://mcp.ui9000.com/storybook/" rel="noopener">Storybook</a>
             </span>
           </footer>
         </div>

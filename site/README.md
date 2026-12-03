@@ -5,9 +5,9 @@ each with a live element, a Settings panel (presets and options), the code to co
 repo's `site/` and is meant to replace Storybook as the place every chart is shown, once it covers what Storybook
 does. Vite + TypeScript + Lit, all already in the repo.
 
-Hosted at https://mcp.ui9000.com/storybook/docs/, next to Storybook: every push to `main` deploys both
-(`.github/workflows/deploy-storybook.yml`). The host serves only `/storybook/` as static files, so the site lives in a
-folder inside it; `base: './'` lets the build work from any folder.
+Hosted at https://mcp.ui9000.com/storybook/. Every push to `main` deploys it
+(`.github/workflows/deploy-storybook.yml`). The host serves only `/storybook/` as static files, and this site is
+what that path serves; `base: './'` lets the build work from that folder. Storybook is no longer published there.
 
 ## Run
 

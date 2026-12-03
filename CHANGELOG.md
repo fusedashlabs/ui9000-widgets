@@ -11,6 +11,11 @@
 ### Changed
 
 - **matrix-chart**: its columns wave in through the motion engine instead of the CSS column reveal. **bias-variance-tradeoff-chart** and **partial-dependence-chart** dim curves with `stroke-opacity`, so a hover during the entrance still shows.
+- **Docs site**: https://mcp.ui9000.com/storybook/ now serves the docs site (`yarn dev:site`), in place of the hosted Storybook.
+
+### Fixed
+
+- **punchcard-chart**: in the dark theme every label is white. The figures on the bubbles were black, so they disappeared on the dark background.
 
 
 ## 0.11.0 — 2026-12-01

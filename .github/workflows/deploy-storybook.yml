@@ -1,9 +1,8 @@
-name: Deploy Storybook and docs
+name: Deploy docs site
 
-# https://mcp.ui9000.com/storybook/       Storybook
-# https://mcp.ui9000.com/storybook/docs/  the docs site (site/)
-# The host serves only /storybook/ as static files (every other path goes to the MCP server), so the docs site
-# lives in a folder inside it. Storybook's build has no docs/ folder, and its rsync leaves that folder alone.
+# https://mcp.ui9000.com/storybook/  the docs site (site/), the same app as `yarn dev:site`
+# The host serves only /storybook/ as static files (every other path goes to the MCP server).
+# Storybook itself stays in the repo for local checks; it is no longer what this URL serves.
 on:
   push:
     branches: [main]
@@ -30,41 +29,6 @@ jobs:
           node-version: '20'
           cache: yarn
       - run: yarn install --immutable
-      - name: Build Storybook
-        env:
-          STORYBOOK_BASE: /storybook/
-          STORYBOOK_MAPBOX_TOKEN: ${{ secrets.STORYBOOK_MAPBOX_TOKEN }}
-          VITE_MAPBOX_TOKEN: ${{ secrets.STORYBOOK_MAPBOX_TOKEN }}
-          STORYBOOK_MAPBOX_DARK_TOKEN: ${{ secrets.STORYBOOK_MAPBOX_DARK_TOKEN }}
-          VITE_MAPBOX_DARK_TOKEN: ${{ secrets.STORYBOOK_MAPBOX_DARK_TOKEN }}
-        run: yarn build-storybook
-      - run: test -f storybook-static/index.html
-      - name: Upload Storybook
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.HOST_STAGING }}
-          username: ${{ secrets.HOST_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          port: ${{ secrets.HOST_PORT }}
-          source: storybook-static
-          target: /tmp
-          overwrite: true
-          rm: true
-      - name: Publish Storybook
-        uses: appleboy/ssh-action@v1.1.0
-        with:
-          host: ${{ secrets.HOST_STAGING }}
-          username: ${{ secrets.HOST_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          port: ${{ secrets.HOST_PORT }}
-          script: |
-            set -euo pipefail
-            test -f /tmp/storybook-static/index.html
-            mkdir -p /var/www/storybook-host/storybook
-            rsync -a --delete --exclude=/docs/ /tmp/storybook-static/ /var/www/storybook-host/storybook/
-            test -f /var/www/storybook-host/storybook/index.html
-            rm -rf /tmp/storybook-static
-      # After Storybook, so a failing docs build never holds Storybook back.
       - name: Build docs site
         env:
           VITE_MAPBOX_TOKEN: ${{ secrets.STORYBOOK_MAPBOX_TOKEN }}
@@ -93,7 +57,8 @@ jobs:
           script: |
             set -euo pipefail
             test -f /tmp/ui9000-docs-site/site/dist/index.html
-            mkdir -p /var/www/storybook-host/storybook/docs
-            rsync -a --delete /tmp/ui9000-docs-site/site/dist/ /var/www/storybook-host/storybook/docs/
-            test -f /var/www/storybook-host/storybook/docs/index.html
+            mkdir -p /var/www/storybook-host/storybook
+            # Replace the old Storybook tree, including the previous /docs/ copy of this site.
+            rsync -a --delete /tmp/ui9000-docs-site/site/dist/ /var/www/storybook-host/storybook/
+            test -f /var/www/storybook-host/storybook/index.html
             rm -rf /tmp/ui9000-docs-site

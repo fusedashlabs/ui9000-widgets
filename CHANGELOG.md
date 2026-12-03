@@ -10,6 +10,7 @@
 
 ### Changed
 
+- **Chart tooltip**: a pointer move over the same mark only moves the hover card. It no longer reads the theme variables and rebuilds the rows on every move, which cost a few milliseconds a move on every chart.
 - **matrix-chart**: its columns wave in through the motion engine instead of the CSS column reveal. **bias-variance-tradeoff-chart** and **partial-dependence-chart** dim curves with `stroke-opacity`, so a hover during the entrance still shows.
 
 

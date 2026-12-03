@@ -28,6 +28,8 @@ beforeAll(() => {
     unobserve(): void {}
   }
   globalThis.ResizeObserver = ResizeObserverStub as typeof ResizeObserver;
+  // jsdom draws no canvas (the arc diagram paints its arcs on one): a quiet stand-in instead of its error
+  HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext;
 });
 
 describe('Ui9000ChartRenderer', () => {
@@ -65,6 +67,17 @@ describe('Ui9000ChartRenderer', () => {
       'ui9000-chord-network-chart',
       '.lines path',
       { chartType: 'chordNetworkChart', name: 'chordNetworkChart', xAxe: ['source'], yAxe: ['moves'], groupBy: ['target'], data: FLOW_ROWS },
+    ],
+    [
+      'ui9000-arc-diagram-chart',
+      '.arc-overlay',
+      {
+        chartType: 'arcDiagramChart',
+        name: 'arcDiagramChart',
+        xAxe: ['source', 'target'],
+        yAxe: ['moves'],
+        data: FLOW_ROWS,
+      },
     ],
     [
       'ui9000-gantt-chart',

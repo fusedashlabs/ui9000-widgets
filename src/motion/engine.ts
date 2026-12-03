@@ -7,6 +7,7 @@
  */
 /* global ParentNode, Keyframe, FillMode */
 import { DUR, EASE, PHASE, RICH, STAGGER, TRAVEL, type MotionSettings } from './tokens.js';
+import { motionProgressOf } from './tag.js';
 
 export type Origin = 'bottom' | 'top' | 'left' | 'right' | 'center';
 
@@ -1117,6 +1118,23 @@ function buildRoles(
         easing: EASE.draw,
       });
     }
+  });
+
+  // marks the chart paints itself (a canvas): the engine keeps time, the chart draws each frame
+  byRole(root, 'progress').forEach((el) => {
+    const paint = motionProgressOf(el);
+    if (!paint) return;
+    const delay = marks + num(el, 'mD', 0);
+    const duration = Math.max(1, num(el, 'mDur', DUR.link));
+    const s = tl.speed;
+    // nothing drawn yet: the entrance may be held until the chart scrolls into view
+    paint(0);
+    tl.ticker((elapsed) => {
+      if (!el.isConnected && Number.isFinite(elapsed)) return false;
+      const p = Math.min(1, Math.max(0, (elapsed - delay * s) / (duration * s)));
+      paint(p);
+      return p < 1;
+    }, delay + duration);
   });
 
   // labels and annotations arrive once the data is in

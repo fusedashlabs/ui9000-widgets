@@ -73,6 +73,10 @@ const entries = {
     __dirname,
     'src/components/chord-network-chart/index.ts',
   ),
+  'components/arc-diagram-chart/index': resolve(
+    __dirname,
+    'src/components/arc-diagram-chart/index.ts',
+  ),
   'components/gantt-chart/index': resolve(
     __dirname,
     'src/components/gantt-chart/index.ts',
@@ -212,6 +216,7 @@ const entries = {
   ),
   'lazy/chord-flow-chart': resolve(__dirname, 'src/lazy/chord-flow-chart.ts'),
   'lazy/chord-network-chart': resolve(__dirname, 'src/lazy/chord-network-chart.ts'),
+  'lazy/arc-diagram-chart': resolve(__dirname, 'src/lazy/arc-diagram-chart.ts'),
   'lazy/gantt-chart': resolve(__dirname, 'src/lazy/gantt-chart.ts'),
   'lazy/parallel-coordinates-chart': resolve(
     __dirname,

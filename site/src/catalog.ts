@@ -176,6 +176,7 @@ const CHART_CATEGORIES: Omit<CategoryEntry, 'section'>[] = [
     label: 'Graph',
     description: 'Show how things connect: networks, and the goals, agents and resources of agent operations.',
     types: [
+      type('Arc diagram', ['arcs', 'dependencies', 'linear network', 'order']),
       type('Bipartite', ['two-sided', 'goals', 'resources', 'ribbons']),
       type('Goal burst', ['radial', 'calls', 'latency', 'agents']),
       type('Goals & insights', ['evidence', 'claims', 'column']),

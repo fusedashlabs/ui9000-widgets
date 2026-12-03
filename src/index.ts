@@ -22,6 +22,7 @@ export {
   loadFlowSankeyChart,
   loadChordFlowChart,
   loadChordNetworkChart,
+  loadArcDiagramChart,
   loadGanttChart,
   loadParallelCoordinatesChart,
   loadPieChart,
@@ -129,6 +130,10 @@ import {
   registerChordNetworkChart,
   Ui9000ChordNetworkChart,
 } from './components/chord-network-chart/index.js';
+import {
+  registerArcDiagramChart,
+  Ui9000ArcDiagramChart,
+} from './components/arc-diagram-chart/index.js';
 import { registerGanttChart, Ui9000GanttChart } from './components/gantt-chart/index.js';
 import {
   registerParallelCoordinatesChart,
@@ -336,6 +341,8 @@ export {
   registerChordFlowChart,
   Ui9000ChordNetworkChart,
   registerChordNetworkChart,
+  Ui9000ArcDiagramChart,
+  registerArcDiagramChart,
   Ui9000GanttChart,
   registerGanttChart,
   Ui9000ParallelCoordinatesChart,
@@ -450,6 +457,7 @@ export function registerAllCharts(): void {
   registerFlowSankeyChart();
   registerChordFlowChart();
   registerChordNetworkChart();
+  registerArcDiagramChart();
   registerGanttChart();
   registerParallelCoordinatesChart();
   registerPieChart();
@@ -706,6 +714,24 @@ export {
   type ChordNetworkModel,
   chordNetworkChartMetadata,
 } from './components/chord-network-chart/index.js';
+
+export {
+  normalizeArcDiagramData,
+  renderArcDiagram,
+  layoutArcDiagram,
+  MAX_ARC_LINKS,
+  type ArcDiagramFusePayload,
+  type ArcDiagramGraphPayload,
+  type ArcDiagramHandle,
+  type ArcDiagramHover,
+  type ArcDiagramInput,
+  type ArcDiagramLinkDatum,
+  type ArcDiagramModel,
+  type ArcDiagramFocus,
+  type ArcDiagramReadout,
+  type ArcDiagramView,
+  arcDiagramChartMetadata,
+} from './components/arc-diagram-chart/index.js';
 
 export {
   normalizeGanttData,

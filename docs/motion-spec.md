@@ -109,6 +109,9 @@ marks flying diagonally across a card, layout that grows on hover.
 - Entrances end at the element's own opacity (faint ICE curves, dimmed series stay faint — no flash).
 - Sweeps: `span` (degrees, e.g. 270 for radial bars and gauges) so the reveal eases out where the arcs
   end; `dir: 'ccw'`; `spanNeg` grows the other way from the zero angle for negative values.
+- Marks a chart paints itself (a canvas) take the `progress` role through `onMotionProgress(el, paint, { d, dur })`:
+  the engine only keeps time and calls `paint(p)` every frame, 0 → 1 from `marks + d` over `dur` (0 while the entrance
+  is held, 1 when it ends or is cancelled), so they follow visibility, Replay, speed and reduced motion like any tag.
 - Wipes (dashed lines and rules, filled ribbons, areas) start from side `o`: left (default), right,
   top or bottom. `reveal` shows an element through a disc growing from `cx`,`cy` (dashed radar spokes).
 - Updates: plain marks resize + move (FLIP); groups, text and HTML blocks (or `glide: 'move'`) only
@@ -133,6 +136,7 @@ network graph, partial dependence, bias and variance, gini and entropy. Maps ani
 |---|---|
 | Chord flow | arcs wave in round the ring from twelve o'clock, ribbons wipe across from source to target, names rise |
 | Chord network | the rim draws, bars grow out of it in angle order, hairlines draw across, names rise |
+| Arc diagram | the line draws, the bars grow out of it along the line, every arc (one canvas) grows from its left or top end in its own time, the ones further along later (`progress` role); a view switch draws the arcs in again; group names rise and the total counts up |
 | Gantt | table rows rise, task bars grow from their start date row by row, milestones pop, dependencies wipe in, the today line draws |
 | Reasoning orchestration | the root pops, a disc spreading from it reveals hairlines, nodes, candidate paths and the highlighted chain in turn, notes rise |
 

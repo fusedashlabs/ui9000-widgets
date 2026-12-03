@@ -1,0 +1,178 @@
+{
+  "id": "arc-diagram-chart",
+  "tag": "ui9000-arc-diagram-chart",
+  "title": "Arc Diagram",
+  "description": "Chat-optimized arc diagram in D3 and canvas. Nodes sit on a line, grouped and in order, and every link is a half circle between its two nodes, so neighbours get small arcs and far-apart nodes big ones. Thin translucent arcs build into a density map; links that point back up the order stand out in the warning colour. Each node has a bar sized by its links. Horizontal or vertical; hover an arc, a bar or a group to light its links, click to hold it.",
+  "chartTypeKeys": [
+    "arcDiagramChart"
+  ],
+  "source": "fusedash-design-kit: arcDiagramChart",
+  "stack": "d3",
+  "lazyImport": "@ui9000/widgets/lazy/arc-diagram-chart",
+  "entry": "@ui9000/widgets/arc-diagram-chart",
+  "usageConditions": {
+    "host": "mcp-chat",
+    "notFor": "fusedash-editor",
+    "mapsExcluded": true
+  },
+  "allowedActions": [
+    "hover",
+    "select",
+    "filter",
+    "resize"
+  ],
+  "propsSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "data": {
+        "oneOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "source",
+                "target"
+              ],
+              "properties": {
+                "source": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "number"
+                },
+                "sourceGroup": {
+                  "type": "string"
+                },
+                "targetGroup": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "links"
+            ],
+            "properties": {
+              "links": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "source",
+                    "target"
+                  ],
+                  "properties": {
+                    "source": {
+                      "type": "string"
+                    },
+                    "target": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "number"
+                    },
+                    "sourceGroup": {
+                      "type": "string"
+                    },
+                    "targetGroup": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "nodeLabel": {
+                "type": "string"
+              },
+              "valueLabel": {
+                "type": "string"
+              },
+              "groupLabel": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "xAxe": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "[source field, target field, optional source group field, optional target group field]. Groups in order of first appearance, nodes in order of first appearance inside their group: the row order sets the line's order."
+              },
+              "yAxe": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "[optional weight field]. Without it every row counts once."
+              },
+              "axisDetails": {
+                "type": "object"
+              },
+              "palette": {
+                "type": "object",
+                "properties": {
+                  "customColors": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "hex"
+                      ],
+                      "properties": {
+                        "hex": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "view": {
+        "type": "string",
+        "enum": [
+          "horizontal",
+          "vertical"
+        ],
+        "default": "horizontal"
+      },
+      "showLegend": {
+        "type": "boolean",
+        "default": true
+      },
+      "showTooltip": {
+        "type": "boolean",
+        "default": true
+      },
+      "showControls": {
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "required": [
+      "data"
+    ]
+  }
+}

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.12.0 — 2026-12-03
+
 ### Added
 
 - **Motion**: every chart has an entrance, ported from UI9000's motion engine (`src/motion`, spec in `docs/motion-spec.md`). The card settles, the axes and grid draw, then the data builds (bars grow, lines trace, rings sweep, cells wave in, nodes pop); a data or option change glides keyed marks to their new place, a theme change crossfades, a resize never replays. A chart off-screen waits until it scrolls into view. Reduced motion, or `globalThis.__FD_MOTION__ = { enabled: false }`, shows it at once. The chord flow, chord network, gantt and reasoning orchestration charts get entrances of their own on the same engine.

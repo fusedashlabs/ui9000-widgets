@@ -21,7 +21,7 @@ import { dotStripStyles } from './styles.js';
 export class Ui9000DotStripChart extends Ui9000ChartElement {
   static override styles = [dotStripStyles, chartShellStyles];
 
-  /** The colour key at the top right (from 420px). */
+  /** The colour key at the top right (from 300px). */
   @property({ type: Boolean, attribute: 'show-legend' })
   showLegend = true;
 
@@ -36,6 +36,7 @@ export class Ui9000DotStripChart extends Ui9000ChartElement {
 
   /** The pinned category, kept here so it survives a redraw (a resize, new data, or the chip wrapping). */
   private _pinned: string | null = null;
+  private _pinnedSquare: string | null = null;
 
   private _resizeObserver?: ResizeObserver;
   private _raf = 0;
@@ -98,11 +99,14 @@ export class Ui9000DotStripChart extends Ui9000ChartElement {
       shades: dotStripShades(this.styleId(), mode),
       ink: dotStripInk(mode),
       pinned: this._pinned,
-      onPin: (category, relayout) => {
+      pinnedSquare: this._pinnedSquare,
+      onPin: (category, relayout, square) => {
         this._pinned = category;
+        this._pinnedSquare = square;
         if (relayout) this.scheduleDraw();
       },
       showKey: this.showLegend,
+      ...this.axisLabelHandlers(),
       summaryHost: this.shadowRoot?.querySelector<HTMLElement>('.ds-summary-header') ?? undefined,
       onHover: this.showTooltip
         ? ({ cell, period, event }) =>

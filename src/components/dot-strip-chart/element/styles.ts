@@ -28,30 +28,46 @@ export const dotStripStyles = css`
     min-height: 0;
   }
 
+  /* One row: the key keeps its place at the right and the column left of it takes what room remains. */
   .ds-top {
     display: flex;
     flex: none;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 8px 16px;
     align-items: center;
     justify-content: space-between;
     margin-top: 8px;
     font-size: 12px;
   }
-  /* The chip's line, where the summary sits when there is no header to hold it. */
+  /*
+   * Left of the key, top to bottom: the summary (when there is no header to hold it), the chip's line, and the
+   * "showing last N periods" note when the oldest periods give way.
+   */
   .ds-lead {
+    container-type: inline-size;
     display: flex;
-    flex-wrap: wrap;
-    gap: 4px 14px;
-    align-items: center;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 4px;
+    align-items: flex-start;
     min-width: 0;
   }
+  .ds-note {
+    white-space: nowrap;
+  }
   /*
-   * In the header the summary takes the line under the title. No gap above it: title and summary together are no
-   * taller than the menu button beside them, so the header keeps its height.
+   * In the header the summary takes the line under the title, 8px below it. That makes the header 7px taller than
+   * the menu button alone, so the chip's row gives up the same 7px above it: the colour key and the plot stay where
+   * they are, and the chip sits close under the summary, level with the top of the key.
    */
   .widget-header-main:has(> .widget-aside .ds-summary-header) {
-    row-gap: 0;
+    row-gap: 8px;
+  }
+  .widget-header:has(.ds-summary-header) ~ .widget-body .ds-top {
+    margin-top: 1px;
+  }
+  .widget-header:has(.ds-summary-header) ~ .widget-body .ds-lead {
+    align-self: flex-start;
   }
   .widget-header-main > .widget-aside:has(.ds-summary-header) {
     flex-basis: 100%;
@@ -98,12 +114,32 @@ export const dotStripStyles = css`
     height: 2px;
     border-radius: 1px;
   }
+  /* Short of room, the chip shortens the category's name instead of wrapping or pushing the key. */
   .ds-chip {
+    box-sizing: border-box;
+    max-width: 100%;
+    min-width: 0;
+    white-space: nowrap;
     display: inline-flex;
     gap: 6px;
     align-items: center;
     padding: 2px 4px 2px 8px;
     border-radius: 999px;
+  }
+  .ds-chip > * {
+    flex: none;
+  }
+  .ds-chip > .ds-chip-name {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* With little room the name matters more than how often it rose. */
+  @container (max-width: 240px) {
+    .ds-chip-note {
+      display: none;
+    }
   }
   .ds-chip-close {
     padding: 0 4px;
@@ -119,6 +155,7 @@ export const dotStripStyles = css`
   }
 
   .ds-key {
+    align-self: flex-start;
     display: flex;
     flex: none;
     flex-direction: column;

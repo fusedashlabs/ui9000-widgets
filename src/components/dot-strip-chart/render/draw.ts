@@ -2,6 +2,7 @@ import { select, type Selection } from 'd3-selection';
 import { curveMonotoneX, line } from 'd3-shape';
 
 import { motion } from '../../../motion/tag.js';
+import { DUR, EASE, motionSettings } from '../../../motion/tokens.js';
 import type { WidgetTheme } from '../../../types/index.js';
 import { truncateString } from '../../../utils/truncate.js';
 import {
@@ -24,7 +25,7 @@ import {
 const MIN_WIDTH = 120;
 const MIN_HEIGHT = 80;
 /** The colour key shows from this width. */
-const KEY_MIN_WIDTH = 420;
+const KEY_MIN_WIDTH = 300;
 
 export interface DotStripHover {
   cell: DotStripCell;
@@ -49,11 +50,19 @@ export interface RenderDotStripOptions {
   summaryHost?: HTMLElement;
   /** The category pinned when drawing starts, kept by the element across redraws. */
   pinned?: string | null;
+  /** The square that pinned it (`periodKey|category`), ringed so it can be found again among its category's. */
+  pinnedSquare?: string | null;
   /**
-   * After a click pins or releases a category. `relayout` is true when the chip wrapping onto a line of its own (or
-   * leaving it) changed the height above the plot: draw again, passing the pin back, so the plot fits.
+   * After a click pins, moves or releases the selection. `relayout` is true when the chip wrapping onto a line of
+   * its own (or leaving it) changed the height above the plot: draw again, passing the pin back, so the plot fits.
    */
-  onPin?: (category: string | null, relayout: boolean) => void;
+  onPin?: (category: string | null, relayout: boolean, square: string | null) => void;
+  /**
+   * The label tooltip (`axisLabelHandlers()` on the element): the pinned category's full name when the chip shortens
+   * it, and why the oldest periods are missing when the "showing last N periods" note is hovered.
+   */
+  onAxisLabelHover?: (text: string, event: MouseEvent) => void;
+  onAxisLabelLeave?: () => void;
   onHover?: (payload: DotStripHover) => void;
   onLeave?: () => void;
 }
@@ -86,7 +95,13 @@ export function renderDotStripChart(container: HTMLElement, options: RenderDotSt
 
   let hoveredCat: string | null = null;
   let pinnedCat: string | null = options.pinned && model.categories.includes(options.pinned) ? options.pinned : null;
+  let pinnedSquare: string | null = pinnedCat ? (options.pinnedSquare ?? null) : null;
   let chipFor: string | null = null;
+  let ringFor: string | null = null;
+  /** After the first paint: what changes then came from a click, and animates. */
+  let applied = false;
+  let reportedSquare: string | null = pinnedSquare;
+  let chipMotion: Animation | null = null;
   /** Set once the plot has its height, after which a pin that moves the chip asks for a relayout. */
   let sized = false;
   let hoveredCol: number | null = null;
@@ -102,19 +117,29 @@ export function renderDotStripChart(container: HTMLElement, options: RenderDotSt
   summary.selectAll('*').remove();
   summary.style('color', theme.text).style('font-family', theme.fontFamily);
   const showSummary = drawSummary(summary, shown.periods, shades, ink);
-  if (shown.dropped > 0) {
-    summary.append('span').attr('class', 'ds-stat').style('color', muted).text(`last ${shown.periods.length} periods`);
-  }
   showSummary(shown.periods.length - 1);
 
   // The chip keeps its line while nothing is pinned (hidden, holding its height), so pinning moves nothing.
   const chip = lead.append('span').attr('class', 'ds-chip').style('background', ink.band);
   paintChip(true);
+  // When the oldest periods give way so a column stays 4px wide, a note under the chip says how many are shown.
+  if (shown.dropped > 0) {
+    // one short line: the label tooltip does not wrap
+    const why = `The oldest ${shown.dropped} of ${model.periods.length} periods don't fit at this width.`;
+    const note = lead
+      .append('span')
+      .attr('class', 'ds-note')
+      .style('color', muted)
+      .text(`showing last ${shown.periods.length} periods`);
+    labelTip(note, () => why);
+  }
   if (options.showKey !== false && width >= KEY_MIN_WIDTH) drawKey(top, model.scale, shades, muted);
 
   const body = root.append('div').attr('class', 'ds-body');
   const topHeight = (top.node() as HTMLDivElement).getBoundingClientRect().height;
-  const plotHeight = Math.max(0, Math.floor(height - topHeight - 14));
+  // where the plot starts, margins included, as laid out (the row above it sits closer when the header holds the summary)
+  const above = (body.node() as HTMLDivElement).getBoundingClientRect().top - container.getBoundingClientRect().top;
+  const plotHeight = Math.max(0, Math.floor(height - above));
   sized = true;
 
   const layout = layoutDotStrip(model, width, plotHeight);
@@ -130,6 +155,7 @@ export function renderDotStripChart(container: HTMLElement, options: RenderDotSt
     .attr('aria-label', `${model.labels.category} rising and falling per period, ${periods.length} periods`)
     .on('click', () => {
       pinnedCat = null;
+      pinnedSquare = null;
       apply();
     })
     .on('mouseleave', () => {
@@ -231,16 +257,21 @@ export function renderDotStripChart(container: HTMLElement, options: RenderDotSt
       .attr('text-anchor', 'end')
       .attr('font-size', 10)
       .attr('fill', muted)
-      .text('Unch.');
+      // the narrow margin (under 360px) has no room for the word
+      .text(left >= 44 ? 'Unch.' : '±0');
   }
   motion(leftAxis.selectAll<SVGTextElement, unknown>('text'), 'axis');
 
   // The squares. A column comes in together, the columns wave in left to right.
   const cells = svg.append('g').attr('class', 'ds-cells');
+  const squares = new Map<string, { x: number; y: number; col: number }>();
+  // the pinned square's outline, over the squares and under the balance line
+  const ring = svg.append('g').attr('class', 'ds-ring').attr('pointer-events', 'none');
   const byCategory = new Map<string, Array<{ el: SVGRectElement; fill: string; opacity: number }>>();
   const paintCell = (c: DotStripCell, period: DotStripPeriod, i: number, y: number): void => {
     const fill = c.value === 0 ? ink.flat : shades[binOf(c.value, model.scale)]!;
     const opacity = c.value === 0 ? 0.8 : 1;
+    const square = `${period.key}|${c.category}`;
     const rect = cells
       .append('rect')
       .attr('x', dotX(i))
@@ -265,10 +296,18 @@ export function renderDotStripChart(container: HTMLElement, options: RenderDotSt
       })
       .on('click', (event: MouseEvent) => {
         event.stopPropagation();
-        pinnedCat = pinnedCat === c.category ? null : c.category;
+        // the ringed square again releases; any other square pins its category and takes the ring
+        if (pinnedSquare === square) {
+          pinnedCat = null;
+          pinnedSquare = null;
+        } else {
+          pinnedCat = c.category;
+          pinnedSquare = square;
+        }
         apply();
       });
-    motion(rect, 'cell', { i, slot: i, key: `${period.key}|${c.category}` });
+    squares.set(square, { x: dotX(i), y, col: i });
+    motion(rect, 'cell', { i, slot: i, key: square });
     const list = byCategory.get(c.category) ?? [];
     list.push({ el: rect.node()!, fill, opacity });
     byCategory.set(c.category, list);
@@ -356,16 +395,28 @@ export function renderDotStripChart(container: HTMLElement, options: RenderDotSt
   }
 
   /** The pinned category with how often it rose; rebuilt only when the pin changes. */
-  function paintChip(first = false): void {
-    if (pinnedCat === chipFor && !first) return;
+  /** Returns whether the chip changed the room above the plot, or null when nothing changed (or not yet sized). */
+  function paintChip(first = false): boolean | null {
+    if (pinnedCat === chipFor && !first) return null;
     chipFor = pinnedCat;
-    chip.selectAll('*').remove();
-    (chip.node() as HTMLSpanElement).style.visibility = pinnedCat ? '' : 'hidden';
+    if (!first) options.onAxisLabelLeave?.();
+    const el = chip.node() as HTMLSpanElement;
+    chipMotion?.cancel();
+    chipMotion = null;
     if (!pinnedCat) {
       chip.attr('aria-hidden', 'true');
-      fillChip(chip, '\u00a0', '');
+      // first paint: something the height of a chip, to hold the line; on release the last chip stays to fade out
+      if (first) {
+        chip.selectAll('*').remove();
+        fillChip(chip, '\u00a0', '');
+      }
+      if (sized) chipMotion = animateChip(el, false);
+      if (!chipMotion) el.style.visibility = 'hidden';
+      else chipMotion.onfinish = () => (el.style.visibility = 'hidden');
     } else {
+      chip.selectAll('*').remove();
       chip.attr('aria-hidden', null);
+      el.style.visibility = '';
       const { up, seen } = pinnedStats(pinnedCat);
       fillChip(chip, pinnedCat, `rose in ${up} of ${seen}`);
       chip
@@ -378,19 +429,42 @@ export function renderDotStripChart(container: HTMLElement, options: RenderDotSt
         .on('click', (event: MouseEvent) => {
           event.stopPropagation();
           pinnedCat = null;
+          pinnedSquare = null;
           apply();
         });
+      // a click brings it in; a redraw that already has the pin just shows it
+      if (sized) chipMotion = animateChip(el, true);
     }
     // the first paint comes before the plot is sized; after that, a chip too wide for its line asks for more room
-    if (!sized) return;
+    if (!sized) return null;
     const now = (top.node() as HTMLDivElement).getBoundingClientRect().height;
-    options.onPin?.(pinnedCat, Math.abs(now - topHeight) > 0.5);
+    return Math.abs(now - topHeight) > 0.5;
+  }
+
+  /** Shows the label tooltip over `el` while the pointer is on it, with whatever `text` returns (null: nothing). */
+  function labelTip(el: Span, text: (node: HTMLSpanElement) => string | null): void {
+    const show = (event: MouseEvent): void => {
+      const t = text(el.node() as HTMLSpanElement);
+      if (t) options.onAxisLabelHover?.(t, event);
+    };
+    el.on('mouseenter', show)
+      .on('mousemove', show)
+      .on('mouseleave', () => options.onAxisLabelLeave?.());
   }
 
   function fillChip(el: Span, category: string, note: string): void {
     el.append('span').attr('class', 'ds-swatch').style('background', ink.strong);
-    el.append('span').attr('title', category).text(truncateString(category, 24));
-    el.append('span').style('color', muted).text(note);
+    const shortName = truncateString(category, 24);
+    const name = el.append('span').attr('class', 'ds-chip-name').text(shortName);
+    const count = el.append('span').attr('class', 'ds-chip-note').style('color', muted).text(note);
+    // Whatever the chip leaves out: the full name when it is cut (to 24 characters, or clipped for want of room),
+    // and "rose in N of M" when a narrow chart hides it.
+    labelTip(name, (node) => {
+      const cut = shortName !== category || node.scrollWidth > node.clientWidth;
+      const countHidden = note !== '' && getComputedStyle(count.node() as HTMLSpanElement).display === 'none';
+      if (countHidden) return `${category} — ${note}`;
+      return cut ? category : null;
+    });
   }
 
   function apply(): void {
@@ -399,7 +473,48 @@ export function renderDotStripChart(container: HTMLElement, options: RenderDotSt
     paintMarks();
     paintBalance(fi);
     showSummary(fi);
-    paintChip();
+    const relayout = paintChip();
+    paintRing();
+    // Reading the ringed square's column (the pointer on the column, not on a square): the ring steps aside and the
+    // square shows plain. On a square, the ring stays.
+    const ringCol = pinnedSquare ? squares.get(pinnedSquare)?.col : undefined;
+    ring.attr('display', hoveredCat === null && hoveredCol !== null && hoveredCol === ringCol ? 'none' : null);
+    if (sized && (relayout !== null || pinnedSquare !== reportedSquare)) {
+      reportedSquare = pinnedSquare;
+      options.onPin?.(pinnedCat, relayout ?? false, pinnedSquare);
+    }
+    applied = true;
+  }
+
+  /**
+   * An outline around the square that was clicked, in the marked squares' ink, kept off its neighbours by a band of
+   * the surface colour: the one square of its category that stands out. A click brings it in, settling onto the
+   * square; a redraw that already has it just shows it.
+   */
+  function paintRing(): void {
+    if (pinnedSquare === ringFor) return;
+    const arriving = applied;
+    ringFor = pinnedSquare;
+    ring.selectAll('*').remove();
+    const at = pinnedSquare ? squares.get(pinnedSquare) : undefined;
+    if (!at) return;
+    const space = Math.max(1, dot * 0.18);
+    const stroke = Math.max(1, Math.min(2, dot * 0.2));
+    const o = space + stroke / 2;
+    const outline = (colour: string, widthPx: number) =>
+      ring
+        .append('rect')
+        .attr('x', at.x - o)
+        .attr('y', at.y - o)
+        .attr('width', dot + 2 * o)
+        .attr('height', dot + 2 * o)
+        .attr('rx', dot * 0.3 + o)
+        .attr('fill', 'none')
+        .attr('stroke', colour)
+        .attr('stroke-width', widthPx);
+    outline(halo, 2 * o + 1);
+    outline(ink.strong, stroke);
+    if (arriving) animateRing(ring.node() as SVGGElement);
   }
 
   apply();
@@ -462,4 +577,37 @@ function drawKey(top: Div, scale: number, shades: string[], muted: string): void
   const pct = String(scale);
   for (const text of [`−${pct}%`, '0%', `+${pct}%`]) labels.append('span').text(text);
   motion(key, 'fade');
+}
+
+/**
+ * The pinned chip arriving (a small pop, so the eye catches it) or leaving (a quick fade). Follows the motion
+ * settings every chart does — the Storybook switch and `prefers-reduced-motion` — and returns null when off.
+ */
+function animateChip(el: HTMLElement, arriving: boolean): Animation | null {
+  const { enabled, speed } = motionSettings();
+  if (!enabled) return null;
+  return arriving
+    ? el.animate(
+        [
+          { opacity: 0, transform: 'translateY(3px) scale(0.92)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: DUR.legendItem * speed, easing: EASE.pop },
+      )
+    : el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140 * speed, easing: EASE.exit, fill: 'forwards' });
+}
+
+/** The ring closing in on its square: starts wide and faint, settles at the square's edge. */
+function animateRing(el: SVGGElement): void {
+  const { enabled, speed } = motionSettings();
+  if (!enabled) return;
+  el.style.transformBox = 'fill-box';
+  el.style.transformOrigin = 'center';
+  el.animate(
+    [
+      { opacity: 0, transform: 'scale(1.8)' },
+      { opacity: 1, transform: 'scale(1)' },
+    ],
+    { duration: DUR.legendItem * speed, easing: EASE.out },
+  );
 }

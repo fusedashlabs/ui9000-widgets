@@ -27,7 +27,7 @@ const dotStrip: ChartConfig = {
     },
   ],
   controls: [
-    { property: 'showLegend', type: 'boolean', default: true, description: 'The colour key, in the header under the title at the right.' },
+    { property: 'showLegend', type: 'boolean', default: true, description: 'The colour key at the top right, from 300px wide.' },
     { property: 'showTooltip', type: 'boolean', default: true, description: 'The category and its change in a tooltip when hovering a square.' },
     ...HEADER_CONTROLS,
   ],

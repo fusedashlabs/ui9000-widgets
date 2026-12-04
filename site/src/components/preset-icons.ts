@@ -342,6 +342,25 @@ const ICONS = {
       svg`<path d="M${x} 2C${x + [2, 1, 3][i]} 6 ${x + [5, 4, 4][i]} 9 ${x + [4, 5, 3][i]} 13S${x + 1} 19 ${x} 22C${x - 1} 19 ${x - [4, 5, 3][i]} 17 ${x - [4, 5, 3][i]} 13S${x - [2, 1, 3][i]} 6 ${x} 2Z" fill="currentColor" stroke="none" opacity=${i === 1 ? SECOND : 1} />`,
   )}`,
 
+  /** Heat strip: a row per category, cells along the value axis shaded by how many fall there. */
+  'heat-strip': svg`${[
+    [1, [0.25, 0.6, 1, 0.8, 0.45, 0.25]],
+    [3, [0.3, 0.7, 1, 1, 0.6, 0.35, 0.25, 0.25]],
+    [0, [0.45, 1, 0.6, 0.3]],
+    [4, [0.25, 0.45, 0.8, 1, 0.7, 0.45, 0.25]],
+  ].map(([start, shades], row) =>
+    (shades as number[]).map((o, k) => tile(4 + ((start as number) + k) * 2.9, 2.5 + row * 5, 2.6, 4, o)),
+  )}`,
+
+  /** Heat strip, Few: fewer rows, wider cells. */
+  'heat-strip-few': svg`${[
+    [0, [0.35, 1, 0.7, 0.35]],
+    [2, [0.3, 0.6, 1, 0.8, 0.45, 0.3]],
+    [1, [0.45, 1, 1, 0.45]],
+  ].map(([start, shades], row) =>
+    (shades as number[]).map((o, k) => tile(4 + ((start as number) + k) * 4, 3 + row * 6.5, 3.6, 5, o)),
+  )}`,
+
   /** Scatter: dots of two groups spread along a rising cloud. */
   dots: svg`${guide()}${[
     [6, 17], [9, 15], [12, 16], [15, 12], [19, 13], [23, 9], [27, 10], [31, 6], [34, 5],
@@ -418,6 +437,18 @@ const ICONS = {
 
   /** Gantt: tasks as bars down a timeline, each starting where the one it waits for ends. */
   gantt: svg`<rect x="4" y="3" width="10" height="3.5" rx="1" fill="currentColor" stroke="none" /><rect x="12" y="9" width="12" height="3.5" rx="1" fill="currentColor" stroke="none" opacity=${SECOND} /><rect x="22" y="15" width="14" height="3.5" rx="1" fill="currentColor" stroke="none" opacity=${SECOND} /><path d="M14 4.75H16V10.75M24 10.75H26V16.75" stroke-width="1" opacity=${GUIDE} stroke-dasharray="2 2" />`,
+
+  /** Dot strip: columns of squares stacked up from a zero line (rose) and down from it (fell, at 45%). */
+  'dot-strip': svg`${guide(12)}${[[3, 1], [2, 2], [1, 3], [2, 1], [3, 0], [4, 1]].map(([up, down], col) => [
+    ...Array.from({ length: up! }, (_, k) => tile(5 + col * 5.4, 12 - (k + 1) * 3.2 + 0.4, 2.6, 2.6)),
+    ...Array.from({ length: down! }, (_, k) => tile(5 + col * 5.4, 12 + k * 3.2 + 0.6, 2.6, 2.6, SECOND)),
+  ])}`,
+
+  /** Dot strip, Few: fewer, larger squares, more of them falling. */
+  'dot-strip-few': svg`${guide(10)}${[[2, 1], [1, 2], [0, 3], [1, 2]].map(([up, down], col) => [
+    ...Array.from({ length: up! }, (_, k) => tile(6 + col * 8, 10 - (k + 1) * 4.5 + 0.5, 4, 4)),
+    ...Array.from({ length: down! }, (_, k) => tile(6 + col * 8, 10 + k * 4.5 + 0.75, 4, 4, SECOND)),
+  ])}`,
 
   /** Waterfall: a starting total, steps up and down floating on it, and an end total. */
   waterfall: svg`${guide()}${bar(4, FLOOR, 9, 4)}${bar(10, 9, 5, 4, SECOND)}${bar(16, 5, 12, 4, SECOND)}${bar(22, 12, 8, 4, SECOND)}${bar(28, 8, 14, 4, SECOND)}${bar(

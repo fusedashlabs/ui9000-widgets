@@ -1221,22 +1221,30 @@ export function playUpdate(root: HTMLElement, snap: Snapshot, settings: MotionSe
   ghost.setAttribute('aria-hidden', 'true');
   ghost.style.cssText = `position:absolute;left:${root.offsetLeft}px;top:${root.offsetTop}px;width:${root.offsetWidth}px;height:${root.offsetHeight}px;pointer-events:none;overflow:hidden;`;
   ghost.append(...snap.ghost);
-  root.append(ghost);
-  // 'both': at rest the ghost is opaque; it must stay faded out until it is removed
-  play(tl, ghost, [{ opacity: 1 }, { opacity: 0 }], { delay: 0, duration: DUR.crossfade, easing: EASE.exit, fill: 'both' });
-
-  tl.cleanup(() => ghost.remove());
-  tl.ticker((elapsed) => {
-    if (elapsed >= DUR.crossfade * tl.speed + 20) {
-      ghost.remove();
-      return false;
-    }
-    return true;
-  }, DUR.crossfade + 20);
+  /*
+   * Which old copies show is settled before the ghost enters the page. Marks carry an opacity transition (hover
+   * dimming), so a copy laid out hidden and shown a moment later would fade back in from nothing while the ghost
+   * fades out: the old picture would blink. Measuring the new marks below lays the page out, so the ghost goes in
+   * only after the copies have their final opacity.
+   */
+  const enter = () => {
+    root.append(ghost);
+    // 'both': at rest the ghost is opaque; it must stay faded out until it is removed
+    play(tl, ghost, [{ opacity: 1 }, { opacity: 0 }], { delay: 0, duration: DUR.crossfade, easing: EASE.exit, fill: 'both' });
+    tl.cleanup(() => ghost.remove());
+    tl.ticker((elapsed) => {
+      if (elapsed >= DUR.crossfade * tl.speed + 20) {
+        ghost.remove();
+        return false;
+      }
+      return true;
+    }, DUR.crossfade + 20);
+  };
 
   if (kind === 'theme') {
     // every old copy dissolves: colours crossfade
     snap.copies.forEach((c) => (c.style.opacity = ''));
+    enter();
     return tl;
   }
 
@@ -1287,6 +1295,7 @@ export function playUpdate(root: HTMLElement, snap: Snapshot, settings: MotionSe
   snap.copies.forEach((copy, key) => {
     if (!kept.has(key)) copy.style.opacity = '';
   });
+  enter();
   // marks that are new in this state grow in quietly under the dissolving old picture (to their own opacity)
 
   const restingOpacity = fresh.map((el) => parseFloat(getComputedStyle(el).opacity) || 1);

@@ -169,6 +169,23 @@ describe('ChartMotion updates', () => {
     expect(opacityOf('b')).toBe(''); // gone: dissolves
   });
 
+  it('shows the copies that dissolve before the ghost enters the page, so none fades back in from nothing', () => {
+    motion.dataChanged();
+    const snap = motion.before(marks);
+    marks.innerHTML = '<div><p data-m="label" data-m-key="a">a</p></div>';
+    stubMissingSvgClasses();
+    marks.querySelector('p')!.getBoundingClientRect = () => new DOMRect(50, 0, 10, 10);
+    const append = marks.append.bind(marks);
+    let gone: string | undefined;
+    marks.append = (...nodes: (Node | string)[]) => {
+      const ghost = nodes.find((n): n is HTMLElement => n instanceof HTMLElement && n.classList.contains('fd-motion-ghost'));
+      if (ghost) gone = (ghost.querySelector('[data-m-key="b"]') as HTMLElement).style.opacity;
+      append(...nodes);
+    };
+    motion.after(marks, snap, null);
+    expect(gone).toBe('');
+  });
+
   describe('replayEntrance', () => {
     let frames: FrameRequestCallback[];
     let animate: ReturnType<typeof vi.fn>;

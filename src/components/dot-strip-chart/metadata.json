@@ -1,0 +1,170 @@
+{
+  "id": "dot-strip-chart",
+  "tag": "ui9000-dot-strip-chart",
+  "title": "Dot Strip",
+  "description": "Chat-optimized winners-and-losers strip in D3: one column per period, one square per category, stacked up when it rose and down when it fell, shaded by how much. A line follows rising minus falling and stretches where more fell than rose are shaded. Hover a square to follow its category across the periods; click to pin it.",
+  "chartTypeKeys": [
+    "dotStripChart"
+  ],
+  "source": "fusedash-design-kit: dotStripChart",
+  "stack": "d3",
+  "lazyImport": "@ui9000/widgets/lazy/dot-strip-chart",
+  "entry": "@ui9000/widgets/dot-strip-chart",
+  "usageConditions": {
+    "host": "mcp-chat",
+    "notFor": "fusedash-editor",
+    "mapsExcluded": true
+  },
+  "allowedActions": [
+    "hover",
+    "select",
+    "resize"
+  ],
+  "propsSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "data": {
+        "oneOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "period",
+                "category",
+                "change"
+              ],
+              "properties": {
+                "period": {
+                  "type": [
+                    "string",
+                    "number"
+                  ],
+                  "description": "A date (ISO, or epoch ms) or a plain label kept in data order."
+                },
+                "category": {
+                  "type": "string"
+                },
+                "change": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Change against the previous period in percent points (0.16 is +0.16%). 0 is unchanged; null is skipped."
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "changes"
+            ],
+            "properties": {
+              "changes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "period",
+                    "category",
+                    "change"
+                  ],
+                  "properties": {
+                    "period": {
+                      "type": [
+                        "string",
+                        "number"
+                      ]
+                    },
+                    "category": {
+                      "type": "string"
+                    },
+                    "change": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "labels": {
+                "type": "object",
+                "properties": {
+                  "period": {
+                    "type": "string"
+                  },
+                  "category": {
+                    "type": "string"
+                  },
+                  "change": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "xAxe": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "[period, category]."
+              },
+              "yAxe": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "[change], in percent points."
+              },
+              "groupBy": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ],
+                "description": "The category field, when xAxe names only the period."
+              },
+              "axisDetails": {
+                "type": "object"
+              }
+            }
+          }
+        ]
+      },
+      "showLegend": {
+        "type": "boolean",
+        "default": true,
+        "description": "The colour key at the top right, from 300px."
+      },
+      "showTooltip": {
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "required": [
+      "data"
+    ]
+  }
+}

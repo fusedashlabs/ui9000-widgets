@@ -72,7 +72,7 @@ const preview: Preview = {
           'Ordered series',
           ['Step line', 'Spark line', 'Spark area', 'Scatter sparkline'],
           'Distribution',
-          ['Histogram', 'Box plot', 'Violin'],
+          ['Histogram', 'Box plot', 'Violin', 'Heat Strip'],
           'Two measures',
           ['Scatter', 'Bubble'],
           'Two-way magnitude',

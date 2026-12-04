@@ -39,6 +39,7 @@ import chordFlowMeta from '../../chord-flow-chart/metadata.json';
 import chordNetworkMeta from '../../chord-network-chart/metadata.json';
 import ganttMeta from '../../gantt-chart/metadata.json';
 import dotStripMeta from '../../dot-strip-chart/metadata.json';
+import heatStripMeta from '../../heat-strip-chart/metadata.json';
 import scatterPlotMeta from '../../scatter-plot-chart/metadata.json';
 import scatterSparklineMeta from '../../scatter-sparkline-chart/metadata.json';
 import sparkAreaMeta from '../../spark-area-chart/metadata.json';
@@ -110,6 +111,7 @@ const METADATA: ChartMetadataLike[] = [
   chordNetworkMeta,
   ganttMeta,
   dotStripMeta,
+  heatStripMeta,
   scatterPlotMeta,
   scatterSparklineMeta,
   sparkAreaMeta,

@@ -108,6 +108,7 @@ const CHART_CATEGORIES: Omit<CategoryEntry, 'section'>[] = [
       type('Histogram', ['bins', 'frequency']),
       type('Box plot', ['box and whisker', 'quartiles']),
       type('Violin', ['density', 'kde']),
+      type('Heat strip', ['range heatmap', 'distribution by category', 'latency']),
     ],
     preview: { typeId: 'histogram', load: () => asStoryModule(import('../../src/stories/HistogramChart.stories.js')), story: 'Single' },
   },

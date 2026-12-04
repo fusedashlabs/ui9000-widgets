@@ -120,6 +120,10 @@
       "types": "./dist/components/dot-strip-chart/index.d.ts",
       "import": "./dist/components/dot-strip-chart/index.js"
     },
+    "./heat-strip-chart": {
+      "types": "./dist/components/heat-strip-chart/index.d.ts",
+      "import": "./dist/components/heat-strip-chart/index.js"
+    },
     "./parallel-coordinates-chart": {
       "types": "./dist/components/parallel-coordinates-chart/index.d.ts",
       "import": "./dist/components/parallel-coordinates-chart/index.js"
@@ -331,6 +335,10 @@
     "./lazy/dot-strip-chart": {
       "types": "./dist/lazy/dot-strip-chart.d.ts",
       "import": "./dist/lazy/dot-strip-chart.js"
+    },
+    "./lazy/heat-strip-chart": {
+      "types": "./dist/lazy/heat-strip-chart.d.ts",
+      "import": "./dist/lazy/heat-strip-chart.js"
     },
     "./lazy/parallel-coordinates-chart": {
       "types": "./dist/lazy/parallel-coordinates-chart.d.ts",

@@ -81,6 +81,10 @@ const entries = {
     __dirname,
     'src/components/dot-strip-chart/index.ts',
   ),
+  'components/heat-strip-chart/index': resolve(
+    __dirname,
+    'src/components/heat-strip-chart/index.ts',
+  ),
   'components/parallel-coordinates-chart/index': resolve(
     __dirname,
     'src/components/parallel-coordinates-chart/index.ts',
@@ -218,6 +222,7 @@ const entries = {
   'lazy/chord-network-chart': resolve(__dirname, 'src/lazy/chord-network-chart.ts'),
   'lazy/gantt-chart': resolve(__dirname, 'src/lazy/gantt-chart.ts'),
   'lazy/dot-strip-chart': resolve(__dirname, 'src/lazy/dot-strip-chart.ts'),
+  'lazy/heat-strip-chart': resolve(__dirname, 'src/lazy/heat-strip-chart.ts'),
   'lazy/parallel-coordinates-chart': resolve(
     __dirname,
     'src/lazy/parallel-coordinates-chart.ts',

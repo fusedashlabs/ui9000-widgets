@@ -342,6 +342,25 @@ const ICONS = {
       svg`<path d="M${x} 2C${x + [2, 1, 3][i]} 6 ${x + [5, 4, 4][i]} 9 ${x + [4, 5, 3][i]} 13S${x + 1} 19 ${x} 22C${x - 1} 19 ${x - [4, 5, 3][i]} 17 ${x - [4, 5, 3][i]} 13S${x - [2, 1, 3][i]} 6 ${x} 2Z" fill="currentColor" stroke="none" opacity=${i === 1 ? SECOND : 1} />`,
   )}`,
 
+  /** Heat strip: a row per category, cells along the value axis shaded by how many fall there. */
+  'heat-strip': svg`${[
+    [1, [0.25, 0.6, 1, 0.8, 0.45, 0.25]],
+    [3, [0.3, 0.7, 1, 1, 0.6, 0.35, 0.25, 0.25]],
+    [0, [0.45, 1, 0.6, 0.3]],
+    [4, [0.25, 0.45, 0.8, 1, 0.7, 0.45, 0.25]],
+  ].map(([start, shades], row) =>
+    (shades as number[]).map((o, k) => tile(4 + ((start as number) + k) * 2.9, 2.5 + row * 5, 2.6, 4, o)),
+  )}`,
+
+  /** Heat strip, Few: fewer rows, wider cells. */
+  'heat-strip-few': svg`${[
+    [0, [0.35, 1, 0.7, 0.35]],
+    [2, [0.3, 0.6, 1, 0.8, 0.45, 0.3]],
+    [1, [0.45, 1, 1, 0.45]],
+  ].map(([start, shades], row) =>
+    (shades as number[]).map((o, k) => tile(4 + ((start as number) + k) * 4, 3 + row * 6.5, 3.6, 5, o)),
+  )}`,
+
   /** Scatter: dots of two groups spread along a rising cloud. */
   dots: svg`${guide()}${[
     [6, 17], [9, 15], [12, 16], [15, 12], [19, 13], [23, 9], [27, 10], [31, 6], [34, 5],

@@ -194,6 +194,29 @@ export const SEQUENTIAL: Record<ChartStyleId, string[]> = {
   palette5: ['#DBF1FC', '#B8E2F8', '#94D4F4', '#70C5F1', '#4CB7EE', '#26A7EA', '#0098E6'],
 };
 
+/**
+ * Client `SequentialColors2` and `SequentialColors3` — low → high. Ramp 2 is the teal one in `default`, ramp 3 the
+ * orange one; charts that diverge read one per side (the dot strip: rising on 2, falling on 3). The client has
+ * no `palette5` set for them, so that style takes `default`'s.
+ */
+export const SEQUENTIAL_2: Record<ChartStyleId, string[]> = {
+  default: ['#D1F9F0', '#ADF4E5', '#87EFD9', '#62EBCD', '#40E6C2', '#36C4A5', '#2DA38A'],
+  palette1: ['#DEEFB1', '#CEE78B', '#B8DB55', '#AAD535', '#95CA02', '#88B802', '#6A8F01'],
+  palette2: ['#B8EDFA', '#96E4F7', '#66D7F4', '#49D0F1', '#1BC4EE', '#19B2D9', '#138BA9'],
+  palette3: ['#DAE9ED', '#C8DEE4', '#AFCFD7', '#9FC6D0', '#87B8C4', '#7BA7B2', '#60838B'],
+  palette4: ['#6FB5E9', '#4BA3E3', '#338BCC', '#267FC1', '#1A73B5', '#0E67AA', '#025B9E'],
+  palette5: ['#D1F9F0', '#ADF4E5', '#87EFD9', '#62EBCD', '#40E6C2', '#36C4A5', '#2DA38A'],
+};
+
+export const SEQUENTIAL_3: Record<ChartStyleId, string[]> = {
+  default: ['#FFE3D3', '#FFCEB0', '#FFB78B', '#FFA168', '#FFA168', '#D9773C', '#B56332'],
+  palette1: ['#F1C1BE', '#EAA39E', '#E17A72', '#DB6057', '#D2382D', '#BF3329', '#952820'],
+  palette2: ['#CEC6F5', '#B7ABF0', '#9684EA', '#816DE5', '#6248DF', '#5942CB', '#46339E'],
+  palette3: ['#E7DFD2', '#DBD0BD', '#CABB9F', '#C0AD8C', '#B0996F', '#A08B65', '#7D6D4F'],
+  palette4: ['#DB9326', '#D58000', '#BD6800', '#A45000', '#8C3800', '#732000', '#671400'],
+  palette5: ['#FFE3D3', '#FFCEB0', '#FFB78B', '#FFA168', '#FFA168', '#D9773C', '#B56332'],
+};
+
 /** Same rule as the client: ≤2 → Q2, 3–4 → Q4, >4 → Q12. */
 export function qualitativePalette(styleId: ChartStyleId, count: number): string[] {
   const set = QUALITATIVE[styleId] ?? QUALITATIVE.default;
@@ -202,6 +225,7 @@ export function qualitativePalette(styleId: ChartStyleId, count: number): string
   return set.q2;
 }
 
-export function sequentialPalette(styleId: ChartStyleId): string[] {
-  return SEQUENTIAL[styleId] ?? SEQUENTIAL.default;
+export function sequentialPalette(styleId: ChartStyleId, ramp: 1 | 2 | 3 = 1): string[] {
+  const set = ramp === 2 ? SEQUENTIAL_2 : ramp === 3 ? SEQUENTIAL_3 : SEQUENTIAL;
+  return set[styleId] ?? set.default;
 }

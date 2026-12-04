@@ -23,6 +23,7 @@ export {
   loadChordFlowChart,
   loadChordNetworkChart,
   loadGanttChart,
+  loadDotStripChart,
   loadParallelCoordinatesChart,
   loadPieChart,
   loadBandUtilizationChart,
@@ -130,6 +131,7 @@ import {
   Ui9000ChordNetworkChart,
 } from './components/chord-network-chart/index.js';
 import { registerGanttChart, Ui9000GanttChart } from './components/gantt-chart/index.js';
+import { registerDotStripChart, Ui9000DotStripChart } from './components/dot-strip-chart/index.js';
 import {
   registerParallelCoordinatesChart,
   Ui9000ParallelCoordinatesChart,
@@ -338,6 +340,8 @@ export {
   registerChordNetworkChart,
   Ui9000GanttChart,
   registerGanttChart,
+  Ui9000DotStripChart,
+  registerDotStripChart,
   Ui9000ParallelCoordinatesChart,
   registerParallelCoordinatesChart,
   Ui9000PieChart,
@@ -451,6 +455,7 @@ export function registerAllCharts(): void {
   registerChordFlowChart();
   registerChordNetworkChart();
   registerGanttChart();
+  registerDotStripChart();
   registerParallelCoordinatesChart();
   registerPieChart();
   registerBandUtilizationChart();
@@ -720,6 +725,20 @@ export {
   type GanttTaskDatum,
   ganttChartMetadata,
 } from './components/gantt-chart/index.js';
+
+export {
+  normalizeDotStripData,
+  renderDotStripChart,
+  dotStripShades,
+  type DotStripDatum,
+  type DotStripFusePayload,
+  type DotStripGraphPayload,
+  type DotStripHover,
+  type DotStripInput,
+  type DotStripModel,
+  type DotStripPeriod,
+  dotStripChartMetadata,
+} from './components/dot-strip-chart/index.js';
 
 export {
   normalizeParallelCoordinatesData,

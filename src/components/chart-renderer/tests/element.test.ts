@@ -80,6 +80,22 @@ describe('Ui9000ChartRenderer', () => {
         ],
       },
     ],
+    [
+      'ui9000-dot-strip-chart',
+      '.ds-cells rect',
+      {
+        chartType: 'dotStripChart',
+        name: 'dot-strip-chart',
+        xAxe: ['month', 'product'],
+        yAxe: ['change'],
+        data: [
+          { month: '2026-10-01', product: 'Tablet', change: 1.2 },
+          { month: '2026-10-01', product: 'Webcam', change: -0.4 },
+          { month: '2026-11-01', product: 'Tablet', change: -0.8 },
+          { month: '2026-11-01', product: 'Webcam', change: 0 },
+        ],
+      },
+    ],
   ])('mounts %s for the widget object show_workspace stores', async (tag, plot, widget) => {
     const host = document.createElement('ui9000-chart-renderer');
     host.setAttribute('data', JSON.stringify(widget));

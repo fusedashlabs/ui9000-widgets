@@ -158,6 +158,13 @@ const CHART_CATEGORIES: Omit<CategoryEntry, 'section'>[] = [
     preview: { typeId: 'waterfall', load: () => asStoryModule(import('../../src/stories/WaterfallChart.stories.js')), story: 'Horizontal' },
   },
   {
+    id: 'change',
+    label: 'Change',
+    description: 'Count what rose and what fell in each period, and by how much.',
+    types: [type('Dot strip', ['winners and losers', 'gainers', 'decliners', 'breadth', 'advance decline'])],
+    preview: { typeId: 'dot-strip', load: () => asStoryModule(import('../../src/stories/DotStripChart.stories.js')), story: 'Few' },
+  },
+  {
     id: 'schedule',
     label: 'Schedule',
     description: 'Plan work over time: tasks in phases, how long each takes and what waits for what.',

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added
+
+- **dot-strip-chart** (`ui9000-dot-strip-chart`, chartType `dotStripChart`): the Dot Strip design ("winners and losers"). One column per period, one rounded square per category: the ones that rose stack up from the zero line, the ones that fell stack down, the unchanged sit in their own row at the bottom, the biggest changes furthest from zero. The shade is the size of the change, in eight steps from the page's sequential ramps 3 (falling) and 2 (rising), saturating at a round number near the 95th percentile; the key at the top right shows it. A line follows rising minus falling (a 3-period average from 24 periods) with the latest value in a pill, and stretches of two periods or more where more fell than rose are shaded and labelled NET DECLINE. Hover a square to mark its category in every column, hover a column to read it in the summary above, click a square to pin its category with how often it rose. When columns would be narrower than 4 px only the latest periods are shown. It takes a list of `{ period, category, change }`, a payload with `changes`, or a FuseDash widget (`xAxe` [period, category], `yAxe` [change]). It ships from the package root, `./dot-strip-chart` and `./lazy/dot-strip-chart`; `registerAllCharts` registers it, and it has a page in the docs site under a new Change category. D3 and SVG, no new dependencies.
+- **chart-theme**: `SEQUENTIAL_2` and `SEQUENTIAL_3`, the client's `SequentialColors2` and `SequentialColors3` per page style; `sequentialPalette(styleId, ramp)` reads them.
+
 ## 0.12.0 — 2026-12-03
 
 ### Added

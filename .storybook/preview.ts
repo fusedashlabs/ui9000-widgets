@@ -81,6 +81,8 @@ const preview: Preview = {
           ['Radar', 'Parallel coordinates'],
           'Flow',
           'Contribution',
+          'Change',
+          ['Dot Strip'],
           'Spatial',
           'Graph',
           'Headline',

@@ -116,6 +116,10 @@
       "types": "./dist/components/gantt-chart/index.d.ts",
       "import": "./dist/components/gantt-chart/index.js"
     },
+    "./dot-strip-chart": {
+      "types": "./dist/components/dot-strip-chart/index.d.ts",
+      "import": "./dist/components/dot-strip-chart/index.js"
+    },
     "./parallel-coordinates-chart": {
       "types": "./dist/components/parallel-coordinates-chart/index.d.ts",
       "import": "./dist/components/parallel-coordinates-chart/index.js"
@@ -323,6 +327,10 @@
     "./lazy/gantt-chart": {
       "types": "./dist/lazy/gantt-chart.d.ts",
       "import": "./dist/lazy/gantt-chart.js"
+    },
+    "./lazy/dot-strip-chart": {
+      "types": "./dist/lazy/dot-strip-chart.d.ts",
+      "import": "./dist/lazy/dot-strip-chart.js"
     },
     "./lazy/parallel-coordinates-chart": {
       "types": "./dist/lazy/parallel-coordinates-chart.d.ts",

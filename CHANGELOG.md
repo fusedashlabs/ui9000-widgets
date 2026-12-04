@@ -8,6 +8,10 @@
 - **heat-strip-chart** (`ui9000-heat-strip-chart`, chartType `heatStripChart`): the Heat Strip design, a range heatmap. A distribution per category: one row each, the value axis cut into cells as wide as the smallest gap between two values, each cell shaded by how many fall there on seven classes of the page's first sequential ramp (palest = 1–5, then roughly geometric, rounded; turned round in dark). The first and last value sit at each row's ends and a thin mark in the card colour shows the median. Hover a cell for its value and count, hover a row to bring it forward and read its total, range, median and peak in place of the key, click to hold it. The rows sort by data order, name, median or range at any width: the buttons sit beside the key while it fits on one line next to them, and move under it, still at the right, before the key would wrap. Rows are 12–22 px tall and scroll under the value axis when they don't fit. It takes a list of `{ category, value, count? }`, a payload with `records`, or a FuseDash widget (`xAxe` [category, value], `yAxe` [count], optional: without it every row counts once). It ships from the package root, `./heat-strip-chart` and `./lazy/heat-strip-chart`; `registerAllCharts` registers it, and it has a page in the docs site under Distribution. D3 and SVG, no new dependencies.
 - **chart-theme**: `SEQUENTIAL_2` and `SEQUENTIAL_3`, the client's `SequentialColors2` and `SequentialColors3` per page style; `sequentialPalette(styleId, ramp)` reads them.
 
+### Fixed
+
+- **Motion**: an update that drops keyed marks (fewer rows or categories than before) no longer makes the old picture blink. The old marks that dissolve were shown only after the ghost was laid out, so their hover transition faded them back in from nothing while the ghost faded out; they now have their final opacity before the ghost enters the page.
+
 ## 0.12.0 — 2026-12-03
 
 ### Added

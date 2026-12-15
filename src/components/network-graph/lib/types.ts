@@ -32,6 +32,8 @@ export interface NetworkNode {
   eventsLabel?: string;
   /** What the linked nodes are, e.g. "Districts"; titles their lists. */
   linksLabel?: string;
+  /** Selected when the widget opens; the first such node wins. */
+  selected?: boolean;
 }
 
 export interface NetworkLink {

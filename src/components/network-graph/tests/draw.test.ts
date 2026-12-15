@@ -4,6 +4,7 @@ import networkFixture from '../../../stories/fixtures/network-graph.fusedash.jso
 import { graphThemeColors } from '../lib/theme.js';
 import {
   normalizeNetworkGraphData,
+  scaleLinkWidthByMax,
   visibleNodeIds,
   type NetworkGraphInput,
 } from '../lib/index.js';
@@ -141,6 +142,66 @@ describe('selection', () => {
       line.getAttribute('stroke'),
     );
     expect(strokes).toContain(colors.linkDimmed);
+  });
+
+  it('widens the links of the selected node with their value and tags them with it', () => {
+    const container = draw({ activeNodeId: 'citigroup' });
+    const lines = Array.from(container.querySelectorAll<SVGLineElement>('line.link-line'));
+    const width = (index: number) => Number(lines[index].getAttribute('stroke-width'));
+    // link1 (12,600) is the largest link, link7 (1,900) one of the smallest of Citigroup's.
+    expect(width(0)).toBe(scaleLinkWidthByMax(12600, MODEL.maxLinkValue));
+    expect(width(0)).toBeGreaterThan(width(6));
+    expect(width(6)).toBeGreaterThan(1);
+    // Not Citigroup's: Wells Fargo – Truist stays a thin dimmed line.
+    expect(lines[7].getAttribute('stroke')).toBe(graphThemeColors('light').linkDimmed);
+    expect(lines[0].getAttribute('stroke')).toMatch(/^url\(#graph-link-/);
+    const tags = Array.from(container.querySelectorAll('.link-tag text')).map((t) => t.textContent);
+    expect(tags).toEqual(['12.6K', '11.7K', '4.8K', '3.2K', '2.4K', '2.4K', '1.9K']);
+  });
+
+  it('runs a chevron pattern along each link of the selected node', () => {
+    const container = draw({ activeNodeId: 'citigroup' });
+    const paths = Array.from(container.querySelectorAll<SVGPathElement>('path.link-chevrons'));
+    expect(paths).toHaveLength(container.querySelectorAll('.link-tag').length);
+    for (const path of paths) {
+      expect(path.getAttribute('fill')).toBe(graphThemeColors('light').linkChevron);
+      expect(path.getAttribute('stroke')).toBeNull();
+    }
+  });
+
+  it('names the selected node and its value in a tag, in place of its plain name', () => {
+    const container = draw({ activeNodeId: 'citigroup' });
+    const node = nodeNamed(container, 'citigroup');
+    expect(node.querySelector('.node-tag')?.textContent).toBe('Citigroup2,405.7');
+    expect((node.querySelector('.node-label') as SVGGElement).style.opacity).toBe('0');
+    // Raised above every other node, so nothing covers the tag.
+    expect(container.querySelector('.node-layer')?.lastElementChild).toBe(node);
+  });
+
+  it('takes the tags and wide links away when the selection is cleared', () => {
+    const container = draw({ activeNodeId: 'citigroup' });
+    setNetworkGraphActive(container, null);
+    expect(container.querySelectorAll('.link-tag, .node-tag, .link-chevrons')).toHaveLength(0);
+    const widths = new Set(
+      Array.from(container.querySelectorAll('line.link-line')).map((l) => l.getAttribute('stroke-width')),
+    );
+    expect(widths).toEqual(new Set(['1']));
+  });
+
+  it('drops the tag and wide line of a link the filter hides', () => {
+    const container = draw({ activeNodeId: 'citigroup' });
+    const shown = new Set(MODEL.nodes.map((node) => node.id).filter((id) => id !== 'fifth_third_bancorp'));
+    updateNetworkGraphVisibility(container, shown);
+    const tags = Array.from(container.querySelectorAll('.link-tag text')).map((t) => t.textContent);
+    expect(tags).not.toContain('12.6K');
+    expect(tags).toHaveLength(6);
+  });
+
+  it('shows each node value under its name', () => {
+    const container = draw();
+    expect(nodeNamed(container, 'wells_fargo').querySelector('.node-label-value')?.textContent).toBe(
+      '1,940.1',
+    );
   });
 
   it('opens the focus view from the + of the selected node', () => {

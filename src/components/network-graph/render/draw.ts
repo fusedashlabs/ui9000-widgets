@@ -20,18 +20,21 @@ import { forceBoxCollide, forceDragPush, separateFootprints } from '../lib/box-c
 import { forceCircleBounds } from '../lib/circle-bounds.js';
 import { getCharge, getCircleFitTransform, getLayoutRadius, getLinkLength, getLinkPoint } from '../lib/fit.js';
 import {
-  ACTIVE_LINK_WIDTH,
   CANVAS_HEIGHT,
+  CAP_HEIGHT,
   CANVAS_WIDTH,
   CENTER_PULL,
+  HUB_PULL,
   CIRCLE_BOUNDS_STRENGTH,
   COLLIDE_GAP,
-  FOCUS_HALO_RATIO,
   INITIAL_NODE_RADIUS_RATIO,
   ISOLATED_NODE_PULL,
   LAYOUT_EDGE_GAP,
   LAYOUT_MAX_FILL,
   LAYOUT_RADIUS_RATIO,
+  LINK_TAG_FONT_SIZE,
+  LINK_TAG_HEIGHT,
+  LINK_TAG_PADDING_X,
   LINK_WIDTH,
   MAX_LINK_SHARE,
   MAX_ZOOM,
@@ -39,9 +42,17 @@ import {
   MIN_ZOOM,
   NODE_BORDER_WIDTH,
   NODE_DISPLAY_SCALE,
+  NODE_GLOW_BLUR,
+  NODE_GLOW_RATIO,
   NODE_HALO_WIDTH,
   NODE_LABEL_GAP,
+  NODE_LABEL_SIZES,
   NODE_RING_SHARE,
+  NODE_TAG_PADDING_X,
+  NODE_TAG_LINE_GAP,
+  NODE_TAG_PADDING_Y,
+  NODE_TAG_RADIUS,
+  NODE_VALUE_FONT_SHARE,
   PLUS_BADGE_RADIUS,
   RING_NODE_MAX_SIZE,
   SELECTED_RING_WIDTH,
@@ -53,9 +64,13 @@ import { getNodeArea, getNodeFootprint, getNodeLabelLayout, type Footprint } fro
 import type { SimNode } from '../lib/layout-types.js';
 import {
   DEFAULT_NODE_COLOR,
+  formatLinkValue,
+  formatNodeValue,
   graphThemeColors,
   NODE_SIZES,
   nodeRadius as bucketRadius,
+  linkChevrons,
+  scaleLinkWidthByMax,
   type GraphThemeColors,
   type NetworkGraphModel,
   type NetworkLink,
@@ -122,8 +137,8 @@ function createNodeElements(group: NodeGroup, node: SimNode, radius: number): vo
   const visual = group.append('g').attr('class', 'node-visual').style('pointer-events', 'none');
   visual
     .append('circle')
-    .attr('class', 'node-focus-halo')
-    .attr('r', Math.max(radius * FOCUS_HALO_RATIO, 40))
+    .attr('class', 'node-glow')
+    .attr('r', Math.max(radius * NODE_GLOW_RATIO, 28))
     .style('opacity', 0);
   visual.append('circle').attr('class', 'node-halo').attr('r', radius + NODE_HALO_WIDTH);
 
@@ -179,7 +194,12 @@ function createNodeLabel(
   measure: MeasureText,
 ): void {
   const label = String(node.label ?? node.id);
-  const { fontSize, lineHeight, lines } = getNodeLabelLayout(label, radius, measure);
+  const { fontSize, lineHeight, lines, value, valueFontSize } = getNodeLabelLayout(
+    label,
+    radius,
+    measure,
+    formatNodeValue(node.value),
+  );
   const labelGroup = group
     .select<SVGGElement>('.node-visual')
     .append('g')
@@ -202,6 +222,80 @@ function createNodeLabel(
       .attr('dominant-baseline', 'hanging')
       .text(line);
   });
+  if (value) {
+    text
+      .append('tspan')
+      .attr('class', 'node-label-value')
+      .attr('x', 0)
+      .attr('y', lines.length * lineHeight)
+      .attr('dominant-baseline', 'hanging')
+      .attr('font-size', valueFontSize)
+      .text(value);
+  }
+}
+
+/** Width a name takes in semibold type: the measure is for regular type. */
+const SEMIBOLD_WIDTH = 1.06;
+
+/**
+ * Name and value of the selected node in a dark tag on its right. The tag tucks under the node
+ * unless the "+" of the node would sit on it; then it starts past the "+".
+ */
+function createNodeTag(
+  group: NodeGroup,
+  node: SimNode,
+  radius: number,
+  measure: MeasureText,
+  colors: GraphThemeColors,
+): void {
+  const name = String(node.label ?? node.id);
+  const value = formatNodeValue(node.value);
+  const fontSize = NODE_LABEL_SIZES.large;
+  const valueSize = Math.round(fontSize * NODE_VALUE_FONT_SHARE);
+  // Laid out on the letters, not on line boxes, so the room above the name's capitals and
+  // below the value's baseline (figures have no descenders) is the same.
+  const nameBaseline = NODE_TAG_PADDING_Y + fontSize * CAP_HEIGHT;
+  const valueBaseline = nameBaseline + NODE_TAG_LINE_GAP + valueSize * CAP_HEIGHT;
+  const height = (value ? valueBaseline : nameBaseline) + NODE_TAG_PADDING_Y;
+  const textWidth = Math.max(
+    measure(name, fontSize) * SEMIBOLD_WIDTH,
+    value ? measure(value, valueSize) : 0,
+  );
+  // The tag starts behind the node, so the two read as one piece; the "+" badge, drawn
+  // above the tag, sits on the join. The text starts past the node's ring.
+  const left = radius * 0.5;
+  const textX = radius + NODE_HALO_WIDTH + NODE_TAG_PADDING_X;
+
+  const tag = group
+    .select<SVGGElement>('.node-visual')
+    .insert('g', '.node-halo')
+    .attr('class', 'node-tag')
+    .style('pointer-events', 'none');
+  tag
+    .append('rect')
+    .attr('x', left)
+    .attr('y', -height / 2)
+    .attr('width', textX + textWidth + NODE_TAG_PADDING_X - left)
+    .attr('height', height)
+    .attr('rx', NODE_TAG_RADIUS)
+    .attr('fill', colors.tagFill);
+  const text = tag.append('text').attr('font-size', fontSize);
+  text
+    .append('tspan')
+    .attr('x', textX)
+    .attr('y', -height / 2 + nameBaseline)
+    .attr('font-weight', 600)
+    .attr('fill', colors.tagText)
+    .text(name);
+  if (value) {
+    text
+      .append('tspan')
+      .attr('x', textX)
+      .attr('y', -height / 2 + valueBaseline)
+      .attr('font-size', valueSize)
+      .attr('fill', colors.tagTextMuted)
+      .text(value);
+  }
 }
 
 interface NodeVisualState {
@@ -218,6 +312,7 @@ function applyNodeState(
   radius: number,
   state: NodeVisualState,
   colors: GraphThemeColors,
+  glowFilter: string,
 ): void {
   const { isActive, isHovered, isNeighbor, hasActive } = state;
   const ring = isRingNode(radius);
@@ -241,10 +336,12 @@ function applyNodeState(
   // A ring's width comes with its size.
   if (!ring) background.attr('stroke-width', colors.nodeEdgeWidth);
 
+  // The blur is set on the selected node only: it is the costly part.
   group
-    .select('.node-focus-halo')
-    .attr('fill', colors.focusHalo)
-    .style('opacity', isActive ? 1 : 0);
+    .select('.node-glow')
+    .attr('fill', color)
+    .attr('filter', isActive ? `url(#${glowFilter})` : null)
+    .style('opacity', isActive ? colors.glowOpacity : 0);
   group
     .select('.node-selected-ring')
     .attr('stroke', colors.selectedRing)
@@ -260,11 +357,13 @@ function applyNodeState(
   if (radius >= NODE_SIZES.lg * 1.5) labelColor = colors.label;
   else if (radius > RING_NODE_MAX_SIZE) labelColor = colors.labelMid;
   if (isNeighbor || isHovered) labelColor = colors.labelStrong;
-  if (isActive) labelColor = colors.labelActive;
   group
     .select('.node-label-title')
     .attr('fill', labelColor)
-    .attr('font-weight', isActive ? 600 : 400);
+    .attr('font-weight', isNeighbor ? 600 : 400);
+  group.select('.node-label-value').attr('fill-opacity', isNeighbor ? 0.8 : 0.7).attr('font-weight', 400);
+  // The selected node's name and value are in its tag.
+  group.select('.node-label').style('opacity', isActive ? 0 : 1);
 }
 
 const endpoint = (end: string | SimNode): string => (typeof end === 'object' ? end.id : end);
@@ -421,9 +520,26 @@ export function renderNetworkGraph(
   if (fontFamily) svgSelection.style('font-family', fontFamily);
 
   const measure = options.measure ?? createTextMeasure(fontFamily || 'sans-serif');
+  nextDecorId += 1;
+  const uid = nextDecorId;
+  const defs = svgSelection.append('defs');
+  const glowFilter = `graph-glow-${uid}`;
+  defs
+    .append('filter')
+    .attr('id', glowFilter)
+    .attr('x', '-100%')
+    .attr('y', '-100%')
+    .attr('width', '300%')
+    .attr('height', '300%')
+    .append('feGaussianBlur')
+    .attr('stdDeviation', NODE_GLOW_BLUR);
   const root = svgSelection.append('g').attr('class', 'graph-root');
   const decor = root.append('g').attr('class', 'graph-decor').style('pointer-events', 'none');
   const linkLayer = root.append('g').attr('class', 'link-layer');
+  // Chevrons along the selected node's links, and their values; under the nodes, so the tag of
+  // the selected node, which is raised above every node, is never covered.
+  const chevronLayer = root.append('g').attr('class', 'link-chevron-layer').style('pointer-events', 'none');
+  const linkTagLayer = root.append('g').attr('class', 'link-tag-layer').style('pointer-events', 'none');
   const nodeLayer = root.append('g').attr('class', 'node-layer');
 
   const radiusOf = (node: SimNode): number =>
@@ -465,8 +581,144 @@ export function renderNetworkGraph(
   }
 
   const nodeElements = new Map<string, SVGGElement>();
+  const shownLinkIds = new Set(links.map((link) => link.id));
+
+  /** A link from edge to edge of its nodes; null until the simulation has bound its ends. */
+  const linkEnds = (link: SimLink): { x1: number; y1: number; x2: number; y2: number } | null => {
+    const source = link.source as SimNode;
+    const target = link.target as SimNode;
+    if (typeof source !== 'object' || typeof target !== 'object') return null;
+    const sx = source.x ?? centerX;
+    const sy = source.y ?? centerY;
+    const tx = target.x ?? centerX;
+    const ty = target.y ?? centerY;
+    const from = getLinkPoint(sx, sy, tx, ty, radiusOf(source));
+    const to = getLinkPoint(tx, ty, sx, sy, radiusOf(target));
+    return { x1: from.x, y1: from.y, x2: to.x, y2: to.y };
+  };
+
+  /**
+   * The selected node's links: as wide as their value, in the far node's colour fading away
+   * from the selected node, with chevrons from source to target and the value in a tag at the middle.
+   */
+  interface ActiveLink {
+    link: SimLink;
+    /** The selected node is the link's target: the gradient runs the other way. */
+    reversed: boolean;
+    gradient: SVGLinearGradientElement;
+    width: number;
+    chevrons: SVGPathElement;
+    tag: SVGGElement;
+    tagWidth: number;
+  }
+  let activeLinks: ActiveLink[] = [];
+  let decoratedFor: string | null = null;
+  let decorStale = true;
+
+  const placeActive = (): void => {
+    for (const { link, reversed, gradient, width, chevrons, tag, tagWidth } of activeLinks) {
+      const ends = linkEnds(link);
+      if (!ends) continue;
+      const { x1, y1, x2, y2 } = ends;
+      gradient.setAttribute('x1', String(reversed ? x2 : x1));
+      gradient.setAttribute('y1', String(reversed ? y2 : y1));
+      gradient.setAttribute('x2', String(reversed ? x1 : x2));
+      gradient.setAttribute('y2', String(reversed ? y1 : y2));
+      chevrons.setAttribute('d', linkChevrons(x1, y1, x2, y2, width));
+      // Upright text: the tag turns with the link, never upside down.
+      let angle = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+      if (angle > 90) angle -= 180;
+      if (angle < -90) angle += 180;
+      tag.setAttribute('transform', `translate(${(x1 + x2) / 2}, ${(y1 + y2) / 2}) rotate(${angle})`);
+      // A link too short to hold its tag goes without.
+      tag.style.opacity = Math.hypot(x2 - x1, y2 - y1) > tagWidth + 8 ? '1' : '0';
+    }
+  };
+
+  const decorateActive = (): void => {
+    for (const { gradient, chevrons, tag } of activeLinks) {
+      gradient.remove();
+      chevrons.remove();
+      tag.remove();
+    }
+    activeLinks = [];
+    nodeLayer.selectAll('.node-tag').remove();
+    decoratedFor = activeId;
+    decorStale = false;
+    if (!activeId) return;
+
+    const activeNode = byId.get(activeId);
+    const activeElement = nodeElements.get(activeId);
+    if (activeNode && activeElement) {
+      createNodeTag(select(activeElement) as NodeGroup, activeNode, radiusOf(activeNode), measure, colors);
+      // On top of the other nodes, so nothing covers its tag.
+      activeElement.parentNode?.appendChild(activeElement);
+    }
+    links.forEach((link, index) => {
+      const source = endpoint(link.source as string | SimNode);
+      const target = endpoint(link.target as string | SimNode);
+      const line = lineElements.get(link.id);
+      if ((source !== activeId && target !== activeId) || !line || !shownLinkIds.has(link.id)) return;
+      const color = byId.get(source === activeId ? target : source)?.color ?? DEFAULT_NODE_COLOR;
+      const id = `graph-link-${uid}-${index}`;
+      const gradient = defs
+        .append('linearGradient')
+        .attr('id', id)
+        .attr('gradientUnits', 'userSpaceOnUse');
+      gradient
+        .append('stop')
+        .attr('offset', 0)
+        .attr('stop-color', color)
+        .attr('stop-opacity', colors.linkActiveStart);
+      gradient
+        .append('stop')
+        .attr('offset', 1)
+        .attr('stop-color', color)
+        .attr('stop-opacity', colors.linkActiveEnd);
+      const width = scaleLinkWidthByMax(link.value, model.maxLinkValue);
+      line.setAttribute('stroke', `url(#${id})`);
+      line.setAttribute('stroke-width', String(width));
+      // Bands in the page colour, edge to edge of the line.
+      const chevrons = chevronLayer
+        .append('path')
+        .attr('class', 'link-chevrons')
+        .attr('fill', colors.linkChevron)
+        .attr('fill-opacity', colors.linkChevronOpacity);
+      const text = formatLinkValue(link.value);
+      const tagWidth = measure(text, LINK_TAG_FONT_SIZE) * SEMIBOLD_WIDTH + LINK_TAG_PADDING_X * 2;
+      const tag = linkTagLayer.append('g').attr('class', 'link-tag');
+      tag
+        .append('rect')
+        .attr('x', -tagWidth / 2)
+        .attr('y', -LINK_TAG_HEIGHT / 2)
+        .attr('width', tagWidth)
+        .attr('height', LINK_TAG_HEIGHT)
+        .attr('rx', LINK_TAG_HEIGHT / 2)
+        .attr('fill', colors.tagFill);
+      tag
+        .append('text')
+        .attr('text-anchor', 'middle')
+        .attr('dominant-baseline', 'central')
+        .attr('font-size', LINK_TAG_FONT_SIZE)
+        .attr('font-weight', 600)
+        .attr('fill', colors.tagText)
+        .text(text);
+      activeLinks.push({
+        link,
+        reversed: target === activeId,
+        gradient: gradient.node() as SVGLinearGradientElement,
+        width,
+        chevrons: chevrons.node() as SVGPathElement,
+        tag: tag.node() as SVGGElement,
+        tagWidth,
+      });
+    });
+    placeActive();
+  };
+
   const refresh = (): void => {
     decor.style('color', colors.decor);
+    if (decorStale || decoratedFor !== activeId) decorateActive();
     const neighbors = neighborsOf(activeId);
     for (const node of nodes) {
       const element = nodeElements.get(node.id);
@@ -482,20 +734,15 @@ export function renderNetworkGraph(
           hasActive: !!activeId,
         },
         colors,
+        glowFilter,
       );
     }
+    const painted = new Set(activeLinks.map(({ link }) => link.id));
     for (const link of links) {
-      const source = endpoint(link.source as string | SimNode);
-      const target = endpoint(link.target as string | SimNode);
-      const active = !!activeId && (source === activeId || target === activeId);
-      let stroke = colors.link;
-      if (activeId) stroke = active ? colors.linkActive : colors.linkDimmed;
-      lineElements
-        .get(link.id)
-        ?.setAttribute('stroke', stroke);
-      lineElements
-        .get(link.id)
-        ?.setAttribute('stroke-width', String(active ? ACTIVE_LINK_WIDTH : LINK_WIDTH));
+      const line = lineElements.get(link.id);
+      if (!line || painted.has(link.id)) continue;
+      line.setAttribute('stroke', activeId ? colors.linkDimmed : colors.link);
+      line.setAttribute('stroke-width', String(LINK_WIDTH));
     }
   };
 
@@ -614,7 +861,7 @@ export function renderNetworkGraph(
   const footprintOf = (node: SimNode): Footprint => {
     let footprint = footprints.get(node.id);
     if (!footprint) {
-      footprint = getNodeFootprint(String(node.label ?? node.id), radiusOf(node), measure);
+      footprint = getNodeFootprint(String(node.label ?? node.id), radiusOf(node), measure, formatNodeValue(node.value));
       footprints.set(node.id, footprint);
     }
     return footprint;
@@ -640,21 +887,15 @@ export function renderNetworkGraph(
 
   const renderPositions = (): void => {
     for (const link of links) {
-      const source = link.source as SimNode;
-      const target = link.target as SimNode;
       const line = lineElements.get(link.id);
-      if (!line || typeof source !== 'object' || typeof target !== 'object') continue;
-      const sx = source.x ?? centerX;
-      const sy = source.y ?? centerY;
-      const tx = target.x ?? centerX;
-      const ty = target.y ?? centerY;
-      const from = getLinkPoint(sx, sy, tx, ty, radiusOf(source));
-      const to = getLinkPoint(tx, ty, sx, sy, radiusOf(target));
-      line.setAttribute('x1', String(from.x));
-      line.setAttribute('y1', String(from.y));
-      line.setAttribute('x2', String(to.x));
-      line.setAttribute('y2', String(to.y));
+      const ends = linkEnds(link);
+      if (!line || !ends) continue;
+      line.setAttribute('x1', String(ends.x1));
+      line.setAttribute('y1', String(ends.y1));
+      line.setAttribute('x2', String(ends.x2));
+      line.setAttribute('y2', String(ends.y2));
     }
+    placeActive();
     for (const node of nodes) {
       nodeElements
         .get(node.id)
@@ -666,13 +907,18 @@ export function renderNetworkGraph(
   // Nodes the dragged one pushed in the last tick glide back instead of jumping.
   const pushedByDrag = new Set<string>();
   const pullFor = (shown: SimLink[]) => {
-    const linked = new Set(
-      shown.flatMap((link) => [
-        endpoint(link.source as string | SimNode),
-        endpoint(link.target as string | SimNode),
-      ]),
-    );
-    return (node: SimNode): number => (linked.has(node.id) ? CENTER_PULL : ISOLATED_NODE_PULL);
+    const degree = new Map<string, number>();
+    for (const link of shown) {
+      for (const end of [link.source, link.target]) {
+        const id = endpoint(end as string | SimNode);
+        degree.set(id, (degree.get(id) ?? 0) + 1);
+      }
+    }
+    // Hubs are pulled harder, so the best linked nodes sit in the middle and their links fan out.
+    return (node: SimNode): number => {
+      const links = degree.get(node.id) ?? 0;
+      return links ? CENTER_PULL * (1 + HUB_PULL * (links - 1)) : ISOLATED_NODE_PULL;
+    };
   };
   const applyPull = (shown: SimLink[]): void => {
     const pull = pullFor(shown);
@@ -728,8 +974,7 @@ export function renderNetworkGraph(
   });
   svgSelection.call(zoomBehavior.transform, zoomIdentity.translate(fit.x, fit.y).scale(fit.k));
 
-  nextDecorId += 1;
-  drawGraphDecor(decor, centerX, centerY, layoutRadius, `graph-decor-fade-${nextDecorId}`);
+  drawGraphDecor(decor, centerX, centerY, layoutRadius, `graph-decor-fade-${uid}`);
   tagEntrance(nodes, links, nodeElements, lineElements);
 
   const setVisible = (ids: Set<string> | null, linkIds: Set<string> | null = null): void => {
@@ -750,7 +995,11 @@ export function renderNetworkGraph(
       const line = lineElements.get(link.id);
       if (line) line.style.opacity = show ? '1' : '0';
       if (show) shownLinks.push(link);
+      if (show) shownLinkIds.add(link.id);
+      else shownLinkIds.delete(link.id);
     }
+    // The selected node's links follow what is shown.
+    decorStale = true;
     // A paint change only: the layout holds. The next drag pulls on the shown links.
     (simulation.force('link') as ForceLink<SimNode, SimLink>).links(shownLinks);
     applyPull(shownLinks);
@@ -776,7 +1025,7 @@ export function renderNetworkGraph(
     const resized = nodes.some((node) => {
       const before = footprints.get(node.id);
       if (!before) return false;
-      const after = getNodeFootprint(String(node.label ?? node.id), radiusOf(node), measure);
+      const after = getNodeFootprint(String(node.label ?? node.id), radiusOf(node), measure, formatNodeValue(node.value));
       return (
         Math.abs(after.halfWidth - before.halfWidth) > 0.5 ||
         Math.abs(after.bottom - before.bottom) > 0.5
@@ -807,6 +1056,7 @@ export function renderNetworkGraph(
     setActive,
     setColors: (next, painted) => {
       colors = next;
+      decorStale = true;
       for (const { id, color } of painted) {
         const node = byId.get(id);
         if (node) node.color = color;

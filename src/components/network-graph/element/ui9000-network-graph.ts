@@ -152,6 +152,10 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
   @property({ type: Boolean, attribute: 'show-tooltip' })
   showTooltip = true;
 
+  /** List of the selected node's connections, beside the graph. */
+  @property({ type: Boolean, attribute: 'show-connections' })
+  showConnections = true;
+
   @state()
   private _empty = false;
 
@@ -299,13 +303,13 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
       this._graphStale = true;
       // New buckets: the old slider window and selection no longer mean anything.
       this._range = { ...FULL_RANGE };
-      this._activeNodeId = null;
       this._focusId = null;
       this._detailId = null;
       this._model = null;
       this._modelMode = null;
       this._modelStyle = null;
       const model = this.model();
+      this._activeNodeId = model.nodes.find((node) => node.selected)?.id ?? null;
       this._date = getDataDates(model).at(-1) ?? null;
       this._topicName = model.topics?.find((topic) => topic.selected)?.name ?? null;
     }
@@ -406,7 +410,7 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
   /** Dotted curves from the selected node to the panel: drawn when something moved, at most once a frame. */
   private scheduleFan(): void {
     cancelAnimationFrame(this._fanRaf);
-    if (!this._activeNodeId || this._view !== 'network' || this._focusId) return;
+    if (!this.showConnections || !this._activeNodeId || this._view !== 'network' || this._focusId) return;
     this._fanRaf = requestAnimationFrame(() => this.drawFan());
   }
 
@@ -448,7 +452,7 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     if (!chartPropsChanged(changed)) return false;
     for (const key of changed.keys()) {
       if (typeof key !== 'string' || key.startsWith('_')) continue;
-      if (key === 'showLegend' || key === 'showTooltip') continue;
+      if (key === 'showLegend' || key === 'showTooltip' || key === 'showConnections') continue;
       return true;
     }
     return false;
@@ -993,7 +997,7 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
   /** Neighbours of the selected node, strongest link first. */
   private renderConnections(shown: ShownGraph, linkValue: string | undefined) {
     const id = this._activeNodeId;
-    if (!id || !shown.nodes.some((node) => node.id === id)) return nothing;
+    if (!this.showConnections || !id || !shown.nodes.some((node) => node.id === id)) return nothing;
     const connections = getConnectionList(id, shown.nodes, shown.links);
     const maxWeight = connections[0]?.weight ?? 0;
     return html`<svg class="fan-overlay" aria-hidden="true">
@@ -1010,7 +1014,7 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
           />`,
         )}
       </svg>
-      <aside class="connections-panel" aria-label="Connections">
+      <aside class="connections-panel" aria-label="Connections" @wheel=${this.zoomThroughPanel}>
         <p class="connections-title">Connections:</p>
         <ul class="connections-list" @scroll=${() => this.scheduleFan()}>
           ${connections.map(({ node, weight }) => {
@@ -1033,6 +1037,15 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
         </ul>
       </aside>`;
   }
+
+  /** A zooming wheel over the panel zooms the graph under it, as it would anywhere else on the stage. */
+  private readonly zoomThroughPanel = (event: WheelEvent): void => {
+    if (!this.wheelZoom && !event.ctrlKey && !event.metaKey) return;
+    const canvas = this.chartRoot()?.querySelector('svg');
+    if (!canvas) return;
+    event.preventDefault();
+    canvas.dispatchEvent(new WheelEvent('wheel', event));
+  };
 
   private renderViewToggle(hidden: boolean) {
     return html`<div class="view-toggle" ?hidden=${hidden} role="tablist" aria-label="Chart view">

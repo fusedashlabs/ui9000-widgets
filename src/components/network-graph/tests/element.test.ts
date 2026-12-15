@@ -103,6 +103,16 @@ describe('ui9000-network-graph', () => {
     el.remove();
   });
 
+  it('opens with the node the data marks selected', async () => {
+    const data = structuredClone(networkFixture) as { data: Array<{ nodes: Array<Record<string, unknown>> }> };
+    data.data[0].nodes[1].selected = true;
+    const el = await mount(data);
+    const tag = el.shadowRoot.querySelector('.chart-root .node-tag');
+    expect(tag?.textContent).toContain('Fifth Third Bancorp');
+    expect(el.shadowRoot.querySelector('.connections-panel')).not.toBeNull();
+    el.remove();
+  });
+
   it('switches to the heatmap and back without rebuilding the graph', async () => {
     const el = await mount();
     const root = el.shadowRoot;
@@ -502,6 +512,53 @@ describe('ui9000-network-graph', () => {
       wheel();
 
       expect(layer()).not.toBe(before);
+      expect(el.shadowRoot.querySelector('.chart-root svg')).toBe(svg);
+      el.remove();
+    });
+
+    it('zooms with ctrl or cmd and the wheel over the connections panel', async () => {
+      const el = await mount(panelsFixture);
+      el.shadowRoot
+        .querySelector('g.node .node-drag-area')!
+        .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await el.updateComplete;
+      const svg = el.shadowRoot.querySelector('.chart-root svg') as SVGSVGElement;
+      const panel = el.shadowRoot.querySelector('.connections-list') as HTMLElement;
+      const layer = (): string | null | undefined =>
+        [...svg.children].find((child) => child.getAttribute('transform')?.includes('scale'))
+          ?.getAttribute('transform');
+      const wheel = (init: Partial<WheelEvent>): WheelEvent => {
+        const event = new WheelEvent('wheel', { deltaY: -120, bubbles: true, cancelable: true, composed: true, ...init });
+        panel.dispatchEvent(event);
+        return event;
+      };
+      const before = layer();
+
+      // A plain wheel scrolls the list.
+      expect(wheel({}).defaultPrevented).toBe(false);
+      expect(layer()).toBe(before);
+
+      expect(wheel({ metaKey: true }).defaultPrevented).toBe(true);
+      expect(layer()).not.toBe(before);
+      el.remove();
+    });
+
+    it('leaves the connections panel out when show-connections is off', async () => {
+      const el = await mount(panelsFixture);
+      el.shadowRoot
+        .querySelector('g.node .node-drag-area')!
+        .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await el.updateComplete;
+      expect(el.shadowRoot.querySelector('.connections-panel')).not.toBeNull();
+      const svg = el.shadowRoot.querySelector('.chart-root svg');
+
+      (el as Shadowed & { showConnections: boolean }).showConnections = false;
+      await el.updateComplete;
+
+      expect(el.shadowRoot.querySelector('.connections-panel')).toBeNull();
+      expect(el.shadowRoot.querySelector('.fan-overlay')).toBeNull();
+      // Still selected, and the graph is not drawn again.
+      expect(el.shadowRoot.querySelector('.node-tag')).not.toBeNull();
       expect(el.shadowRoot.querySelector('.chart-root svg')).toBe(svg);
       el.remove();
     });

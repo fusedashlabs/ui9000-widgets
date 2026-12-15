@@ -201,6 +201,11 @@
         "type": "boolean",
         "default": true
       },
+      "show-connections": {
+        "type": "boolean",
+        "default": true,
+        "description": "List of the selected node's connections beside the graph, with curves to them."
+      },
       "wheel-zoom": {
         "type": "boolean",
         "default": false,
@@ -282,6 +287,10 @@
           "linksLabel": {
             "type": "string",
             "description": "Title of the right arc and the card list; \"Connections\" when missing."
+          },
+          "selected": {
+            "type": "boolean",
+            "description": "Selected when the widget opens; the first such node wins."
           }
         }
       },

@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Changed
+
+- **network-graph**: a selected node's links are as wide as their values, take the colour of the node at their far end, fade away from the selection, carry a chevron pattern that points from the link's source to its target, and carry their value in a dark tag. The selected node glows and shows its name and value in a dark tag beside it; every node's value sits under its name. Well-linked nodes are pulled toward the middle, so a hub's links fan out instead of crowding at the rim. Nodes not linked to the selection dim less, so their names stay readable.
+
+### Added
+
+- **network-graph**: `selected: true` on a node selects it when the graph opens. The docs site has a **Selected node** preset that opens on one.
+- **network-graph**: `show-connections` (default on) shows or hides the list of the selected node's connections beside the graph. The **Selected node** preset opens with it off.
+
+### Fixed
+
+- **network-graph**: ctrl or cmd and the wheel over the connections list zooms the graph, as it does anywhere else on it. Panning the graph or dragging a node no longer selects the names it passes over.
+
 ## 0.12.0 — 2026-12-03
 
 ### Added

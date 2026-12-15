@@ -27,6 +27,13 @@ const network: ChartConfig = {
     },
     { id: 'chat-graph', label: 'Nodes and links', icon: 'network-small', data: story('ChatGraph') },
     {
+      id: 'selection',
+      label: 'Selected node',
+      icon: 'network-selection',
+      data: () => import('../../../../src/stories/fixtures/network-graph.selection.json').then((m) => m.default),
+      values: { showConnections: false },
+    },
+    {
       id: 'panels',
       label: 'With panels',
       icon: 'network-panels',
@@ -35,6 +42,7 @@ const network: ChartConfig = {
   ],
   controls: [
     { property: 'showLegend', type: 'boolean', default: true, description: 'Legend of the node sizes, with handles to filter by size.' },
+    { property: 'showConnections', type: 'boolean', default: true, description: 'The selected node’s connections listed beside the graph, strongest first, with curves to them.' },
     { property: 'showTooltip', type: 'boolean', default: true, description: 'Tooltips on the Heatmap view’s cells and the panels’ charts. Nodes show their links on click instead.' },
     { property: 'wheelZoom', type: 'boolean', default: false, description: 'Zoom with the plain mouse wheel; otherwise ctrl or cmd and the wheel.' },
     { property: 'message', type: 'string', default: '', description: 'A note shown over the graph, such as why it is empty.' },
@@ -63,6 +71,7 @@ const network: ChartConfig = {
       events: 'Events in the details column.',
       bio: 'Text in the details column.',
       metrics: 'Figures with a short series each, in the details column.',
+      selected: 'True on the node selected when the graph opens.',
     },
   },
   whenToUse: {

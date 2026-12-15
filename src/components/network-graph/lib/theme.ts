@@ -13,8 +13,13 @@ export interface GraphThemeColors {
   /** Deepest colour of the page style's ramp: selection and the focus view. */
   accent: string;
   link: string;
-  /** Links of the selected node. */
-  linkActive: string;
+  /** Links of the selected node take the far node's colour, this strong at the selected end… */
+  linkActiveStart: number;
+  /** …fading to this at the far end. */
+  linkActiveEnd: number;
+  /** Chevron pattern on the links of the selected node. */
+  linkChevron: string;
+  linkChevronOpacity: number;
   /** Other links while a node is selected. */
   linkDimmed: string;
   /** Ring drawn around every node: it separates overlapping nodes. */
@@ -26,12 +31,15 @@ export interface GraphThemeColors {
   /** Names of middle-sized nodes. */
   labelMid: string;
   labelStrong: string;
-  /** Name of the selected node. */
-  labelActive: string;
   /** Ring around the selected node. */
   selectedRing: string;
-  /** Large soft circle behind the selected node. */
-  focusHalo: string;
+  /** Strength of the soft glow, in the node's colour, behind the selected node. */
+  glowOpacity: number;
+  /** Dark tags: the name and value of the selected node, and the values on its links. */
+  tagFill: string;
+  tagText: string;
+  /** The value under the name of the selected node, in its tag. */
+  tagTextMuted: string;
   /** Opacity of nodes that are not related to the selected one. */
   dimmedOpacity: number;
   /** Node colour strength at rest; hover, selection and neighbours are full. */
@@ -63,7 +71,10 @@ export function graphThemeColors(mode: Mode): GraphThemeColors {
   return {
     accent,
     link: hexWithAlpha(fd.axisLabelFill, 40),
-    linkActive: fd.networkLabelText,
+    linkActiveStart: dark ? 0.95 : 0.9,
+    linkActiveEnd: dark ? 0.35 : 0.3,
+    linkChevron: SURFACE,
+    linkChevronOpacity: dark ? 0.3 : 0.45,
     linkDimmed: hexWithAlpha(fd.axisLabelFill, 12),
     nodeHalo: SURFACE,
     ringFill: SURFACE,
@@ -71,10 +82,12 @@ export function graphThemeColors(mode: Mode): GraphThemeColors {
     labelMuted: fd.axisLabelFill,
     labelMid: fd.axisLabelFill,
     labelStrong: fd.networkLabelText,
-    labelActive: accent,
     selectedRing: fd.networkLabelText,
-    focusHalo: hexWithAlpha(fd.axisLabelFill, 12),
-    dimmedOpacity: dark ? 0.35 : 0.3,
+    glowOpacity: dark ? 0.45 : 0.4,
+    tagFill: fd.networkLabelText,
+    tagText: fd.networkLabelHover,
+    tagTextMuted: hexWithAlpha(fd.networkLabelHover, 72),
+    dimmedOpacity: dark ? 0.4 : 0.45,
     nodeRestOpacity: dark ? 0.85 : 0.9,
     decor: hexWithAlpha(fd.gridStroke, dark ? 60 : 40),
     smallNodeRestOpacity: dark ? 0.75 : 0.9,

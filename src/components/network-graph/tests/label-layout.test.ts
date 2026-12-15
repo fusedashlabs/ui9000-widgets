@@ -43,6 +43,12 @@ describe("getNodeFootprint", () => {
     expect(footprint.halfWidth).toBe(60 + FOOTPRINT_PADDING);
   });
 
+  it("makes room for the value under the name", () => {
+    const footprint = getNodeFootprint("Tax", 12, measure, "1,940.1");
+    // Name line and value line, 18 each, in 15px type.
+    expect(footprint.bottom).toBe(12 + NODE_LABEL_GAP + 2 * 18 + FOOTPRINT_PADDING);
+  });
+
   it("reaches down to the last line of the name", () => {
     const footprint = getNodeFootprint(
       "Conservative Judges - Support and Oppose together",

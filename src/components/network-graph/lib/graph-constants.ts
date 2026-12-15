@@ -16,20 +16,44 @@ export const NODE_HALO_WIDTH = 3;
 /** Ring nodes: stroke as a share of the radius. */
 export const NODE_RING_SHARE = 0.42;
 export const SELECTED_RING_WIDTH = 2;
-export const FOCUS_HALO_RATIO = 3.2;
 export const PLUS_BADGE_RADIUS = 15;
 export const NODE_LABEL_FONT_SIZE = 19;
 export const NODE_LABEL_LINE_HEIGHT = 23;
 export const NODE_LABEL_GAP = 6;
 export const NODE_LABEL_MAX_WIDTH = 210;
 export const NODE_LABEL_SIZES = { large: 19, mid: 15, small: 12 } as const;
+/** The value under a node's name, as a share of the name's size. */
+export const NODE_VALUE_FONT_SHARE = 0.9;
 export const LINK_WIDTH = 1;
-export const ACTIVE_LINK_WIDTH = 1.5;
+/**
+ * Chevrons along the links of the selected node, pointing from source to target: bands
+ * `band` thick and `gap` apart along the link, bent in the middle, their arms at `slope`
+ * (1 is 45°). They span the line's width exactly, so they read as a pattern on it.
+ */
+export const ACTIVE_LINK_CHEVRON = { band: 3, gap: 8, slope: 1 } as const;
+/** Value tag on the links of the selected node. */
+export const LINK_TAG_FONT_SIZE = 14;
+export const LINK_TAG_PADDING_X = 9;
+export const LINK_TAG_HEIGHT = 24;
+/** Name and value of the selected node, in a dark tag beside it. */
+export const NODE_TAG_PADDING_X = 16;
+/** From the tag's top to the capitals of the name, and from the value's baseline to its bottom. */
+export const NODE_TAG_PADDING_Y = 14;
+/** From the name's baseline to the top of the value: clears the name's descenders. */
+export const NODE_TAG_LINE_GAP = 9;
+/** Capital height as a share of the font size (Inter 0.73; most sans fonts are near). */
+export const CAP_HEIGHT = 0.72;
+export const NODE_TAG_RADIUS = 8;
+/** Glow behind the selected node, as a share of its radius, and its blur. */
+export const NODE_GLOW_RATIO = 1.9;
+export const NODE_GLOW_BLUR = 22;
 export const MIN_ZOOM = 0.2;
 export const MAX_ZOOM = 8;
 /** Simulation steps run before the first paint. */
 export const WARM_UP_TICKS = 150;
 export const CENTER_PULL = 0.012;
+/** Extra centre pull per link beyond the first, as a share of `CENTER_PULL`. */
+export const HUB_PULL = 1;
 export const ISOLATED_NODE_PULL = 0.3;
 /** Connections panel: ring radius around each dot grows with the link value. */
 export const CONNECTION_RING_MIN = 7;

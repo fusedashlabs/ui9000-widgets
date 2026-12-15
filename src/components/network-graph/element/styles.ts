@@ -43,6 +43,9 @@ export const networkGraphStyles = css`
     border-radius: 12px;
     background: var(--panel-card);
     overflow: hidden;
+    /* Panning and dragging nodes would otherwise select the labels and panel texts they pass over. */
+    -webkit-user-select: none;
+    user-select: none;
   }
   .view-toggle {
     position: absolute;

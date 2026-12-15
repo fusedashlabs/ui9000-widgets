@@ -1,0 +1,396 @@
+{
+  "chartType": "networkGraphChart",
+  "name": "Bank exposures",
+  "legend": true,
+  "tooltip": false,
+  "xAxe": [],
+  "yAxe": [],
+  "groupBy": [],
+  "uniqueValues": {},
+  "data": [
+    {
+      "nodes": [
+        {
+          "id": "citigroup",
+          "label": "Citigroup",
+          "type": "investment_bank",
+          "size": "3xl",
+          "value": 2405.7,
+          "selected": true
+        },
+        {
+          "id": "fifth_third",
+          "label": "Fifth Third Bancorp",
+          "type": "super_regional_bank",
+          "size": "xl",
+          "value": 1207.0
+        },
+        {
+          "id": "capital_one",
+          "label": "Capital One Financial",
+          "type": "consumer_focused_bank",
+          "size": "md",
+          "value": 630.9
+        },
+        {
+          "id": "state_street",
+          "label": "State Street",
+          "type": "asset_management",
+          "size": "md",
+          "value": 325.6
+        },
+        {
+          "id": "bny_mellon",
+          "label": "Bank of New York Mellon",
+          "type": "asset_management",
+          "size": "md",
+          "value": 428.5
+        },
+        {
+          "id": "morgan_stanley",
+          "label": "Morgan Stanley",
+          "type": "investment_bank",
+          "size": "md",
+          "value": 1193.7
+        },
+        {
+          "id": "charles_schwab",
+          "label": "Charles Schwab",
+          "type": "investment_bank",
+          "size": "md",
+          "value": 449.7
+        },
+        {
+          "id": "east_west",
+          "label": "East West Bancorp",
+          "type": "super_regional_bank",
+          "size": "sm",
+          "value": 65.0
+        },
+        {
+          "id": "goldman_sachs",
+          "label": "Goldman Sachs",
+          "type": "investment_bank",
+          "size": "md",
+          "value": 1676.1
+        },
+        {
+          "id": "northern_trust",
+          "label": "Northern Trust Corp.",
+          "type": "asset_management",
+          "size": "md",
+          "value": 150.0
+        },
+        {
+          "id": "first_horizon",
+          "label": "First Horizon National",
+          "type": "super_regional_bank",
+          "size": "xl",
+          "value": 1110.0
+        },
+        {
+          "id": "wells_fargo",
+          "label": "Wells Fargo",
+          "type": "large_national_bank",
+          "size": "xl",
+          "value": 1940.1
+        },
+        {
+          "id": "truist",
+          "label": "Truist Financial",
+          "type": "super_regional_bank",
+          "size": "lg",
+          "value": 519.9
+        },
+        {
+          "id": "huntington",
+          "label": "Huntington Bancshares",
+          "type": "super_regional_bank",
+          "size": "sm",
+          "value": 189.4
+        },
+        {
+          "id": "keycorp",
+          "label": "KeyCorp",
+          "type": "super_regional_bank",
+          "size": "sm",
+          "value": 187.4
+        },
+        {
+          "id": "regions",
+          "label": "Regions Financial",
+          "type": "super_regional_bank",
+          "size": "sm",
+          "value": 154.1
+        },
+        {
+          "id": "comerica",
+          "label": "Comerica",
+          "type": "super_regional_bank",
+          "size": "sm",
+          "value": 79.3
+        },
+        {
+          "id": "zions",
+          "label": "Zions Bancorporation",
+          "type": "super_regional_bank",
+          "size": "sm",
+          "value": 87.2
+        },
+        {
+          "id": "synovus",
+          "label": "Synovus Financial",
+          "type": "super_regional_bank",
+          "size": "sm",
+          "value": 59.8
+        },
+        {
+          "id": "td_bank",
+          "label": "TD Bank US",
+          "type": "large_national_bank",
+          "size": "sm",
+          "value": 367.0
+        },
+        {
+          "id": "webster",
+          "label": "Webster Financial",
+          "type": "super_regional_bank",
+          "size": "sm",
+          "value": 76.0
+        },
+        {
+          "id": "frost",
+          "label": "Cullen/Frost Bankers",
+          "type": "super_regional_bank",
+          "size": "sm",
+          "value": 50.8
+        },
+        {
+          "id": "popular",
+          "label": "Popular Inc.",
+          "type": "super_regional_bank",
+          "size": "sm",
+          "value": 70.8
+        },
+        {
+          "id": "us_bancorp",
+          "label": "U.S. Bancorp",
+          "type": "super_regional_bank",
+          "size": "sm",
+          "value": 663.5
+        },
+        {
+          "id": "pnc",
+          "label": "PNC Financial",
+          "type": "super_regional_bank",
+          "size": "sm",
+          "value": 557.3
+        },
+        {
+          "id": "ally",
+          "label": "Ally Financial",
+          "type": "consumer_focused_bank",
+          "size": "sm",
+          "value": 191.8
+        },
+        {
+          "id": "citizens",
+          "label": "Citizens Financial",
+          "type": "super_regional_bank",
+          "size": "sm",
+          "value": 220.4
+        },
+        {
+          "id": "santander_us",
+          "label": "Santander Holdings USA",
+          "type": "large_national_bank",
+          "size": "sm",
+          "value": 165.7
+        },
+        {
+          "id": "amex",
+          "label": "American Express",
+          "type": "consumer_focused_bank",
+          "size": "sm",
+          "value": 261.1
+        }
+      ],
+      "links": [
+        {
+          "id": "link1",
+          "source": "citigroup",
+          "target": "fifth_third",
+          "value": 12600
+        },
+        {
+          "id": "link2",
+          "source": "capital_one",
+          "target": "citigroup",
+          "value": 11700
+        },
+        {
+          "id": "link3",
+          "source": "state_street",
+          "target": "citigroup",
+          "value": 4800
+        },
+        {
+          "id": "link4",
+          "source": "citigroup",
+          "target": "bny_mellon",
+          "value": 3200
+        },
+        {
+          "id": "link5",
+          "source": "morgan_stanley",
+          "target": "citigroup",
+          "value": 3100
+        },
+        {
+          "id": "link6",
+          "source": "citigroup",
+          "target": "charles_schwab",
+          "value": 2400
+        },
+        {
+          "id": "link7",
+          "source": "citigroup",
+          "target": "east_west",
+          "value": 2100
+        },
+        {
+          "id": "link8",
+          "source": "goldman_sachs",
+          "target": "citigroup",
+          "value": 1900
+        },
+        {
+          "id": "link9",
+          "source": "fifth_third",
+          "target": "huntington",
+          "value": 640
+        },
+        {
+          "id": "link10",
+          "source": "fifth_third",
+          "target": "keycorp",
+          "value": 410
+        },
+        {
+          "id": "link11",
+          "source": "fifth_third",
+          "target": "regions",
+          "value": 2300
+        },
+        {
+          "id": "link12",
+          "source": "northern_trust",
+          "target": "bny_mellon",
+          "value": 870
+        },
+        {
+          "id": "link13",
+          "source": "northern_trust",
+          "target": "comerica",
+          "value": 260
+        },
+        {
+          "id": "link14",
+          "source": "northern_trust",
+          "target": "zions",
+          "value": 310
+        },
+        {
+          "id": "link15",
+          "source": "first_horizon",
+          "target": "synovus",
+          "value": 180
+        },
+        {
+          "id": "link16",
+          "source": "first_horizon",
+          "target": "td_bank",
+          "value": 920
+        },
+        {
+          "id": "link17",
+          "source": "first_horizon",
+          "target": "webster",
+          "value": 150
+        },
+        {
+          "id": "link18",
+          "source": "first_horizon",
+          "target": "frost",
+          "value": 120
+        },
+        {
+          "id": "link19",
+          "source": "first_horizon",
+          "target": "popular",
+          "value": 140
+        },
+        {
+          "id": "link20",
+          "source": "wells_fargo",
+          "target": "us_bancorp",
+          "value": 1450
+        },
+        {
+          "id": "link21",
+          "source": "wells_fargo",
+          "target": "pnc",
+          "value": 1320
+        },
+        {
+          "id": "link22",
+          "source": "wells_fargo",
+          "target": "ally",
+          "value": 540
+        },
+        {
+          "id": "link23",
+          "source": "wells_fargo",
+          "target": "truist",
+          "value": 980
+        },
+        {
+          "id": "link24",
+          "source": "truist",
+          "target": "citizens",
+          "value": 470
+        },
+        {
+          "id": "link25",
+          "source": "truist",
+          "target": "santander_us",
+          "value": 610
+        },
+        {
+          "id": "link26",
+          "source": "truist",
+          "target": "amex",
+          "value": 720
+        },
+        {
+          "id": "link27",
+          "source": "fifth_third",
+          "target": "first_horizon",
+          "value": 760
+        },
+        {
+          "id": "link28",
+          "source": "goldman_sachs",
+          "target": "wells_fargo",
+          "value": 1150
+        },
+        {
+          "id": "link29",
+          "source": "state_street",
+          "target": "northern_trust",
+          "value": 540
+        }
+      ]
+    }
+  ]
+}

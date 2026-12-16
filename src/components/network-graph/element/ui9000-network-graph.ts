@@ -160,9 +160,12 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
   @property({ type: Boolean, attribute: 'show-tooltip' })
   showTooltip = true;
 
-  /** List of the selected node's connections, beside the graph. */
+  /**
+   * List of the selected node's connections, beside the graph. Off by default; the "Connections
+   * list" checkbox over the graph, shown while a node is selected, lets the viewer turn it on.
+   */
   @property({ type: Boolean, attribute: 'show-connections' })
-  showConnections = true;
+  showConnections = false;
 
   @state()
   private _empty = false;
@@ -1063,7 +1066,16 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
       const root = this.chartRoot();
       if (root) zoomNetworkGraph(root, factor);
     };
+    const toggleConnections = (event: Event): void => {
+      this.showConnections = (event.target as HTMLInputElement).checked;
+    };
     return html`<div class="zoom-controls">
+      ${this._activeNodeId
+        ? html`<label class="connections-toggle">
+            <input type="checkbox" .checked=${this.showConnections} @change=${toggleConnections} />
+            <span>Connections list</span>
+          </label>`
+        : nothing}
       <button type="button" class="zoom-button" aria-label="Zoom in" @click=${() => zoomBy(ZOOM_STEP)}>
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
           <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />

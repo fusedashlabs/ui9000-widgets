@@ -35,6 +35,8 @@ export interface GraphThemeColors {
   selectedRing: string;
   /** Strength of the soft glow, in the node's colour, behind the selected node. */
   glowOpacity: number;
+  /** Strength of the fainter glow behind every other node. */
+  glowRestOpacity: number;
   /** Dark tags: the name and value of the selected node, and the values on its links. */
   tagFill: string;
   tagText: string;
@@ -84,6 +86,7 @@ export function graphThemeColors(mode: Mode): GraphThemeColors {
     labelStrong: fd.networkLabelText,
     selectedRing: fd.networkLabelText,
     glowOpacity: dark ? 0.45 : 0.4,
+    glowRestOpacity: dark ? 0.3 : 0.22,
     tagFill: fd.networkLabelText,
     tagText: fd.networkLabelHover,
     tagTextMuted: hexWithAlpha(fd.networkLabelHover, 72),

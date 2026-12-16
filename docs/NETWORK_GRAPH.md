@@ -37,7 +37,7 @@ from which the nodes are derived. Caps: `MAX_NETWORK_NODES` 250, `MAX_NETWORK_LI
 
 | Attribute / slot | Purpose |
 |------------------|---------|
-| `show-connections` | The selected node's connections listed beside the graph (default on; set the property to `false` to hide it) |
+| `show-connections` | The selected node's connections listed beside the graph (default off). While a node is selected, a **Connections list** checkbox by the zoom buttons lets the viewer turn it on or off |
 | `wheel-zoom` | A plain wheel zooms. Set it on dashboards, never in the chat |
 | `message` | Text over the stage while the host has no graph to give |
 | `slot="data-control"` | Host control in the top row, between the view toggle and the zoom buttons; left out when there is no room |
@@ -70,8 +70,8 @@ Each panel appears only when the data has what it shows. The full shape is in
 - Node radius from quantile breakpoints over node values (`NODE_SIZES`, 7 buckets)
 - Small nodes are rings, larger ones filled; node types take the page palette in order of first appearance
 - Every node is named under its circle; names do not overlap each other or other nodes
-- A selected node dims the rest, glows, gets a "+" badge, a dark tag with its name and value, and lists its connections beside the graph: on the side of the stage away from the node (mirrored on the left, dots facing the graph), over a fade of the graph, with the graph slid aside when the node would still sit under the list. Placed once per selection, not on every pan
-- Its links widen with their value (`scaleLinkWidthByMax`, client parity), take the far node's colour fading away from the selection, show their direction with a chevron pattern from `source` to `target` (bands bent in the middle, edge to edge of the line: `ACTIVE_LINK_CHEVRON`), and carry their value in a dark tag at the middle
+- Every node glows faintly in its colour. A selected node dims the rest, glows harder, gets a "+" badge and a dark tag with its name and value. With `show-connections` (or the **Connections list** checkbox), it lists its connections beside the graph: on the side of the stage away from the node (mirrored on the left, dots facing the graph), over a fade of the graph (deeper while hovered), with the graph slid aside when the node would still sit under the list. Placed once per selection, not on every pan
+- Its links widen with their value (`scaleLinkWidthByMax`, client parity), take the far node's colour fading away from the selection, show their direction with a chevron pattern from `source` to `target` (bands bent in the middle, edge to edge of the line: `ACTIVE_LINK_CHEVRON`; pinned to the selected node's end and cut off at the line's ends, so dragging a node does not shift them), and carry their value in a dark tag at the middle
 - Every node's value is under its name; a node's footprint makes room for it
 - Hubs are pulled toward the middle harder with each link (`HUB_PULL`), so the links of a selection fan out
 - Legend: half-bubble buckets over a tinted track, two-thumb size filter, folded on open

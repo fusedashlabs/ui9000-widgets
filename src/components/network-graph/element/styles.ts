@@ -34,7 +34,7 @@ export const networkGraphStyles = css`
     --item-title: var(--panel-text);
     --item-sub: var(--panel-muted);
     --item-hover: var(--panel-tab);
-    --connections-fade: color-mix(in srgb, var(--panel-card) 85%, transparent);
+    --connections-fade: color-mix(in srgb, var(--panel-card) 75%, transparent);
   }
   .network-stage {
     position: relative;
@@ -91,7 +91,41 @@ export const networkGraphStyles = css`
     right: 12px;
     z-index: 3;
     display: flex;
+    align-items: center;
     gap: 4px;
+  }
+  .connections-toggle {
+    height: 40px;
+    margin-right: 4px;
+    padding: 0 16px 0 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 20px;
+    cursor: pointer;
+    white-space: nowrap;
+    background: var(--control-button);
+    color: var(--control-icon);
+    box-shadow: var(--toggle-shadow);
+    font-size: var(--ui9000-font-size-label, 13px);
+    transition: background 0.2s ease;
+  }
+  .connections-toggle:hover {
+    background: var(--control-button-hover);
+  }
+  .connections-toggle:has(input:focus-visible) {
+    outline: 2px solid var(--graph-accent);
+    outline-offset: 1px;
+  }
+  .connections-toggle input {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    cursor: pointer;
+    accent-color: var(--graph-accent);
+  }
+  .connections-toggle input:focus-visible {
+    outline: none;
   }
   .zoom-button {
     width: 40px;
@@ -150,16 +184,24 @@ export const networkGraphStyles = css`
     flex-direction: column;
     gap: 14px;
   }
-  /* The graph fades out behind the list, from its inner side to the stage edge. */
+  /*
+   * The graph fades out behind the list, from its inner side to the stage edge: at 50% (2/3 of
+   * the 75% fade), and the full 75% while the pointer is over the list.
+   */
   .connections-box::before {
     content: '';
     position: absolute;
     inset: -32px -24px -32px -96px;
     z-index: 1;
     pointer-events: none;
+    opacity: calc(2 / 3);
+    transition: opacity 0.45s ease;
     background: linear-gradient(to right, transparent, var(--connections-fade) 96px);
     -webkit-mask-image: linear-gradient(to bottom, transparent, #000 32px, #000 calc(100% - 32px), transparent);
     mask-image: linear-gradient(to bottom, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+  }
+  .connections-box:hover::before {
+    opacity: 1;
   }
   [data-side='left'] .connections-box::before {
     inset: -32px -96px -32px -24px;

@@ -306,6 +306,20 @@ interface NodeVisualState {
   hasActive: boolean;
 }
 
+/** The selected node's blur filter, and a radial gradient per node colour for the others. */
+interface NodeGlow {
+  filter: string;
+  gradient: (color: string) => string;
+}
+
+/** Stops of the resting glow: strong at the centre, which the node covers, and soft at the edge. */
+const GLOW_STOPS: readonly [offset: number, opacity: number][] = [
+  [0, 1],
+  [0.45, 0.6],
+  [0.75, 0.2],
+  [1, 0],
+];
+
 /** Colours and visibility of every layer of a node for its current state. */
 function applyNodeState(
   group: NodeGroup,
@@ -313,7 +327,7 @@ function applyNodeState(
   radius: number,
   state: NodeVisualState,
   colors: GraphThemeColors,
-  glowFilter: string,
+  glow: NodeGlow,
 ): void {
   const { isActive, isHovered, isNeighbor, hasActive } = state;
   const ring = isRingNode(radius);
@@ -337,12 +351,13 @@ function applyNodeState(
   // A ring's width comes with its size.
   if (!ring) background.attr('stroke-width', colors.nodeEdgeWidth);
 
+  // Every node has a faint glow, a radial gradient; the selected node's is stronger and blurred.
   // The blur is set on the selected node only: it is the costly part.
   group
     .select('.node-glow')
-    .attr('fill', color)
-    .attr('filter', isActive ? `url(#${glowFilter})` : null)
-    .style('opacity', isActive ? colors.glowOpacity : 0);
+    .attr('fill', isActive ? color : `url(#${glow.gradient(color)})`)
+    .attr('filter', isActive ? `url(#${glow.filter})` : null)
+    .style('opacity', isActive ? colors.glowOpacity : colors.glowRestOpacity);
   group
     .select('.node-selected-ring')
     .attr('stroke', colors.selectedRing)
@@ -575,6 +590,21 @@ export function renderNetworkGraph(
     .attr('height', '300%')
     .append('feGaussianBlur')
     .attr('stdDeviation', NODE_GLOW_BLUR);
+  const glowGradients = new Map<string, string>();
+  const glow: NodeGlow = {
+    filter: glowFilter,
+    gradient: (color) => {
+      let id = glowGradients.get(color);
+      if (id) return id;
+      id = `graph-glow-${uid}-${glowGradients.size}`;
+      glowGradients.set(color, id);
+      const gradient = defs.append('radialGradient').attr('id', id);
+      for (const [offset, opacity] of GLOW_STOPS) {
+        gradient.append('stop').attr('offset', offset).attr('stop-color', color).attr('stop-opacity', opacity);
+      }
+      return id;
+    },
+  };
   const root = svgSelection.append('g').attr('class', 'graph-root');
   const decor = root.append('g').attr('class', 'graph-decor').style('pointer-events', 'none');
   const linkLayer = root.append('g').attr('class', 'link-layer');
@@ -666,7 +696,8 @@ export function renderNetworkGraph(
       gradient.setAttribute('y1', String(reversed ? y2 : y1));
       gradient.setAttribute('x2', String(reversed ? x1 : x2));
       gradient.setAttribute('y2', String(reversed ? y1 : y2));
-      chevrons.setAttribute('d', linkChevrons(x1, y1, x2, y2, width));
+      // Pinned to the selected node's end, so the pattern holds still while a neighbour is dragged.
+      chevrons.setAttribute('d', linkChevrons(x1, y1, x2, y2, width, reversed ? 'end' : 'start'));
       // Upright text: the tag turns with the link, never upside down.
       let angle = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
       if (angle > 90) angle -= 180;
@@ -776,7 +807,7 @@ export function renderNetworkGraph(
           hasActive: !!activeId,
         },
         colors,
-        glowFilter,
+        glow,
       );
     }
     const painted = new Set(activeLinks.map(({ link }) => link.id));

@@ -5,17 +5,18 @@
 ### Changed
 
 - **network-graph**: a selected node's links are as wide as their values, take the colour of the node at their far end, fade away from the selection, carry a chevron pattern that points from the link's source to its target, and carry their value in a dark tag. The selected node glows and shows its name and value in a dark tag beside it; every node's value sits under its name. Well-linked nodes are pulled toward the middle, so a hub's links fan out instead of crowding at the rim. Nodes not linked to the selection dim less, so their names stay readable.
+- **network-graph**: every node has a faint glow in its own colour; the selected node's glow stays stronger.
 
 ### Added
 
 - **network-graph**: `selected: true` on a node selects it when the graph opens. The docs site has a **Selected node** preset that opens on one.
-- **network-graph**: `show-connections` (default on) shows or hides the list of the selected node's connections beside the graph. The **Selected node** preset opens with it off.
+- **network-graph**: `show-connections` (default off) shows the list of the selected node's connections beside the graph. While a node is selected, a **Connections list** checkbox by the zoom buttons lets the viewer turn it on or off. The docs site's **With panels** preset opens with it on.
 
 ### Fixed
 
 - **network-graph**: ctrl or cmd and the wheel over the connections list zooms the graph, as it does anywhere else on it. Panning the graph or dragging a node no longer selects the names it passes over.
 - **network-graph**: the curves to the connections list no longer run through the selected node's name tag: they leave from the tag's far edge, or from the node's left edge when the list's dots are on its left.
-- **network-graph**: the connections list sits on the side of the graph away from the selected node, mirrored on the left so its dots face the graph, over a fade that keeps its names readable. When the stage is too narrow for that to clear the node, the graph slides it out from under the list.
+- **network-graph**: the connections list sits on the side of the graph away from the selected node, mirrored on the left so its dots face the graph, over a fade that keeps its names readable and deepens while the pointer is over the list. When the stage is too narrow for that to clear the node, the graph slides it out from under the list.
 
 ## 0.12.0 — 2026-12-03
 

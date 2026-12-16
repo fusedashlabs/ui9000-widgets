@@ -45,7 +45,7 @@ function sizeRoot(el: Shadowed, width = 800, height = 480): void {
  */
 async function mount(
   data: unknown = networkFixture,
-  props: Partial<{ showLegend: boolean; showTooltip: boolean }> = {},
+  props: Partial<{ showLegend: boolean; showTooltip: boolean; showConnections: boolean }> = {},
 ): Promise<Shadowed> {
   const el = document.createElement('ui9000-network-graph') as Shadowed;
   el.setAttribute('data', JSON.stringify(data));
@@ -109,14 +109,16 @@ describe('ui9000-network-graph', () => {
     const el = await mount(data);
     const tag = el.shadowRoot.querySelector('.chart-root .node-tag');
     expect(tag?.textContent).toContain('Fifth Third Bancorp');
-    expect(el.shadowRoot.querySelector('.connections-panel')).not.toBeNull();
+    // The list is off by default; its checkbox is offered while a node is selected.
+    expect(el.shadowRoot.querySelector('.connections-panel')).toBeNull();
+    expect(el.shadowRoot.querySelector('.connections-toggle input')).not.toBeNull();
     el.remove();
   });
 
   it('starts the connection curves past the name tag, or at the node when the dots of the list are on its left', async () => {
     const data = structuredClone(networkFixture) as { data: Array<{ nodes: Array<Record<string, unknown>> }> };
     data.data[0].nodes[1].selected = true;
-    const el = await mount(data);
+    const el = await mount(data, { showConnections: true });
     const root = el.shadowRoot;
     const place = (element: Element | null, left: number, top: number, width: number, height: number): void => {
       Object.defineProperty(element, 'getBoundingClientRect', {
@@ -158,7 +160,7 @@ describe('ui9000-network-graph', () => {
     async function opened(nodeLeft: number) {
       const data = structuredClone(networkFixture) as { data: Array<{ nodes: Array<Record<string, unknown>> }> };
       data.data[0].nodes[1].selected = true;
-      const el = await mount(data);
+      const el = await mount(data, { showConnections: true });
       const root = el.shadowRoot;
       const selected = root.querySelector('.chart-root .node-tag')!.closest('g.node')!;
       place(root.querySelector('.network-stage'), 0, 0, 1000, 600);
@@ -544,7 +546,7 @@ describe('ui9000-network-graph', () => {
     });
 
     it('drops the selection of a node the timeline hides', async () => {
-      const el = await mount(panelsFixture);
+      const el = await mount(panelsFixture, { showConnections: true });
       const last = [...el.shadowRoot.querySelectorAll('g.node')].find((node) =>
         node.textContent?.includes('Insurers'),
       ) as SVGGElement;
@@ -564,7 +566,7 @@ describe('ui9000-network-graph', () => {
     });
 
     it('draws the connection curves only when something moves', { timeout: 20000 }, async () => {
-      const el = await mount(panelsFixture);
+      const el = await mount(panelsFixture, { showConnections: true });
       const places = (): (string | null)[] =>
         [...el.shadowRoot.querySelectorAll('g.node')].map((node) => node.getAttribute('transform'));
       await settled(places);
@@ -606,7 +608,7 @@ describe('ui9000-network-graph', () => {
     });
 
     it('zooms with ctrl or cmd and the wheel over the connections panel', async () => {
-      const el = await mount(panelsFixture);
+      const el = await mount(panelsFixture, { showConnections: true });
       el.shadowRoot
         .querySelector('g.node .node-drag-area')!
         .dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -632,16 +634,25 @@ describe('ui9000-network-graph', () => {
       el.remove();
     });
 
-    it('leaves the connections panel out when show-connections is off', async () => {
+    it('turns the connections list on and off from its checkbox, without drawing the graph again', async () => {
       const el = await mount(panelsFixture);
+      const checkbox = (): HTMLInputElement | null =>
+        el.shadowRoot.querySelector<HTMLInputElement>('.connections-toggle input');
+      expect(checkbox()).toBeNull();
       el.shadowRoot
         .querySelector('g.node .node-drag-area')!
         .dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await el.updateComplete;
-      expect(el.shadowRoot.querySelector('.connections-panel')).not.toBeNull();
+      expect(el.shadowRoot.querySelector('.connections-panel')).toBeNull();
+      expect(checkbox()?.checked).toBe(false);
       const svg = el.shadowRoot.querySelector('.chart-root svg');
 
-      (el as Shadowed & { showConnections: boolean }).showConnections = false;
+      checkbox()!.click();
+      await el.updateComplete;
+      expect((el as Shadowed & { showConnections: boolean }).showConnections).toBe(true);
+      expect(el.shadowRoot.querySelector('.connections-panel')).not.toBeNull();
+
+      checkbox()!.click();
       await el.updateComplete;
 
       expect(el.shadowRoot.querySelector('.connections-panel')).toBeNull();

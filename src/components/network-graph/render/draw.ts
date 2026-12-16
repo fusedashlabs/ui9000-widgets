@@ -479,6 +479,11 @@ export function networkNodeElement(container: HTMLElement, id: string): SVGCircl
   return GRAPHS.get(container)?.nodeElements.get(id)?.querySelector('.node-background') ?? null;
 }
 
+/** Background of the selected node's name tag, beside the node; null on any other node. */
+export function networkNodeTagElement(container: HTMLElement, id: string): SVGRectElement | null {
+  return GRAPHS.get(container)?.nodeElements.get(id)?.querySelector('.node-tag rect') ?? null;
+}
+
 /**
  * Network design: the graph fills a dashed circle on a fixed canvas that the
  * SVG view box scales to the widget. Laid out before the first paint, so it

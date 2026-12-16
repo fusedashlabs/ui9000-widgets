@@ -113,6 +113,38 @@ describe('ui9000-network-graph', () => {
     el.remove();
   });
 
+  it('starts the connection curves past the name tag, or at the node when the dots of the list are on its left', async () => {
+    const data = structuredClone(networkFixture) as { data: Array<{ nodes: Array<Record<string, unknown>> }> };
+    data.data[0].nodes[1].selected = true;
+    const el = await mount(data);
+    const root = el.shadowRoot;
+    const place = (element: Element | null, left: number, top: number, width: number, height: number): void => {
+      Object.defineProperty(element, 'getBoundingClientRect', {
+        configurable: true,
+        value: () => new DOMRect(left, top, width, height),
+      });
+    };
+    const selected = root.querySelector('.chart-root .node-tag')!.closest('g.node')!;
+    place(root.querySelector('.network-stage'), 0, 0, 1000, 600);
+    place(selected.querySelector('.node-background'), 300, 280, 40, 40);
+    place(selected.querySelector('.node-tag rect'), 310, 270, 150, 60);
+    for (const dot of root.querySelectorAll('[data-dot]')) place(dot, 800, 100, 8, 8);
+    const starts = (): string[] =>
+      [...root.querySelectorAll('.fan-path')].map((path) => path.getAttribute('d')!.split(' C')[0]);
+    const draw = (el as unknown as { drawFan: () => void }).drawFan.bind(el);
+
+    draw();
+    expect(starts().length).toBeGreaterThan(0);
+    // The tag's right edge (460) and a gap of 6.
+    expect(new Set(starts())).toEqual(new Set(['M466 300']));
+
+    for (const dot of root.querySelectorAll('[data-dot]')) place(dot, 40, 100, 8, 8);
+    draw();
+    // The node's left edge (300), the gap the other way.
+    expect(new Set(starts())).toEqual(new Set(['M294 300']));
+    el.remove();
+  });
+
   it('switches to the heatmap and back without rebuilding the graph', async () => {
     const el = await mount();
     const root = el.shadowRoot;

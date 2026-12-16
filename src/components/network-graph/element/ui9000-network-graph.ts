@@ -45,6 +45,7 @@ import {
 } from '../lib/index.js';
 import {
   networkNodeElement,
+  networkNodeTagElement,
   renderNetworkGraph,
   resizeNetworkGraph,
   setNetworkGraphActive,
@@ -87,6 +88,8 @@ const VIEWS: Array<{ value: NetworkView; label: string }> = [
 
 /** Room kept between the view toggle and the heatmap texts next to it. */
 const TOGGLE_GAP = 6;
+/** Room between the selected node's tag (or the node) and the start of the connection curves. */
+const FAN_GAP = 6;
 const ZOOM_STEP = 1.4;
 /** Padding of the heatmap pane, and the room under rows that fill it. */
 const HEATMAP_PADDING_TOP = 8;
@@ -423,15 +426,26 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     if (!nodeElement) return;
     const base = stage.getBoundingClientRect();
     const box = nodeElement.getBoundingClientRect();
-    const x0 = box.right - base.left;
-    const y0 = box.top + box.height / 2 - base.top;
-    this.shadowRoot?.querySelectorAll<SVGPathElement>('.fan-path').forEach((path) => {
+    const tag = networkNodeTagElement(root, id)?.getBoundingClientRect();
+    const ends = [...(this.shadowRoot?.querySelectorAll<SVGPathElement>('.fan-path') ?? [])].flatMap((path) => {
       const dot = this.shadowRoot?.querySelector(`[data-dot="${path.dataset.target}"]`);
-      if (!dot) return;
+      if (!dot) return [];
       const target = dot.getBoundingClientRect();
-      const x1 = target.left + target.width / 2 - base.left;
-      const y1 = target.top + target.height / 2 - base.top;
-      const bend = Math.max((x1 - x0) * 0.55, 24);
+      return [{ path, x: target.left + target.width / 2, y: target.top + target.height / 2 }];
+    });
+    if (!ends.length) return;
+    // The name tag sits right of the node: the curves leave from its far edge, clear of the
+    // name, unless the list's dots are left of the node, where they leave from the node itself.
+    const dotsX = ends.reduce((sum, end) => sum + end.x, 0) / ends.length;
+    const listLeft = dotsX < box.left + box.width / 2;
+    const side = listLeft ? -1 : 1;
+    const edge = listLeft ? box.left : Math.max(box.right, tag?.right ?? 0);
+    const x0 = edge + side * FAN_GAP - base.left;
+    const y0 = box.top + box.height / 2 - base.top;
+    ends.forEach(({ path, x, y }) => {
+      const x1 = x - base.left;
+      const y1 = y - base.top;
+      const bend = side * Math.max(side * (x1 - x0) * 0.55, 24);
       path.setAttribute('d', `M${x0} ${y0} C${x0 + bend} ${y0} ${x1 - bend} ${y1} ${x1} ${y1}`);
     });
   }

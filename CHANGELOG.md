@@ -14,6 +14,7 @@
 ### Fixed
 
 - **network-graph**: ctrl or cmd and the wheel over the connections list zooms the graph, as it does anywhere else on it. Panning the graph or dragging a node no longer selects the names it passes over.
+- **network-graph**: the curves to the connections list no longer run through the selected node's name tag: they leave from the tag's far edge, or from the node's left edge when the list's dots are on its left.
 
 ## 0.12.0 — 2026-12-03
 

@@ -145,6 +145,63 @@ describe('ui9000-network-graph', () => {
     el.remove();
   });
 
+  describe('connections list placement', () => {
+    const place = (element: Element | null, left: number, top: number, width: number, height: number): void => {
+      Object.defineProperty(element, 'getBoundingClientRect', {
+        configurable: true,
+        value: () => new DOMRect(left, top, width, height),
+      });
+    };
+    type Placing = { placeConnections: () => Promise<void> };
+
+    /** The graph opened on a selected node, its stage 1000 × 600 and the node 40 wide at `nodeLeft`. */
+    async function opened(nodeLeft: number) {
+      const data = structuredClone(networkFixture) as { data: Array<{ nodes: Array<Record<string, unknown>> }> };
+      data.data[0].nodes[1].selected = true;
+      const el = await mount(data);
+      const root = el.shadowRoot;
+      const selected = root.querySelector('.chart-root .node-tag')!.closest('g.node')!;
+      place(root.querySelector('.network-stage'), 0, 0, 1000, 600);
+      place(selected.querySelector('.node-background'), nodeLeft, 280, 40, 40);
+      place(selected.querySelector('.node-tag rect'), nodeLeft + 10, 270, 150, 60);
+      const graphX = (): number =>
+        Number(/translate\(([-\d.]+)/.exec(root.querySelector('.graph-root')!.getAttribute('transform') ?? '')?.[1]);
+      return { el, root, graphX, placeFor: () => (el as unknown as Placing).placeConnections() };
+    }
+
+    it('puts the list on the side away from the selected node, mirrored on the left', async () => {
+      const right = await opened(800);
+      await right.placeFor();
+      expect(right.root.querySelector('.connections-panel')?.getAttribute('data-side')).toBe('left');
+      right.el.remove();
+
+      const left = await opened(150);
+      await left.placeFor();
+      expect(left.root.querySelector('.connections-panel')?.getAttribute('data-side')).toBe('right');
+      left.el.remove();
+    });
+
+    it('slides the graph when the node is still under the list, and only then', async () => {
+      // The node just left of the middle: the list goes right, over the node's tag.
+      const { el, root, graphX, placeFor } = await opened(460);
+      place(root.querySelector('.connections-box'), 640, 100, 250, 400);
+      place(root.querySelector('.connections-list'), 600, 140, 290, 360);
+      const before = graphX();
+      await placeFor();
+      // The tag's right edge (620) clears the rings' edge (600) by 24: 44 to the left.
+      expect(graphX()).toBeCloseTo(before - 44, 0);
+
+      const clear = await opened(100);
+      place(clear.root.querySelector('.connections-box'), 640, 100, 250, 400);
+      place(clear.root.querySelector('.connections-list'), 600, 140, 290, 360);
+      const still = clear.graphX();
+      await clear.placeFor();
+      expect(clear.graphX()).toBe(still);
+      clear.el.remove();
+      el.remove();
+    });
+  });
+
   it('switches to the heatmap and back without rebuilding the graph', async () => {
     const el = await mount();
     const root = el.shadowRoot;

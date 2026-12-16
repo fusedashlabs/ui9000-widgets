@@ -46,6 +46,7 @@ import {
 import {
   networkNodeElement,
   networkNodeTagElement,
+  panNetworkGraph,
   renderNetworkGraph,
   resizeNetworkGraph,
   setNetworkGraphActive,
@@ -90,6 +91,10 @@ const VIEWS: Array<{ value: NetworkView; label: string }> = [
 const TOGGLE_GAP = 6;
 /** Room between the selected node's tag (or the node) and the start of the connection curves. */
 const FAN_GAP = 6;
+/** Room the graph is nudged to leave between the selected node (and its tag) and the list's rings. */
+const LIST_CLEARANCE = 24;
+/** The nudge keeps the selected node this far inside the stage. */
+const STAGE_MARGIN = 16;
 const ZOOM_STEP = 1.4;
 /** Padding of the heatmap pane, and the room under rows that fill it. */
 const HEATMAP_PADDING_TOP = 8;
@@ -177,6 +182,14 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
   /** Selected node, shared by the graph, the heatmap and the connections panel. */
   @state()
   private _activeNodeId: string | null = null;
+
+  /** Side of the stage the connections list sits on: away from the selected node. */
+  @state()
+  private _connectionsSide: 'left' | 'right' = 'right';
+
+  /** Node the list was last placed for; placed again only when the selection changes. */
+  private _connectionsPlacedFor: string | null = null;
+  private _placeRaf = 0;
 
   /** Date the graph is shown on; null for data without dates. */
   @state()
@@ -348,6 +361,7 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
       const root = this.chartRoot();
       if (root) setNetworkGraphWheelZoom(root, this.wheelZoom);
     }
+    this.schedulePlaceConnections();
     // The panel may have moved: the curves follow once, not on every frame.
     this.scheduleFan();
     if (changed.has('_focusId') && this._focusId) {
@@ -408,6 +422,61 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     this._trendsTimer = window.setTimeout(() => {
       this._trendsMoving = false;
     }, TRENDS_MOTION_MS + 40);
+  }
+
+  private connectionsShown(): boolean {
+    return this.showConnections && !!this._activeNodeId && this._view === 'network' && !this._focusId;
+  }
+
+  /** Places the list for a newly selected node, once its graph has been drawn. */
+  private schedulePlaceConnections(): void {
+    if (!this.connectionsShown()) {
+      this._connectionsPlacedFor = null;
+      return;
+    }
+    if (this._connectionsPlacedFor === this._activeNodeId) return;
+    cancelAnimationFrame(this._placeRaf);
+    // After the frame that draws the graph, so the node is where it will be seen.
+    this._placeRaf = requestAnimationFrame(() => void this.placeConnections());
+  }
+
+  /**
+   * The list goes on the side of the stage away from the selected node. Where the stage is
+   * too narrow for that to clear it, the graph slides the node out from under the list.
+   */
+  private async placeConnections(): Promise<void> {
+    const root = this.chartRoot();
+    const stage = this.shadowRoot?.querySelector('.network-stage');
+    const id = this._activeNodeId;
+    if (!root || !stage || !id || !this.connectionsShown()) return;
+    const node = networkNodeElement(root, id);
+    if (!node) return;
+    this._connectionsPlacedFor = id;
+    const base = stage.getBoundingClientRect();
+    const box = node.getBoundingClientRect();
+    if (!base.width || !box.width) return;
+    this._connectionsSide = box.left + box.width / 2 - base.left > base.width / 2 ? 'left' : 'right';
+    await this.updateComplete;
+
+    const list = this.shadowRoot?.querySelector('.connections-box')?.getBoundingClientRect();
+    // Horizontally, the list's padded edge: the rings round its dots reach into that padding.
+    const rings = this.shadowRoot?.querySelector('.connections-list')?.getBoundingClientRect();
+    if (!list || !rings) return;
+    const tag = networkNodeTagElement(root, id)?.getBoundingClientRect();
+    const right = Math.max(box.right, tag?.right ?? 0);
+    const top = Math.min(box.top, tag?.top ?? box.top);
+    const bottom = Math.max(box.bottom, tag?.bottom ?? box.bottom);
+    if (bottom < list.top || top > list.bottom) return;
+    let dx = 0;
+    if (this._connectionsSide === 'right') {
+      // Leftward until the tag clears the list, but never the node off the stage.
+      const needed = rings.left - LIST_CLEARANCE - right;
+      if (needed < 0) dx = Math.max(needed, base.left + STAGE_MARGIN - box.left);
+    } else {
+      const needed = rings.right + LIST_CLEARANCE - box.left;
+      if (needed > 0) dx = Math.min(needed, base.right - STAGE_MARGIN - box.right);
+    }
+    if (dx * (this._connectionsSide === 'right' ? -1 : 1) > 0) panNetworkGraph(root, dx, 0);
   }
 
   /** Dotted curves from the selected node to the panel: drawn when something moved, at most once a frame. */
@@ -1014,7 +1083,32 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     if (!this.showConnections || !id || !shown.nodes.some((node) => node.id === id)) return nothing;
     const connections = getConnectionList(id, shown.nodes, shown.links);
     const maxWeight = connections[0]?.weight ?? 0;
-    return html`<svg class="fan-overlay" aria-hidden="true">
+    // The list, its fade under the curves, then the curves over the fade and under the list.
+    return html`<div class="connections-panel" data-side=${this._connectionsSide}>
+        <aside class="connections-box" aria-label="Connections" @wheel=${this.zoomThroughPanel}>
+          <p class="connections-title">Connections:</p>
+          <ul class="connections-list" @scroll=${() => this.scheduleFan()}>
+            ${connections.map(({ node, weight }) => {
+              const share = maxWeight ? weight / maxWeight : 0;
+              const ring =
+                CONNECTION_RING_MIN + (CONNECTION_RING_MAX - CONNECTION_RING_MIN) * Math.sqrt(share);
+              return html`<li class="connection-item">
+                <button type="button" class="connection-button" @click=${() => this.selectNode(node.id)}>
+                  <span class="connection-dot" data-dot=${node.id} style="--ring:${ring * 2}px"></span>
+                  <span class="connection-text">
+                    <span class="connection-name">${node.label}</span>
+                    <span class="connection-sub">
+                      ${formatNodeValue(weight)}
+                      ${linkValue ?? (weight === 1 ? 'connection' : 'connections')}
+                    </span>
+                  </span>
+                </button>
+              </li>`;
+            })}
+          </ul>
+        </aside>
+      </div>
+      <svg class="fan-overlay" aria-hidden="true">
         ${connections.map(
           ({ node }) => svg`<path
             class="fan-path"
@@ -1027,29 +1121,7 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
             stroke-linecap="round"
           />`,
         )}
-      </svg>
-      <aside class="connections-panel" aria-label="Connections" @wheel=${this.zoomThroughPanel}>
-        <p class="connections-title">Connections:</p>
-        <ul class="connections-list" @scroll=${() => this.scheduleFan()}>
-          ${connections.map(({ node, weight }) => {
-            const share = maxWeight ? weight / maxWeight : 0;
-            const ring =
-              CONNECTION_RING_MIN + (CONNECTION_RING_MAX - CONNECTION_RING_MIN) * Math.sqrt(share);
-            return html`<li class="connection-item">
-              <button type="button" class="connection-button" @click=${() => this.selectNode(node.id)}>
-                <span class="connection-dot" data-dot=${node.id} style="--ring:${ring * 2}px"></span>
-                <span class="connection-text">
-                  <span class="connection-name">${node.label}</span>
-                  <span class="connection-sub">
-                    ${formatNodeValue(weight)}
-                    ${linkValue ?? (weight === 1 ? 'connection' : 'connections')}
-                  </span>
-                </span>
-              </button>
-            </li>`;
-          })}
-        </ul>
-      </aside>`;
+      </svg>`;
   }
 
   /** A zooming wheel over the panel zooms the graph under it, as it would anywhere else on the stage. */

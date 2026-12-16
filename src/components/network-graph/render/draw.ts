@@ -12,9 +12,10 @@ import {
   type SimulationLinkDatum,
 } from 'd3-force';
 import { select, type Selection } from 'd3-selection';
-import { zoom, zoomIdentity, type ZoomBehavior } from 'd3-zoom';
+import { zoom, zoomIdentity, zoomTransform, type ZoomBehavior } from 'd3-zoom';
 
 import { motion } from '../../../motion/tag.js';
+import { motionSettings } from '../../../motion/tokens.js';
 import { createTextMeasure, type MeasureText } from '../../matrix-chart/lib/heatmap-layout.js';
 import { forceBoxCollide, forceDragPush, separateFootprints } from '../lib/box-collide.js';
 import { forceCircleBounds } from '../lib/circle-bounds.js';
@@ -472,6 +473,42 @@ export function allowZoomEvent(
 export function zoomNetworkGraph(container: HTMLElement, factor: number): void {
   const state = GRAPHS.get(container);
   if (state) select(state.svg).call(state.zoomBehavior.scaleBy, factor);
+}
+
+const PAN_MS = 320;
+const PAN_FRAMES = new WeakMap<HTMLElement, number>();
+
+/**
+ * Slides the graph by `dx`, `dy` screen pixels, eased, as a pan would (overlays follow
+ * through `onMove`); at once when motion is off. A new slide replaces one under way.
+ */
+export function panNetworkGraph(container: HTMLElement, dx: number, dy: number): void {
+  const state = GRAPHS.get(container);
+  if (!state || (!dx && !dy)) return;
+  cancelAnimationFrame(PAN_FRAMES.get(container) ?? 0);
+  const svg = state.svg;
+  // Screen pixels to view-box units: the view box scales the fixed canvas to the widget.
+  const scale = svg.getScreenCTM?.()?.a || 1;
+  const by = (share: number): void => {
+    const { k } = zoomTransform(svg);
+    select(svg).call(state.zoomBehavior.translateBy, (dx * share) / scale / k, (dy * share) / scale / k);
+  };
+  const { enabled, speed } = motionSettings();
+  if (!enabled) {
+    by(1);
+    return;
+  }
+  const duration = PAN_MS / speed;
+  const start = performance.now();
+  let done = 0;
+  const step = (now: number): void => {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - (1 - t) ** 3;
+    by(eased - done);
+    done = eased;
+    if (t < 1) PAN_FRAMES.set(container, requestAnimationFrame(step));
+  };
+  PAN_FRAMES.set(container, requestAnimationFrame(step));
 }
 
 /** Circle of a node, used to anchor overlays to it. */

@@ -34,6 +34,7 @@ export const networkGraphStyles = css`
     --item-title: var(--panel-text);
     --item-sub: var(--panel-muted);
     --item-hover: var(--panel-tab);
+    --connections-fade: color-mix(in srgb, var(--panel-card) 85%, transparent);
   }
   .network-stage {
     position: relative;
@@ -121,18 +122,53 @@ export const networkGraphStyles = css`
     pointer-events: none;
     overflow: visible;
   }
+  /*
+   * The band the list may fill, on the side of the stage away from the selected node. No
+   * z-index or transform on it or the box, so the fade (1), the curves (1, later) and the
+   * list (2) stack in that order.
+   */
   .connections-panel {
     position: absolute;
-    top: 50%;
+    top: 64px;
+    bottom: 64px;
     right: 24px;
-    z-index: 2;
     width: 250px;
-    max-height: calc(100% - 128px);
-    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .connections-panel[data-side='left'] {
+    right: auto;
+    left: 24px;
+  }
+  .connections-box {
+    position: relative;
+    min-height: 0;
+    max-height: 100%;
     display: flex;
     flex-direction: column;
     gap: 14px;
+  }
+  /* The graph fades out behind the list, from its inner side to the stage edge. */
+  .connections-box::before {
+    content: '';
+    position: absolute;
+    inset: -32px -24px -32px -96px;
+    z-index: 1;
     pointer-events: none;
+    background: linear-gradient(to right, transparent, var(--connections-fade) 96px);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+  }
+  [data-side='left'] .connections-box::before {
+    inset: -32px -96px -32px -24px;
+    background: linear-gradient(to left, transparent, var(--connections-fade) 96px);
+  }
+  .connections-title,
+  .connections-list {
+    position: relative;
+    z-index: 2;
   }
   .connections-title {
     margin: 0 0 0 26px;
@@ -146,6 +182,28 @@ export const networkGraphStyles = css`
     padding: 40px 0 40px 40px;
     overflow-y: auto;
     pointer-events: auto;
+  }
+  /* On the left the list is mirrored: the dots face the graph, so the curves never cross the names. */
+  [data-side='left'] .connections-title {
+    margin: 0 26px 0 0;
+    text-align: right;
+  }
+  [data-side='left'] .connections-list {
+    margin: -40px -40px -40px 0;
+    padding: 40px 40px 40px 0;
+  }
+  [data-side='left'] .connection-button {
+    grid-template-columns: 1fr 14px;
+    padding: 2px 0 2px 4px;
+    text-align: right;
+  }
+  [data-side='left'] .connection-dot {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  [data-side='left'] .connection-text {
+    grid-column: 1;
+    grid-row: 1;
   }
   .connection-item {
     margin: 0;

@@ -74,6 +74,7 @@ import {
   type MenuPickerSlot,
   type MetricChartSlot,
 } from './panels.js';
+import { legendCheckStyles } from '../../../element/legend-check-styles.js';
 import { networkGraphStyles } from './styles.js';
 import { dsText } from '../../../element/ds-text.js';
 
@@ -127,10 +128,11 @@ const CLOSED_LISTS: Record<CardList, boolean> = {
   ranking: false,
 };
 
-/** Nodes and links left by the legend window and the timeline. */
+/** Nodes and links left by the legend (size window and node types) and the timeline. */
 interface ShownGraph {
   model: NetworkGraphModel;
   range: NetworkRange;
+  hiddenTypes: ReadonlySet<string>;
   date: number | null;
   nodes: NetworkNode[];
   links: NetworkLink[];
@@ -152,7 +154,7 @@ let nextChartId = 0;
 
 @customElement('ui9000-network-graph')
 export class Ui9000NetworkGraph extends Ui9000ChartElement {
-  static override styles = [networkGraphStyles, networkPanelStyles, chartShellStyles];
+  static override styles = [networkGraphStyles, networkPanelStyles, legendCheckStyles, chartShellStyles];
 
   @property({ type: Boolean, attribute: 'show-legend' })
   showLegend = true;
@@ -176,8 +178,17 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
   @state()
   private _range: NetworkRange = { ...FULL_RANGE };
 
+  /** Node types unchecked in the legend: their nodes and links are hidden. */
+  @state()
+  private _hiddenTypes: ReadonlySet<string> = new Set();
+
+  /** The legend's two sections, folded on open: the node types, and the size filter. */
   @state()
   private _legendOpen = false;
+
+  /** Unset, the size section opens and folds with the types; once toggled, it keeps its own state. */
+  @state()
+  private _sizeOpen: boolean | undefined = undefined;
 
   @state()
   private _view: NetworkView = 'network';
@@ -322,6 +333,7 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
       this._graphStale = true;
       // New buckets: the old slider window and selection no longer mean anything.
       this._range = { ...FULL_RANGE };
+      this._hiddenTypes = new Set();
       this._focusId = null;
       this._detailId = null;
       this._model = null;
@@ -616,18 +628,27 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
   private shownGraph(): ShownGraph {
     const model = this.model();
     const cached = this._shown;
-    if (cached?.model === model && cached.range === this._range && cached.date === this._date) {
+    const hidden = this._hiddenTypes;
+    if (
+      cached?.model === model &&
+      cached.range === this._range &&
+      cached.hiddenTypes === hidden &&
+      cached.date === this._date
+    ) {
       return cached;
     }
     const inRange = visibleNodeIds(model, this._range);
     const dated = this._date == null ? model : filterGraphByDate(model, this._date);
-    const nodes = inRange ? dated.nodes.filter((node) => inRange.has(node.id)) : dated.nodes;
+    const nodes = dated.nodes.filter(
+      (node) => (!inRange || inRange.has(node.id)) && !(node.type && hidden.has(node.type)),
+    );
     const ids = new Set(nodes.map((node) => node.id));
     const links = dated.links.filter((link) => ids.has(link.source) && ids.has(link.target));
     const filtered = nodes.length < model.nodes.length || links.length < model.links.length;
     this._shown = {
       model,
       range: this._range,
+      hiddenTypes: hidden,
       date: this._date,
       nodes,
       links,
@@ -637,7 +658,7 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     return this._shown;
   }
 
-  /** The graph keeps its layout: the legend window and the timeline only hide parts of it. */
+  /** The graph keeps its layout: the legend and the timeline only hide parts of it. */
   private applyFilters(): void {
     const root = this.chartRoot();
     if (!root) return;
@@ -888,6 +909,14 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     this.applyFilters();
   }
 
+  /** Checks or unchecks a node type in the legend. */
+  private toggleType(name: string): void {
+    const next = new Set(this._hiddenTypes);
+    if (!next.delete(name)) next.add(name);
+    this._hiddenTypes = next;
+    this.applyFilters();
+  }
+
   private setDate(time: number): void {
     if (time === this._date) return;
     this._date = time;
@@ -943,111 +972,155 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
   }
 
   private renderLegend(compact: boolean) {
-    if (!this.showLegend || this._empty || this._ranges.length < 2) return nothing;
+    if (!this.showLegend || this._empty) return nothing;
     const { leftSlider, rightSlider } = this._range;
     const last = this._ranges.length;
     const { onAxisLabelHover, onAxisLabelLeave } = this.axisLabelHandlers();
     const model = this.model();
     const sizeLabel = model.labels?.nodeValue;
-    // Node types and their colours, when the data names its words.
-    const types = model.labels ? this.legendTypes(model) : [];
+    const sized = last >= 2;
+    // Node types and their colours: with a checkbox each when there are several to pick from;
+    // a single type is listed only when the data names its words.
+    const allTypes = this.legendTypes(model);
+    const pickTypes = allTypes.length > 1;
+    const types = pickTypes || model.labels ? allTypes : [];
+    if (!sized && !types.length) return nothing;
+
+    // Each section folds on its own. Alone, the size filter goes under the title "Legend".
+    // Under the types, it shows once they are open, and opens with them until it is folded itself;
+    // opened again by hand, it stays while the types fold.
+    const section = (
+      kind: 'types' | 'size',
+      title: string,
+      open: boolean,
+      toggle: () => void,
+      body: () => unknown,
+    ) => html`<section class="legend-section" data-section=${kind}>
+      <div class="legend-panel-header">
+        <p class="legend-kicker">${title}</p>
+        <button
+          type="button"
+          class="legend-chevron"
+          aria-expanded=${open}
+          aria-label=${`${open ? 'Collapse' : 'Expand'} ${title.toLowerCase()}`}
+          @click=${toggle}
+        ></button>
+      </div>
+      ${open ? html`<div class="legend-layers">${body()}</div>` : nothing}
+    </section>`;
+    const sizeTitle = types.length ? `Node size${sizeLabel ? `: ${sizeLabel}` : ''}` : 'Legend';
+
+    const sizeOpen = this._sizeOpen ?? (types.length > 0 && this._legendOpen);
 
     return html`
-      <div class="graph-legend" part="legend" data-m="rise" data-m-d="240" ?data-compact=${compact && !this._legendOpen}>
-
-        <div class="legend-panel-header">
-          <p class="legend-kicker">Legend</p>
-          <button
-            type="button"
-            class="legend-chevron"
-            aria-expanded=${this._legendOpen}
-            aria-label=${this._legendOpen ? 'Collapse legend' : 'Expand legend'}
-            @click=${() => {
-              this._legendOpen = !this._legendOpen;
-            }}
-          ></button>
-        </div>
-        ${this._legendOpen
-          ? html`<div class="legend-layers">
-              ${sizeLabel ? html`<p class="legend-caption">Node size: ${sizeLabel}</p>` : nothing}
-              <div class="legend-layer">
-                <div class="legend-details">
-                  <div class="legend-scale" data-kind="bubbles">
-                    <div class="legend-colors" data-qualitative>
-                      <div class="legend-range">
-                        <div
-                          class="legend-range-track"
-                          style="left:${rangeTrackOffset('left', leftSlider, last)}"
-                        >
-                          <button
-                            type="button"
-                            class="legend-thumb"
-                            aria-label="Smallest node size shown"
-                            style="left:${thumbTrackPercent(leftSlider, last)}"
-                            @pointerdown=${(e: PointerEvent) => this.startThumbDrag('leftSlider', e)}
-                          ></button>
-                        </div>
-                        <div
-                          class="legend-range-track"
-                          style="right:${rangeTrackOffset('right', rightSlider, last)}"
-                        >
-                          <button
-                            type="button"
-                            class="legend-thumb"
-                            aria-label="Largest node size shown"
-                            style="left:${thumbTrackPercent(rightSlider, last)}"
-                            @pointerdown=${(e: PointerEvent) => this.startThumbDrag('rightSlider', e)}
-                          ></button>
-                        </div>
+      <div
+        class="graph-legend"
+        part="legend"
+        data-m="rise"
+        data-m-d="240"
+        ?data-compact=${compact && !this._legendOpen && !sizeOpen}
+      >
+        ${types.length
+          ? section(
+              'types',
+              'Legend',
+              this._legendOpen,
+              () => {
+                this._legendOpen = !this._legendOpen;
+              },
+              () => html`<div class="legend-types" aria-label="Node types">
+                ${types.map((type) => {
+                  const shown = !this._hiddenTypes.has(type.name);
+                  const row = html`<span class="legend-type-dot" style="background:${type.color}"></span>
+                    <span class="legend-type-name">${type.name}</span>`;
+                  return pickTypes
+                    ? html`<label class="legend-type legend-check" ?data-hidden=${!shown}>
+                        <input type="checkbox" .checked=${shown} @change=${() => this.toggleType(type.name)} />
+                        ${row}
+                      </label>`
+                    : html`<div class="legend-type">${row}</div>`;
+                })}
+              </div>`,
+            )
+          : nothing}
+        ${sized && (!types.length || this._legendOpen || sizeOpen)
+          ? section(
+              'size',
+              sizeTitle,
+              sizeOpen,
+              () => {
+                this._sizeOpen = !sizeOpen;
+              },
+              () => html`${!types.length && sizeLabel
+                  ? html`<p class="legend-caption">Node size: ${sizeLabel}</p>`
+                  : nothing}
+            <div class="legend-layer">
+              <div class="legend-details">
+                <div class="legend-scale" data-kind="bubbles">
+                  <div class="legend-colors" data-qualitative>
+                    <div class="legend-range">
+                      <div
+                        class="legend-range-track"
+                        style="left:${rangeTrackOffset('left', leftSlider, last)}"
+                      >
+                        <button
+                          type="button"
+                          class="legend-thumb"
+                          aria-label="Smallest node size shown"
+                          style="left:${thumbTrackPercent(leftSlider, last)}"
+                          @pointerdown=${(e: PointerEvent) => this.startThumbDrag('leftSlider', e)}
+                        ></button>
                       </div>
-                      <div class="legend-buckets">
-                        ${this._ranges.map((_range, index) => {
-                          const muted = !(leftSlider <= index && index < rightSlider);
-                          const bubble = LEGEND_BUBBLE_SIZES[index] ?? 12;
-                          const inner = bubble - 15 > 0 ? bubble - 15 : 0;
-                          return html`<span
-                            class="legend-bucket"
-                            ?data-bubble=${true}
-                            ?data-inner=${inner > 0}
-                            ?data-qualitative=${true}
-                            ?data-muted=${muted}
-                            style="--bubble-size:${bubble}px;--inner-size:${inner}px"
-                          ></span>`;
-                        })}
+                      <div
+                        class="legend-range-track"
+                        style="right:${rangeTrackOffset('right', rightSlider, last)}"
+                      >
+                        <button
+                          type="button"
+                          class="legend-thumb"
+                          aria-label="Largest node size shown"
+                          style="left:${thumbTrackPercent(rightSlider, last)}"
+                          @pointerdown=${(e: PointerEvent) => this.startThumbDrag('rightSlider', e)}
+                        ></button>
                       </div>
                     </div>
-                    <div class="legend-values">
-                      ${this._ranges.map(
-                        (range) => html`<span
-                          class="legend-value"
-                          @mouseenter=${this.showTooltip
-                            ? (e: MouseEvent) => onAxisLabelHover?.(formatNodeValue(range.start), e)
-                            : undefined}
-                          @mouseleave=${this.showTooltip ? onAxisLabelLeave : undefined}
-                          >${formatLegendValue(
-                            range.start,
-                            model.nodes.every(
-                              (node) => node.value == null || Number.isInteger(node.value),
-                            ),
-                          )}</span
-                        >`,
-                      )}
+                    <div class="legend-buckets">
+                      ${this._ranges.map((_range, index) => {
+                        const muted = !(leftSlider <= index && index < rightSlider);
+                        const bubble = LEGEND_BUBBLE_SIZES[index] ?? 12;
+                        const inner = bubble - 15 > 0 ? bubble - 15 : 0;
+                        return html`<span
+                          class="legend-bucket"
+                          ?data-bubble=${true}
+                          ?data-inner=${inner > 0}
+                          ?data-qualitative=${true}
+                          ?data-muted=${muted}
+                          style="--bubble-size:${bubble}px;--inner-size:${inner}px"
+                        ></span>`;
+                      })}
                     </div>
+                  </div>
+                  <div class="legend-values">
+                    ${this._ranges.map(
+                      (range) => html`<span
+                        class="legend-value"
+                        @mouseenter=${this.showTooltip
+                          ? (e: MouseEvent) => onAxisLabelHover?.(formatNodeValue(range.start), e)
+                          : undefined}
+                        @mouseleave=${this.showTooltip ? onAxisLabelLeave : undefined}
+                        >${formatLegendValue(
+                          range.start,
+                          model.nodes.every(
+                            (node) => node.value == null || Number.isInteger(node.value),
+                          ),
+                        )}</span
+                      >`,
+                    )}
                   </div>
                 </div>
               </div>
-              ${types.length
-                ? html`<p class="legend-caption">Colour: node type</p>
-                    <div class="legend-types" aria-label="Node types">
-                      ${types.map(
-                        (type) => html`<div class="legend-type">
-                          <span class="legend-type-dot" style="background:${type.color}"></span>
-                          <span class="legend-type-name">${type.name}</span>
-                        </div>`,
-                      )}
-                    </div>`
-                : nothing}
-            </div>`
+            </div>`,
+            )
           : nothing}
       </div>
     `;

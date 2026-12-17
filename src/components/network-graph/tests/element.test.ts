@@ -71,9 +71,14 @@ async function settled(read: () => unknown): Promise<void> {
   throw new Error('the graph did not settle');
 }
 
+/** Opens every section of the legend: the node types, then the size filter they reveal. */
 async function openLegend(el: Shadowed): Promise<void> {
-  (el.shadowRoot.querySelector('.legend-chevron') as HTMLButtonElement).click();
-  await el.updateComplete;
+  for (;;) {
+    const folded = el.shadowRoot.querySelector<HTMLButtonElement>('.legend-chevron[aria-expanded="false"]');
+    if (!folded) return;
+    folded.click();
+    await el.updateComplete;
+  }
 }
 
 const click = async (el: Shadowed, selector: string): Promise<void> => {
@@ -308,11 +313,51 @@ describe('ui9000-network-graph', () => {
     await openLegend(el);
     expect(el.shadowRoot.querySelector('.legend-details')).not.toBeNull();
 
-    (el.shadowRoot.querySelector('.legend-chevron') as HTMLButtonElement).click();
+    (el.shadowRoot.querySelector('[data-section="size"] .legend-chevron') as HTMLButtonElement).click();
     await el.updateComplete;
 
     expect(el.shadowRoot.querySelector('.legend-details')).toBeNull();
     expect(el.shadowRoot.querySelector('.graph-legend')).not.toBeNull();
+    expect(el.shadowRoot.querySelector('svg')).toBe(svg);
+    el.remove();
+  });
+
+  it('folds the node types and the size filter each on its own', async () => {
+    const el = await mount(panelsFixture);
+    const svg = el.shadowRoot.querySelector('svg');
+    const chevron = (section: string): HTMLButtonElement | null =>
+      el.shadowRoot.querySelector(`[data-section="${section}"] .legend-chevron`);
+    const toggle = async (section: string): Promise<void> => {
+      chevron(section)!.click();
+      await el.updateComplete;
+    };
+    // Folded on open: only the types' header, the size filter waits for them.
+    expect(chevron('types')).not.toBeNull();
+    expect(chevron('size')).toBeNull();
+
+    // Opening the types opens the size filter with them, and folding them folds it too.
+    await toggle('types');
+    expect(el.shadowRoot.querySelector('.legend-types')).not.toBeNull();
+    expect(chevron('size')?.getAttribute('aria-expanded')).toBe('true');
+    await toggle('types');
+    expect(chevron('size')).toBeNull();
+
+    // Once folded by hand, it stays folded when the types open again.
+    await toggle('types');
+    await toggle('size');
+    await toggle('types');
+    await toggle('types');
+    expect(chevron('size')?.getAttribute('aria-expanded')).toBe('false');
+
+    await toggle('size');
+    await toggle('types');
+    // Opened by hand, it stays while the types fold...
+    expect(el.shadowRoot.querySelector('.legend-types')).toBeNull();
+    expect(el.shadowRoot.querySelector('.legend-details')).not.toBeNull();
+
+    // ...and goes once it folds too.
+    await toggle('size');
+    expect(chevron('size')).toBeNull();
     expect(el.shadowRoot.querySelector('svg')).toBe(svg);
 
     el.remove();
@@ -679,12 +724,46 @@ describe('ui9000-network-graph', () => {
       const el = await mount(panelsFixture);
       await openLegend(el);
 
-      const captions = [...el.shadowRoot.querySelectorAll('.legend-caption')].map(
-        (node) => node.textContent,
-      );
-      expect(captions).toEqual(['Node size: staff', 'Colour: node type']);
+      const titles = [...el.shadowRoot.querySelectorAll('.legend-kicker')].map((node) => node.textContent);
+      expect(titles).toEqual(['Legend', 'Node size: staff']);
+      expect(el.shadowRoot.querySelector('.legend-caption')).toBeNull();
       expect(el.shadowRoot.querySelectorAll('.legend-type')).toHaveLength(3);
 
+      el.remove();
+    });
+
+    it('hides and shows a node type from its checkbox in the legend, without drawing the graph again', async () => {
+      const el = await mount(panelsFixture);
+      const svg = el.shadowRoot.querySelector('.chart-root svg');
+      const north = [...el.shadowRoot.querySelectorAll<SVGGElement>('g.node')].find((node) =>
+        node.textContent?.includes('North Office'),
+      )!;
+      north.querySelector('.node-drag-area')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await el.updateComplete;
+      expect(el.shadowRoot.querySelector('.chart-root .node-tag')).not.toBeNull();
+      await openLegend(el);
+      const office = (): HTMLInputElement =>
+        [...el.shadowRoot.querySelectorAll<HTMLLabelElement>('label.legend-type')]
+          .find((row) => row.textContent?.includes('Office'))!
+          .querySelector('input')!;
+      expect(office().checked).toBe(true);
+
+      office().click();
+      await el.updateComplete;
+      expect(office().checked).toBe(false);
+      expect(office().closest('.legend-type')!.hasAttribute('data-hidden')).toBe(true);
+      expect(north.style.opacity).toBe('0');
+      // The selected node was an office: hidden, it is no longer selected.
+      expect(el.shadowRoot.querySelector('.chart-root .node-tag')).toBeNull();
+      const others = [...el.shadowRoot.querySelectorAll<SVGGElement>('g.node')].filter(
+        (node) => !node.textContent?.includes('Office'),
+      );
+      expect(others.every((node) => node.style.opacity === '1')).toBe(true);
+
+      office().click();
+      await el.updateComplete;
+      expect(north.style.opacity).toBe('1');
+      expect(el.shadowRoot.querySelector('.chart-root svg')).toBe(svg);
       el.remove();
     });
 

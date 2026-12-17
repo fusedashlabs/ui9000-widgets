@@ -54,7 +54,7 @@ Each panel appears only when the data has what it shows. The full shape is in
 | `topics[].metrics`, `ranking` | Details column: metric tiles, chart by period, ranking |
 | `date` on nodes or links, two or more dates | Timeline; the graph opens on the latest date |
 | `events`, `metrics`, `bio`, `role` on nodes | Focus view arcs and the node card |
-| `labels` | The data's own words, and node types in the legend |
+| `labels` | The data's own words, and a single node type in the legend (several are always listed) |
 | `selected: true` on a node | That node is selected when the graph opens |
 
 | Width of the widget | Layout |
@@ -74,7 +74,7 @@ Each panel appears only when the data has what it shows. The full shape is in
 - Its links widen with their value (`scaleLinkWidthByMax`, client parity), take the far node's colour fading away from the selection, show their direction with a chevron pattern from `source` to `target` (bands bent in the middle, edge to edge of the line: `ACTIVE_LINK_CHEVRON`; pinned to the selected node's end and cut off at the line's ends, so dragging a node does not shift them), and carry their value in a dark tag at the middle
 - Every node's value is under its name; a node's footprint makes room for it
 - Hubs are pulled toward the middle harder with each link (`HUB_PULL`), so the links of a selection fan out
-- Legend: half-bubble buckets over a tinted track, two-thumb size filter, folded on open
+- Legend: two sections that fold on their own, both folded on open. Folded, only "Legend" shows; opening it opens the size section too, until that is folded by hand, and a size section opened by hand stays while "Legend" folds. Under "Legend", the node types, each with a checkbox that hides or shows its nodes and their links when there are several. Under "Node size" (with `labels.nodeValue` after it), half-bubble buckets over a tinted track and the two-thumb size filter; titled "Legend" itself when there are no types
 - Node names are drawn on the scaled canvas, so their on-screen size follows the widget; they are the one text outside the type scale
 
 ## Layout: fixed canvas
@@ -93,7 +93,7 @@ applied in place through the controller returned by `renderNetworkGraph`:
 | Interaction | Path | Cost |
 |-------------|------|------|
 | Hover / select | `setNetworkGraphActive()` → `refresh()` | attribute writes |
-| Legend size filter, timeline | `updateNetworkGraphVisibility()` → `setVisible()` | opacity + `pointer-events` |
+| Legend size filter and type checkboxes, timeline | `updateNetworkGraphVisibility()` → `setVisible()` | opacity + `pointer-events` |
 | Heatmap row, focus item | `setHeatmapSelectedRow()`, `setFocusViewSelection()` | attribute writes |
 | Container resize | `resizeNetworkGraph()` | none: the view box scales |
 | Drag / zoom | `d3-drag` / `d3-zoom` | simulation `alphaTarget` |

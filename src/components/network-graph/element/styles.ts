@@ -419,10 +419,17 @@ export const networkGraphStyles = css`
     gap: 8px;
     padding: 6px 12px;
     box-sizing: border-box;
-    border-bottom: 1px solid var(--ui9000-color-border, #e5e7eb);
   }
-  .graph-legend:not(:has(.legend-layers)) .legend-panel-header {
-    border-bottom: none;
+  /* Two sections, each folding on its own under its header: the node types, then the size filter. */
+  .legend-section {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .legend-section + .legend-section {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--ui9000-color-border, #e5e7eb);
   }
   .legend-kicker {
     margin: 0;
@@ -431,11 +438,10 @@ export const networkGraphStyles = css`
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: var(--ui9000-font-size-subtitle);
+    /* Section titles read at the size of the rows under them, in sentence case. */
+    font-size: var(--ui9000-font-size-label);
     font-weight: 400;
-    line-height: var(--ui9000-line-height-subtitle);
-    letter-spacing: 0.88px;
-    text-transform: uppercase;
+    line-height: var(--ui9000-line-height-label);
     color: var(--ui9000-color-text, #111827);
   }
   .legend-chevron {
@@ -454,6 +460,7 @@ export const networkGraphStyles = css`
     transform: rotate(180deg);
   }
   .legend-layers {
+    min-height: 0;
     overflow-y: auto;
     overflow-x: visible;
     width: 100%;
@@ -480,6 +487,21 @@ export const networkGraphStyles = css`
     align-items: center;
     gap: 8px;
     padding: 4px 12px;
+  }
+  /* With a checkbox each, the rows show and hide the nodes of their type. */
+  label.legend-type {
+    cursor: pointer;
+  }
+  label.legend-type:hover {
+    background: var(--item-hover);
+  }
+  /* The box itself is the shared Fusedash legend checkbox (legend-check-styles). */
+  .legend-type input {
+    margin-right: 2px;
+  }
+  .legend-type[data-hidden] .legend-type-dot,
+  .legend-type[data-hidden] .legend-type-name {
+    opacity: 0.45;
   }
   .legend-type-dot {
     flex-shrink: 0;

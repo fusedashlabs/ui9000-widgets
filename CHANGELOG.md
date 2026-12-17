@@ -9,6 +9,7 @@
 
 ### Added
 
+- **network-graph**: the legend has two sections that fold on their own: the node types under "Legend", each with a checkbox that hides or shows its nodes and their links, as the size filter does; then the size filter under "Node size". The checkboxes are the map chart's legend checkboxes, now shared (`src/element/legend-check-styles.ts`), and both section titles read at the size of the rows, in sentence case. A hidden node is no longer selected. Several types are always listed; a single one only when the data names its words, as before.
 - **network-graph**: `selected: true` on a node selects it when the graph opens. The docs site has a **Selected node** preset that opens on one.
 - **network-graph**: `show-connections` (default off) shows the list of the selected node's connections beside the graph. While a node is selected, a **Connections list** checkbox by the zoom buttons lets the viewer turn it on or off. The docs site's **With panels** preset opens with it on.
 

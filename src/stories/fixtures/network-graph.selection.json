@@ -9,6 +9,9 @@
   "uniqueValues": {},
   "data": [
     {
+      "labels": {
+        "nodeValue": "total assets ($B)"
+      },
       "nodes": [
         {
           "id": "citigroup",

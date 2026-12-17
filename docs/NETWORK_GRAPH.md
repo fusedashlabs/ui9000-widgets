@@ -60,7 +60,7 @@ Each panel appears only when the data has what it shows. The full shape is in
 | Width of the widget | Layout |
 |---------------------|--------|
 | 900 px and up | Details in a column beside the graph |
-| below 900 px | Details under the graph, folded to one line; the topic list folds to its header |
+| below 900 px | Details under the graph, folded to one line titled with the topic, or with the ranking's title (`labels.ranking`) when the topic has no metrics and only the ranking shows; the topic list folds to its header |
 | below 560 px | Topic list over the graph instead of in the timeline row |
 | topic list and legend too wide together | Topic list above the legend |
 
@@ -71,6 +71,7 @@ Each panel appears only when the data has what it shows. The full shape is in
 - Small nodes are rings, larger ones filled; node types take the page palette in order of first appearance
 - Every node is named under its circle; names do not overlap each other or other nodes
 - Every node glows faintly in its colour. A selected node dims the rest, glows harder, gets a "+" badge and a dark tag with its name and value. With `show-connections` (or the **Connections list** checkbox), it lists its connections beside the graph: on the side of the stage away from the node (mirrored on the left, dots facing the graph), over a fade of the graph (deeper while hovered), with the graph slid aside when the node would still sit under the list. Placed once per selection, not on every pan
+- A selected topic (in "Trends by Topics", the focus view or the node card) brings its nodes forward: they glow harder and keep full colour and strong names, the other nodes dim, and the links between two of its nodes darken while the others fade. Its nodes are those of its type, those that list it in `topics`, and the node named after it. A selected node takes over the dimming and the links, but its dimming leaves the topic's nodes as they are: their glow, colour and names stay as with the topic alone. A topic with no shown node has a dashed border on its selected card and dims the whole graph slightly instead (`topicEmptyOpacity`): nothing on it belongs to the topic. A topic's ring takes its `color`, else its first node's colour, else grey: nothing in the graph matches it. A coloured ring fades to 45%, as a hidden legend row does, while the filters hide all of the topic's nodes; so does the value of a topic built from the node types (a count of its links on the graph), not a value the data gives
 - Its links widen with their value (`scaleLinkWidthByMax`, client parity), take the far node's colour fading away from the selection, show their direction with a chevron pattern from `source` to `target` (bands bent in the middle, edge to edge of the line: `ACTIVE_LINK_CHEVRON`; pinned to the selected node's end and cut off at the line's ends, so dragging a node does not shift them), and carry their value in a dark tag at the middle
 - Every node's value is under its name; a node's footprint makes room for it
 - Hubs are pulled toward the middle harder with each link (`HUB_PULL`), so the links of a selection fan out

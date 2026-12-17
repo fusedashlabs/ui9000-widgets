@@ -158,8 +158,16 @@ export function trendIndicator(
   </span>`;
 }
 
-const topicRing = (color: string | undefined): TemplateResult =>
-  html`<span class="topic-ring" style="border-color:${color ?? 'var(--graph-accent)'}"></span>`;
+/**
+ * A topic none of whose nodes gives it a colour has a soft grey ring: nothing in the graph matches it.
+ * A coloured ring fades, as a legend row does, while the filters hide all of the topic's nodes.
+ */
+const topicRing = (color: string | undefined, hidden = false): TemplateResult =>
+  html`<span
+    class="topic-ring"
+    ?data-faded=${hidden && !!color}
+    style="border-color:${color ?? 'var(--topic-unmatched)'}"
+  ></span>`;
 
 export interface TrendsOptions {
   topics: NetworkTopic[];
@@ -179,6 +187,10 @@ export interface TrendsOptions {
   docked: boolean;
   listMaxHeight: number;
   listId: string;
+  /** Topics with no node on the graph: their coloured ring fades, and selected, their card's border is dashed. */
+  offGraph?: ReadonlySet<string>;
+  /** The topics are the node types and their values the links counted on the graph: these fade with the ring. */
+  countedFromGraph?: boolean;
   onSelect: (name: string | null) => void;
   onToggle: () => void;
   onOpen: () => void;
@@ -191,7 +203,9 @@ export interface TrendsOptions {
  */
 export function renderTrends(options: TrendsOptions): Content {
   const { topics, selected, open, moving, title, changeHint, compact, raised, docked } = options;
-  const { listMaxHeight, listId, onSelect, onToggle, onOpen, onClose } = options;
+  const { listMaxHeight, listId, offGraph, countedFromGraph, onSelect, onToggle, onOpen, onClose } = options;
+  // A count of hidden links fades; a value the data gives stays, as it holds whatever is shown.
+  const valueFaded = (name: string): boolean => !!countedFromGraph && !!offGraph?.has(name);
   if (!topics.length) return nothing;
 
   const isShown = (name: string): boolean => open || (!compact && name === selected);
@@ -204,13 +218,19 @@ export function renderTrends(options: TrendsOptions): Content {
       type="button"
       class="topic-card"
       ?data-selected=${isSelected}
+      ?data-off-graph=${!!offGraph?.has(topic.name)}
       aria-pressed=${isSelected}
       tabindex=${shown ? nothing : -1}
       @click=${() => onSelect(isSelected ? null : topic.name)}
     >
-      ${topicRing(topic.color)}
+      ${isSelected && offGraph?.has(topic.name)
+        ? html`<svg class="topic-dashes" aria-hidden="true"><rect rx="11.5" width="100%" height="100%" /></svg>`
+        : nothing}
+      ${topicRing(topic.color, offGraph?.has(topic.name))}
       <span class="topic-name" title=${topic.name}>${topic.name}</span>
-      <span class="topic-value">${formatMetricValue(topic.value, topic.unit)}</span>
+      <span class="topic-value" ?data-faded=${valueFaded(topic.name)}>
+        ${formatMetricValue(topic.value, topic.unit)}
+      </span>
       ${topic.change != null
         ? trendIndicator(topic.change, topic.changeUnit, 1, changeHint)
         : html`<span></span>`}
@@ -237,9 +257,11 @@ export function renderTrends(options: TrendsOptions): Content {
           ${heading}
           <span class="trends-inline-topic" title=${selectedTopic?.name ?? nothing}>
             ${selectedTopic
-              ? html`${topicRing(selectedTopic.color)}
+              ? html`${topicRing(selectedTopic.color, offGraph?.has(selectedTopic.name))}
                   <span>${selectedTopic.name}</span>
-                  <span>${formatMetricValue(selectedTopic.value, selectedTopic.unit)}</span>
+                  <span class="topic-value-inline" ?data-faded=${valueFaded(selectedTopic.name)}>
+                    ${formatMetricValue(selectedTopic.value, selectedTopic.unit)}
+                  </span>
                   ${!compact && selectedTopic.change != null
                     ? trendIndicator(selectedTopic.change, selectedTopic.changeUnit, 1, changeHint)
                     : nothing}`
@@ -280,7 +302,7 @@ export function renderTrends(options: TrendsOptions): Content {
           aria-controls=${listId}
           @click=${onOpen}
         >
-          ${topicRing(selectedTopic.color)} ${selectedTopic.name}
+          ${topicRing(selectedTopic.color, offGraph?.has(selectedTopic.name))} ${selectedTopic.name}
         </button>`
       : nothing}
     <ul

@@ -27,6 +27,7 @@ import {
   graphThemeColors,
   legendRanges,
   nodeColor,
+  nodeMatchesTopic,
   normalizeNetworkGraphData,
   rangeTrackOffset,
   slideThumb,
@@ -51,6 +52,7 @@ import {
   resizeNetworkGraph,
   setNetworkGraphActive,
   setNetworkGraphColors,
+  setNetworkGraphTopic,
   setNetworkGraphWheelZoom,
   stopNetworkGraph,
   updateNetworkGraphVisibility,
@@ -106,6 +108,10 @@ const TOTALS_TITLE = 'Total';
 
 /** Narrower widgets show the details column under the graph, folded. */
 const COMPACT_WIDTH = 900;
+/** A node is in a topic by its type, by listing it, or by being named after it. */
+const inTopic = (node: NetworkNode, name: string): boolean =>
+  nodeMatchesTopic(node, name) || node.id === name || node.label === name;
+
 /** From this width the topics sit in the timeline row, in front of the year. */
 const DOCKED_TRENDS_WIDTH = 560;
 /** The topic list of the timeline row leaves this much of the graph's top free. */
@@ -372,6 +378,10 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
       this.closeAllTooltips();
     }
     if (this.shouldRedraw(changed)) this.scheduleDraw();
+    if (changed.has('_topicName')) {
+      const root = this.chartRoot();
+      if (root) setNetworkGraphTopic(root, this.topicNodeIds());
+    }
     if (changed.has('wheelZoom')) {
       const root = this.chartRoot();
       if (root) setNetworkGraphWheelZoom(root, this.wheelZoom);
@@ -532,6 +542,15 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
       const bend = side * Math.max(side * (x1 - x0) * 0.55, 24);
       path.setAttribute('d', `M${x0} ${y0} C${x0 + bend} ${y0} ${x1 - bend} ${y1} ${x1} ${y1}`);
     });
+  }
+
+  /** Nodes of the selected topic: of its type, listing it, or the topic itself. */
+  private topicNodeIds(): Set<string> | null {
+    const name = this._topicName;
+    if (!name) return null;
+    const model = this.model();
+    if (!getNetworkTopics(model).some((topic) => topic.name === name)) return null;
+    return new Set(model.nodes.filter((node) => inTopic(node, name)).map((node) => node.id));
   }
 
   private selectNode(id: string | null): void {
@@ -797,6 +816,7 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
         themeMode: this.themeMode(),
         fontFamily: readThemeFromElement(this).fontFamily,
         activeNodeId: this._activeNodeId,
+        topicIds: this.topicNodeIds(),
         wheelZoom: this.wheelZoom,
         onSelect: (id) => {
           this._activeNodeId = id;
@@ -1130,8 +1150,8 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
   private stageStyle(): string {
     const mode = this.themeMode();
     const { up, down } = trendColors(mode);
-    const { accent } = this.withSeriesMode(() => graphThemeColors(mode));
-    return `--graph-accent:${accent};--panel-up:${up};--panel-down:${down}`;
+    const { accent, topicUnmatched } = this.withSeriesMode(() => graphThemeColors(mode));
+    return `--graph-accent:${accent};--panel-up:${up};--panel-down:${down};--topic-unmatched:${topicUnmatched}`;
   }
 
   private renderZoomControls() {
@@ -1255,6 +1275,12 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
         ? Math.max(DOCKED_LIST_MIN_HEIGHT, this._stageHeight - DOCKED_LIST_TOP_ROOM)
         : TRENDS_LIST_HEIGHT,
       listId: `${this._chartId}-topics`,
+      countedFromGraph: !this.model().topics?.length,
+      offGraph: new Set(
+        topics
+          .filter((topic) => !this.shownGraph().nodes.some((node) => inTopic(node, topic.name)))
+          .map((topic) => topic.name),
+      ),
       onSelect: (name) => {
         this._topicName = name;
       },
@@ -1323,7 +1349,8 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     } else if (ranking.length || topic?.metrics?.length) {
       const metrics = topic?.metrics ?? [];
       const metric = metrics[Math.min(this._metricIndex, metrics.length - 1)];
-      title = topic?.name ?? labels?.ranking ?? 'Details';
+      // A topic without metrics of its own shows only the data's ranking: named after it, not the topic.
+      title = metrics.length && topic ? topic.name : (labels?.ranking ?? 'Ranking');
       body = renderTopicSidebar({
         topic,
         ranking,

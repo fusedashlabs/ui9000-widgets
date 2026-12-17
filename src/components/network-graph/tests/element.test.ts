@@ -602,10 +602,138 @@ describe('ui9000-network-graph', () => {
       await click(el, '[aria-label="Previous date"]');
 
       expect(el.shadowRoot.querySelector('.connections-panel')).toBeNull();
-      const opacities = [...el.shadowRoot.querySelectorAll<SVGGElement>('.node-visual')].map(
-        (node) => node.style.opacity,
+      // No node dims for the selection any more; only the selected topic, Payments, stands out.
+      const opacities = [...el.shadowRoot.querySelectorAll<SVGGElement>('g.node')].map((node) => [
+        node.textContent ?? '',
+        node.querySelector<SVGGElement>('.node-visual')!.style.opacity,
+      ]);
+      expect(opacities.filter(([, opacity]) => opacity === '1').map(([name]) => name.replace(/[\d.,\s]+$/, ''))).toEqual(
+        expect.arrayContaining(['Payroll', 'Billing']),
       );
-      expect(opacities.every((opacity) => opacity === '1')).toBe(true);
+      expect(opacities.some(([, opacity]) => opacity === '0.45')).toBe(false);
+
+      el.remove();
+    });
+
+    it('dims the whole graph gently for a topic with no node on it', async () => {
+      const el = await mount(panelsFixture);
+      const opacities = (): string[] =>
+        [...el.shadowRoot.querySelectorAll<SVGGElement>('.node-visual')].map((node) => node.style.opacity);
+      [...el.shadowRoot.querySelectorAll<HTMLElement>('.topic-card')]
+        .find((card) => card.textContent?.includes('Onboarding'))!
+        .click();
+      await el.updateComplete;
+      expect(new Set(opacities())).toEqual(new Set(['0.85']));
+      // Its selected card has a dashed border; the others are on the graph.
+      expect(el.shadowRoot.querySelector('.topic-card[data-selected]')?.hasAttribute('data-off-graph')).toBe(true);
+      expect(el.shadowRoot.querySelectorAll('.topic-card[data-off-graph]')).toHaveLength(1);
+
+      // A selected node takes over.
+      el.shadowRoot.querySelector('g.node .node-drag-area')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await el.updateComplete;
+      expect(opacities()).toContain('1');
+      expect(opacities()).not.toContain('0.85');
+
+      el.remove();
+    });
+
+    it("fades a topic's ring while the legend hides all of its nodes", async () => {
+      const el = await mount(panelsFixture);
+      const ring = (name: string): Element =>
+        [...el.shadowRoot.querySelectorAll('.topic-card')]
+          .find((card) => card.textContent?.includes(name))!
+          .querySelector('.topic-ring')!;
+      const uncheck = async (type: string): Promise<void> => {
+        [...el.shadowRoot.querySelectorAll<HTMLLabelElement>('label.legend-type')]
+          .find((row) => row.textContent?.includes(type))!
+          .querySelector('input')!
+          .click();
+        await el.updateComplete;
+      };
+      await openLegend(el);
+      // Payments is on Payroll and Billing (Service) and Partner Banks (Partner).
+      await uncheck('Service');
+      expect(ring('Payments').hasAttribute('data-faded')).toBe(false);
+      await uncheck('Partner');
+      expect(ring('Payments').hasAttribute('data-faded')).toBe(true);
+      expect(el.shadowRoot.querySelector('.topic-card[data-selected]')?.hasAttribute('data-off-graph')).toBe(true);
+      // Its value is the data's own: it holds whatever is shown.
+      expect(el.shadowRoot.querySelector('.topic-card[data-selected] .topic-value')?.hasAttribute('data-faded')).toBe(false);
+      // Onboarding has no node at all: its ring is grey, not faded.
+      expect(ring('Onboarding').hasAttribute('data-faded')).toBe(false);
+
+      await uncheck('Partner');
+      expect(ring('Payments').hasAttribute('data-faded')).toBe(false);
+
+      el.remove();
+    });
+
+    it('fades the link count of a node type the legend hides', async () => {
+      const el = await mount(networkFixture);
+      const value = (name: string): Element =>
+        [...el.shadowRoot.querySelectorAll('.topic-card')]
+          .find((card) => card.textContent?.includes(name))!
+          .querySelector('.topic-value')!;
+      await openLegend(el);
+      [...el.shadowRoot.querySelectorAll<HTMLLabelElement>('label.legend-type')]
+        .find((row) => row.textContent?.includes('consumer_focused_bank'))!
+        .querySelector('input')!
+        .click();
+      await el.updateComplete;
+      expect(value('consumer_focused_bank').hasAttribute('data-faded')).toBe(true);
+      expect(value('investment_bank').hasAttribute('data-faded')).toBe(false);
+
+      el.remove();
+    });
+
+    it("titles the folded details after the ranking when the topic has no details of its own", async () => {
+      const el = await mount(panelsFixture);
+      const host = el as unknown as { _layoutWidth: number; _topicName: string | null; requestUpdate: () => void };
+      host._layoutWidth = 600;
+      host.requestUpdate();
+      await el.updateComplete;
+      expect(text(el, '.compact-title')).toBe('Payments');
+
+      host._topicName = 'Onboarding';
+      host.requestUpdate();
+      await el.updateComplete;
+      expect(text(el, '.compact-title')).toBe('Top offices');
+
+      el.remove();
+    });
+
+    it("brings the selected topic's nodes forward, under a node selection", async () => {
+      const el = await mount(panelsFixture);
+      const node = (name: string): SVGGElement =>
+        [...el.shadowRoot.querySelectorAll<SVGGElement>('g.node')].find(
+          (group) => group.querySelector('.node-label-title')?.textContent?.replace(/\s+/g, '').startsWith(name.replace(/\s+/g, '')),
+        )!;
+      const opacity = (name: string): string =>
+        node(name).querySelector<SVGGElement>('.node-visual')!.style.opacity;
+      const glow = (name: string): string =>
+        node(name).querySelector<SVGCircleElement>('.node-glow')!.style.opacity;
+
+      // Payments is selected on open: its nodes glow, the others dim gently.
+      expect(opacity('Payroll')).toBe('1');
+      expect(opacity('North Office')).toBe('0.35');
+      expect(Number(glow('Payroll'))).toBeGreaterThan(Number(glow('North Office')));
+
+      // A selected node dims what is not linked to it, but not the topic's nodes, which keep their glow.
+      const topicGlow = glow('Payroll');
+      node('North Office').querySelector('.node-drag-area')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await el.updateComplete;
+      expect(opacity('Audit')).toBe('0.45');
+      expect(opacity('Partner Banks')).toBe('1');
+      expect(glow('Partner Banks')).toBe(topicGlow);
+
+      // Without the node, then without the topic, nothing is dimmed.
+      node('North Office').querySelector('.node-drag-area')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await el.updateComplete;
+      expect(opacity('North Office')).toBe('0.35');
+      el.shadowRoot.querySelector<HTMLElement>('.topic-card[data-selected]')!.click();
+      await el.updateComplete;
+      expect(opacity('North Office')).toBe('1');
+      expect(glow('Payroll')).toBe(glow('North Office'));
 
       el.remove();
     });

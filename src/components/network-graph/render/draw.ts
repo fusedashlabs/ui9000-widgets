@@ -94,6 +94,8 @@ export interface RenderNetworkGraphOptions {
   themeMode?: 'light' | 'dark';
   fontFamily?: string;
   activeNodeId?: string | null;
+  /** Nodes of the selected topic, brought forward while no node is selected. */
+  topicIds?: Set<string> | null;
   /** A plain wheel zooms; otherwise it needs Ctrl / Cmd and a plain wheel scrolls the page. */
   wheelZoom?: boolean;
   /** Nodes moved on screen (a layout step, a drag, a zoom or a pan). */
@@ -111,6 +113,7 @@ interface GraphState {
   nodeElements: Map<string, SVGGElement>;
   refresh: () => void;
   setActive: (id: string | null) => void;
+  setTopic: (ids: Set<string> | null) => void;
   setColors: (colors: GraphThemeColors, nodes: NetworkNode[]) => void;
   setVisible: (ids: Set<string> | null, linkIds?: Set<string> | null) => void;
   setWheelZoom: (on: boolean) => void;
@@ -304,6 +307,10 @@ interface NodeVisualState {
   isHovered: boolean;
   isNeighbor: boolean;
   hasActive: boolean;
+  /** In the selected topic; `hasTopic` when that topic has a shown node, `emptyTopic` when not. */
+  inTopic: boolean;
+  hasTopic: boolean;
+  emptyTopic: boolean;
 }
 
 /** The selected node's blur filter, and a radial gradient per node colour for the others. */
@@ -329,18 +336,23 @@ function applyNodeState(
   colors: GraphThemeColors,
   glow: NodeGlow,
 ): void {
-  const { isActive, isHovered, isNeighbor, hasActive } = state;
+  const { isActive, isHovered, isNeighbor, hasActive, inTopic, hasTopic, emptyTopic } = state;
   const ring = isRingNode(radius);
   const color = node.color ?? DEFAULT_NODE_COLOR;
   const related = isActive || isNeighbor;
+  // A selected node dims what is not linked to it, but for the selected topic's nodes, which
+  // look as with the topic alone; else a selected topic dims, more gently, what is not in it.
+  // A topic with nothing shown dims the whole graph, gentler still: nothing here is in it.
+  let visualOpacity = 1;
+  if (hasActive && !related && !inTopic && !isHovered) visualOpacity = colors.dimmedOpacity;
+  else if (!hasActive && hasTopic && !inTopic && !isHovered) visualOpacity = colors.topicDimmedOpacity;
+  else if (!hasActive && emptyTopic && !isHovered) visualOpacity = colors.topicEmptyOpacity;
 
-  group
-    .select('.node-visual')
-    .style('opacity', hasActive && !related && !isHovered ? colors.dimmedOpacity : 1);
+  group.select('.node-visual').style('opacity', visualOpacity);
   group.select('.node-halo').attr('fill', colors.nodeHalo);
 
   let strength = ring ? colors.smallNodeRestOpacity : colors.nodeRestOpacity;
-  if (related || isHovered) strength = 1;
+  if (related || isHovered || inTopic) strength = 1;
   const background = group
     .select('.node-background')
     .attr('fill', ring ? colors.ringFill : color)
@@ -352,12 +364,16 @@ function applyNodeState(
   if (!ring) background.attr('stroke-width', colors.nodeEdgeWidth);
 
   // Every node has a faint glow, a radial gradient; the selected node's is stronger and blurred.
-  // The blur is set on the selected node only: it is the costly part.
+  // The blur is set on the selected node only: it is the costly part. The selected topic's
+  // nodes glow between the two, also while a node is selected.
+  let glowOpacity = colors.glowRestOpacity;
+  if (isActive) glowOpacity = colors.glowOpacity;
+  else if (inTopic) glowOpacity = colors.topicGlowOpacity;
   group
     .select('.node-glow')
     .attr('fill', isActive ? color : `url(#${glow.gradient(color)})`)
     .attr('filter', isActive ? `url(#${glow.filter})` : null)
-    .style('opacity', isActive ? colors.glowOpacity : colors.glowRestOpacity);
+    .style('opacity', glowOpacity);
   group
     .select('.node-selected-ring')
     .attr('stroke', colors.selectedRing)
@@ -372,7 +388,7 @@ function applyNodeState(
   let labelColor = colors.labelMuted;
   if (radius >= NODE_SIZES.lg * 1.5) labelColor = colors.label;
   else if (radius > RING_NODE_MAX_SIZE) labelColor = colors.labelMid;
-  if (isNeighbor || isHovered) labelColor = colors.labelStrong;
+  if (isNeighbor || isHovered || inTopic) labelColor = colors.labelStrong;
   group
     .select('.node-label-title')
     .attr('fill', labelColor)
@@ -447,6 +463,14 @@ export function setNetworkGraphActive(container: HTMLElement, id: string | null)
   const state = GRAPHS.get(container);
   if (!state) return false;
   state.setActive(id);
+  return true;
+}
+
+/** The selected topic's nodes changed: repaints in place. */
+export function setNetworkGraphTopic(container: HTMLElement, ids: Set<string> | null): boolean {
+  const state = GRAPHS.get(container);
+  if (!state) return false;
+  state.setTopic(ids);
   return true;
 }
 
@@ -559,6 +583,7 @@ export function renderNetworkGraph(
   const centerY = height / 2;
   let colors = graphThemeColors(themeMode);
   let activeId = options.activeNodeId ?? null;
+  let topicIds = options.topicIds ?? null;
   let hoveredId: string | null = null;
   let dragging = false;
   let moved = false;
@@ -654,6 +679,7 @@ export function renderNetworkGraph(
 
   const nodeElements = new Map<string, SVGGElement>();
   const shownLinkIds = new Set(links.map((link) => link.id));
+  let shownNodeIds: Set<string> = new Set(byId.keys());
 
   /** A link from edge to edge of its nodes; null until the simulation has bound its ends. */
   const linkEnds = (link: SimLink): { x1: number; y1: number; x2: number; y2: number } | null => {
@@ -793,6 +819,8 @@ export function renderNetworkGraph(
     decor.style('color', colors.decor);
     if (decorStale || decoratedFor !== activeId) decorateActive();
     const neighbors = neighborsOf(activeId);
+    const topic = topicIds && [...topicIds].some((id) => shownNodeIds.has(id)) ? topicIds : null;
+    const emptyTopic = !!topicIds && !topic;
     for (const node of nodes) {
       const element = nodeElements.get(node.id);
       if (!element) continue;
@@ -805,6 +833,9 @@ export function renderNetworkGraph(
           isHovered: hoveredId === node.id,
           isNeighbor: neighbors.has(node.id),
           hasActive: !!activeId,
+          inTopic: !!topic?.has(node.id),
+          hasTopic: !!topic,
+          emptyTopic,
         },
         colors,
         glow,
@@ -814,7 +845,14 @@ export function renderNetworkGraph(
     for (const link of links) {
       const line = lineElements.get(link.id);
       if (!line || painted.has(link.id)) continue;
-      line.setAttribute('stroke', activeId ? colors.linkDimmed : colors.link);
+      let stroke = colors.link;
+      if (activeId) stroke = colors.linkDimmed;
+      else if (topic) {
+        const inside =
+          topic.has(endpoint(link.source as string | SimNode)) && topic.has(endpoint(link.target as string | SimNode));
+        stroke = inside ? colors.linkTopic : colors.linkTopicDimmed;
+      } else if (emptyTopic) stroke = colors.linkTopicEmpty;
+      line.setAttribute('stroke', stroke);
       line.setAttribute('stroke-width', String(LINK_WIDTH));
     }
   };
@@ -1052,6 +1090,7 @@ export function renderNetworkGraph(
 
   const setVisible = (ids: Set<string> | null, linkIds: Set<string> | null = null): void => {
     const shownNodes = ids ?? new Set(byId.keys());
+    shownNodeIds = shownNodes;
     for (const [id, element] of nodeElements) {
       const visible = shownNodes.has(id);
       element.style.opacity = visible ? '1' : '0';
@@ -1127,6 +1166,10 @@ export function renderNetworkGraph(
     nodeElements,
     refresh,
     setActive,
+    setTopic: (ids) => {
+      topicIds = ids;
+      refresh();
+    },
     setColors: (next, painted) => {
       colors = next;
       decorStale = true;

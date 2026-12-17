@@ -12,6 +12,8 @@ const SURFACE = 'var(--ui9000-color-surface, #ffffff)';
 export interface GraphThemeColors {
   /** Deepest colour of the page style's ramp: selection and the focus view. */
   accent: string;
+  /** Ring of a topic that no node gives a colour: the design system's weaker border grey. */
+  topicUnmatched: string;
   link: string;
   /** Links of the selected node take the far node's colour, this strong at the selected end… */
   linkActiveStart: number;
@@ -22,6 +24,11 @@ export interface GraphThemeColors {
   linkChevronOpacity: number;
   /** Other links while a node is selected. */
   linkDimmed: string;
+  /** While a topic is selected (and no node): links between two of its nodes, and the others. */
+  linkTopic: string;
+  linkTopicDimmed: string;
+  /** Every link while the selected topic has no shown node. */
+  linkTopicEmpty: string;
   /** Ring drawn around every node: it separates overlapping nodes. */
   nodeHalo: string;
   /** Fill inside the small, ring-shaped nodes. */
@@ -37,6 +44,8 @@ export interface GraphThemeColors {
   glowOpacity: number;
   /** Strength of the fainter glow behind every other node. */
   glowRestOpacity: number;
+  /** Strength of the glow behind the nodes of the selected topic, between the two. */
+  topicGlowOpacity: number;
   /** Dark tags: the name and value of the selected node, and the values on its links. */
   tagFill: string;
   tagText: string;
@@ -44,6 +53,10 @@ export interface GraphThemeColors {
   tagTextMuted: string;
   /** Opacity of nodes that are not related to the selected one. */
   dimmedOpacity: number;
+  /** Opacity of nodes outside the selected topic, gentler than `dimmedOpacity`. */
+  topicDimmedOpacity: number;
+  /** Opacity of every node while the selected topic has no shown node: a gentle dim of the whole graph. */
+  topicEmptyOpacity: number;
   /** Node colour strength at rest; hover, selection and neighbours are full. */
   nodeRestOpacity: number;
   /** Dashed circles, ticks and diagonals behind the graph. */
@@ -72,12 +85,16 @@ export function graphThemeColors(mode: Mode): GraphThemeColors {
   const accent = accentColor(mode);
   return {
     accent,
+    topicUnmatched: lightTheme.colors.ui.gray[dark ? '11' : '03'],
     link: hexWithAlpha(fd.axisLabelFill, 40),
     linkActiveStart: dark ? 0.95 : 0.9,
     linkActiveEnd: dark ? 0.35 : 0.3,
     linkChevron: SURFACE,
     linkChevronOpacity: dark ? 0.3 : 0.45,
     linkDimmed: hexWithAlpha(fd.axisLabelFill, 12),
+    linkTopic: hexWithAlpha(fd.axisLabelFill, 70),
+    linkTopicDimmed: hexWithAlpha(fd.axisLabelFill, 14),
+    linkTopicEmpty: hexWithAlpha(fd.axisLabelFill, 32),
     nodeHalo: SURFACE,
     ringFill: SURFACE,
     label: fd.networkLabelText,
@@ -87,10 +104,13 @@ export function graphThemeColors(mode: Mode): GraphThemeColors {
     selectedRing: fd.networkLabelText,
     glowOpacity: dark ? 0.45 : 0.4,
     glowRestOpacity: dark ? 0.3 : 0.22,
+    topicGlowOpacity: dark ? 0.55 : 0.5,
     tagFill: fd.networkLabelText,
     tagText: fd.networkLabelHover,
     tagTextMuted: hexWithAlpha(fd.networkLabelHover, 72),
     dimmedOpacity: dark ? 0.4 : 0.45,
+    topicDimmedOpacity: dark ? 0.3 : 0.35,
+    topicEmptyOpacity: dark ? 0.8 : 0.85,
     nodeRestOpacity: dark ? 0.85 : 0.9,
     decor: hexWithAlpha(fd.gridStroke, dark ? 60 : 40),
     smallNodeRestOpacity: dark ? 0.75 : 0.9,

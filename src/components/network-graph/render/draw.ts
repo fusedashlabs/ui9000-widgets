@@ -62,6 +62,7 @@ import {
   VIEWBOX_OFFSET_Y,
   WARM_UP_TICKS,
 } from '../lib/graph-constants.js';
+import { untangleBySwaps } from '../lib/untangle.js';
 import { getNodeArea, getNodeFootprint, getNodeLabelLayout, type Footprint } from '../lib/label-layout.js';
 import type { SimNode } from '../lib/layout-types.js';
 import {
@@ -85,6 +86,9 @@ type NodeGroup = Selection<SVGGElement, SimNode, null, undefined>;
 
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const DRAG_SLOP = 5;
+/** After nodes trade places to untangle links: how hard and how long the forces relax them. */
+const UNTANGLE_RELAX_ALPHA = 0.1;
+const UNTANGLE_RELAX_TICKS = 60;
 
 export interface RenderNetworkGraphOptions {
   model: NetworkGraphModel;
@@ -1128,6 +1132,27 @@ export function renderNetworkGraph(
   for (let i = 0; i < WARM_UP_TICKS; i += 1) {
     simulation.tick();
     nodes.forEach(keepInside);
+  }
+  // Fewer crossing links: nodes of about the same size trade places, then the forces relax the
+  // links that changed length.
+  const untangled = untangleBySwaps(
+    nodes,
+    links.map((link) => ({
+      source: endpoint(link.source as string | SimNode),
+      target: endpoint(link.target as string | SimNode),
+    })),
+    radiusOf,
+  );
+  if (untangled) {
+    for (const node of nodes) {
+      node.vx = 0;
+      node.vy = 0;
+    }
+    simulation.alpha(UNTANGLE_RELAX_ALPHA);
+    for (let i = 0; i < UNTANGLE_RELAX_TICKS; i += 1) {
+      simulation.tick();
+      nodes.forEach(keepInside);
+    }
   }
   // What the forces leave overlapping at the rim is moved apart at rest.
   const settle = (): void => separateFootprints(nodes, footprintOf, keepInside);

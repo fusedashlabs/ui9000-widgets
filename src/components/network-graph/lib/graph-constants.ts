@@ -19,9 +19,9 @@ export const SELECTED_RING_WIDTH = 2;
 export const PLUS_BADGE_RADIUS = 15;
 export const NODE_LABEL_FONT_SIZE = 19;
 export const NODE_LABEL_LINE_HEIGHT = 23;
-export const NODE_LABEL_GAP = 6;
-export const NODE_LABEL_MAX_WIDTH = 210;
-export const NODE_LABEL_SIZES = { large: 19, mid: 15, small: 12 } as const;
+export const NODE_LABEL_GAP = 8;
+export const NODE_LABEL_MAX_WIDTH = 300;
+export const NODE_LABEL_SIZES = { large: 24, mid: 23, small: 22 } as const;
 /** The value under a node's name, as a share of the name's size. */
 export const NODE_VALUE_FONT_SHARE = 0.9;
 export const LINK_WIDTH = 1;
@@ -32,18 +32,18 @@ export const LINK_WIDTH = 1;
  */
 export const ACTIVE_LINK_CHEVRON = { band: 3, gap: 8, slope: 1 } as const;
 /** Value tag on the links of the selected node. */
-export const LINK_TAG_FONT_SIZE = 14;
-export const LINK_TAG_PADDING_X = 9;
-export const LINK_TAG_HEIGHT = 24;
+export const LINK_TAG_FONT_SIZE = 20;
+export const LINK_TAG_PADDING_X = 12;
+export const LINK_TAG_HEIGHT = 32;
 /** Name and value of the selected node, in a dark tag beside it. */
-export const NODE_TAG_PADDING_X = 16;
+export const NODE_TAG_PADDING_X = 22;
 /** From the tag's top to the capitals of the name, and from the value's baseline to its bottom. */
-export const NODE_TAG_PADDING_Y = 14;
+export const NODE_TAG_PADDING_Y = 19;
 /** From the name's baseline to the top of the value: clears the name's descenders. */
-export const NODE_TAG_LINE_GAP = 9;
+export const NODE_TAG_LINE_GAP = 12;
 /** Capital height as a share of the font size (Inter 0.73; most sans fonts are near). */
 export const CAP_HEIGHT = 0.72;
-export const NODE_TAG_RADIUS = 8;
+export const NODE_TAG_RADIUS = 11;
 /** Glow behind the selected node, as a share of its radius, and its blur. */
 export const NODE_GLOW_RATIO = 1.9;
 export const NODE_GLOW_BLUR = 22;
@@ -53,17 +53,17 @@ export const MAX_ZOOM = 8;
 export const WARM_UP_TICKS = 150;
 export const CENTER_PULL = 0.012;
 /** Extra centre pull per link beyond the first, as a share of `CENTER_PULL`. */
-export const HUB_PULL = 1;
+export const HUB_PULL = 3;
 export const ISOLATED_NODE_PULL = 0.3;
 /** Connections panel: ring radius around each dot grows with the link value. */
 export const CONNECTION_RING_MIN = 7;
 export const CONNECTION_RING_MAX = 34;
 /** Radius of the dashed circle the graph fills, share of the canvas height. */
-export const LAYOUT_RADIUS_RATIO = 0.46;
+export const LAYOUT_RADIUS_RATIO = 0.37;
 /** Free space between the outermost nodes and the circle. */
 export const LAYOUT_EDGE_GAP = 24;
 /** Largest share of the circle the nodes may take before the circle grows. */
-export const LAYOUT_MAX_FILL = 0.6;
+export const LAYOUT_MAX_FILL = 0.75;
 /** Link length as a share of the circle radius. */
 export const MIN_LINK_SHARE = 0.22;
 export const MAX_LINK_SHARE = 0.48;

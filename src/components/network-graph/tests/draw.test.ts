@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { MOTION_ENTRANCE_EVENT } from '../../../motion/controller.js';
 import networkFixture from '../../../stories/fixtures/network-graph.fusedash.json';
 import { graphThemeColors } from '../lib/theme.js';
 import {
@@ -167,6 +168,40 @@ describe('selection', () => {
       expect(path.getAttribute('fill')).toBe(graphThemeColors('light').linkChevron);
       expect(path.getAttribute('stroke')).toBeNull();
     }
+  });
+
+  it('holds a selected link\'s tag and chevrons back until the entrance has drawn the link', async () => {
+    let land = (): void => undefined;
+    const drawing = { playState: 'paused', finished: new Promise<void>((ok) => (land = ok)) };
+    const proto = SVGElement.prototype as unknown as { getAnimations?: () => unknown[] };
+    const had = Object.prototype.hasOwnProperty.call(proto, 'getAnimations');
+    const own = proto.getAnimations;
+    proto.getAnimations = function (this: Element) {
+      return this.matches('line.link-line') ? [drawing] : [];
+    };
+    try {
+      const container = draw({ activeNodeId: 'citigroup' });
+      container.dispatchEvent(new Event(MOTION_ENTRANCE_EVENT));
+      const parts = () =>
+        Array.from(container.querySelectorAll<SVGElement>('.link-tag-body, path.link-chevrons'));
+      expect(parts()).toHaveLength(14);
+      await Promise.resolve();
+      expect(parts().every((part) => part.style.opacity === '0')).toBe(true);
+      land();
+      await new Promise((ok) => setTimeout(ok, 0));
+      expect(parts().every((part) => part.style.opacity === '')).toBe(true);
+    } finally {
+      if (had) proto.getAnimations = own;
+      else delete proto.getAnimations;
+    }
+  });
+
+  it('shows a selected link\'s tag and chevrons at once when no entrance is drawing it', async () => {
+    const container = draw({ activeNodeId: 'citigroup' });
+    await Promise.resolve();
+    const parts = Array.from(container.querySelectorAll<SVGElement>('.link-tag-body, path.link-chevrons'));
+    expect(parts.length).toBeGreaterThan(0);
+    expect(parts.every((part) => part.style.opacity !== '0')).toBe(true);
   });
 
   it('names the selected node and its value in a tag, in place of its plain name', () => {

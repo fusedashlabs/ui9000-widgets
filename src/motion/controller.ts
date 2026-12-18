@@ -15,6 +15,12 @@ type Reason = 'enter' | 'update' | 'theme' | 'none';
 /** Fired on `window` to replay every visible chart's entrance (Storybook "Replay"). */
 export const MOTION_REPLAY_EVENT = 'fd-motion-replay';
 
+/**
+ * Fired on a chart's marks root each time its entrance is built (first draw, Replay), once the marks'
+ * animations exist. Marks the chart adds outside the engine's roles can time themselves off them.
+ */
+export const MOTION_ENTRANCE_EVENT = 'fd-motion-entrance';
+
 const controllers = new WeakMap<Element, ChartMotion>();
 
 /**
@@ -176,6 +182,7 @@ export class ChartMotion {
     this.tl = tl;
     if (this.visible) tl.start(offset);
     else this.waiting = tl;
+    marks.dispatchEvent?.(new Event(MOTION_ENTRANCE_EVENT));
   }
 
   private cancel(): void {

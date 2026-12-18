@@ -14,6 +14,7 @@ import {
 import { select, type Selection } from 'd3-selection';
 import { zoom, zoomIdentity, zoomTransform, type ZoomBehavior } from 'd3-zoom';
 
+import { MOTION_ENTRANCE_EVENT } from '../../../motion/controller.js';
 import { motion } from '../../../motion/tag.js';
 import { motionSettings } from '../../../motion/tokens.js';
 import { createTextMeasure, type MeasureText } from '../../matrix-chart/lib/heatmap-layout.js';
@@ -436,6 +437,46 @@ function tagEntrance(
 
 
 
+/** How long a selected link's value tag and chevrons take to fade in once the link has drawn. */
+const LINK_DECOR_FADE_MS = 280;
+
+/** The latest wait per line: an older one (a replay started over it) shows nothing. */
+const LINE_WAITS = new WeakMap<SVGLineElement, number>();
+
+/**
+ * A selected link's value tag and chevrons wait for the link itself: while the entrance draws the
+ * line, they stay hidden, then fade in as it lands. With no entrance playing they show at once.
+ * The entrance is built right after the draw, so the line's animations are read a microtask later.
+ */
+function revealAfterLine(line: SVGLineElement, parts: SVGElement[]): void {
+  if (typeof line.getAnimations !== 'function') return;
+  const wait = (LINE_WAITS.get(line) ?? 0) + 1;
+  LINE_WAITS.set(line, wait);
+  for (const part of parts) part.style.opacity = '0';
+  const show = (fade: boolean): void => {
+    if (LINE_WAITS.get(line) !== wait) return;
+    for (const part of parts) {
+      part.style.removeProperty('opacity');
+      const { enabled, speed } = motionSettings();
+      if (fade && enabled && typeof part.animate === 'function') {
+        part.animate([{ opacity: 0 }, { opacity: 1 }], { duration: LINK_DECOR_FADE_MS * speed, easing: 'ease-out' });
+      }
+    }
+  };
+  queueMicrotask(() => {
+    const drawing = line.getAnimations().filter((animation) => animation.playState !== 'finished');
+    if (!drawing.length) {
+      show(false);
+      return;
+    }
+    // A cancelled entrance (a redraw, a replay) shows them straight away.
+    void Promise.all(drawing.map((animation) => animation.finished)).then(
+      () => show(true),
+      () => show(false),
+    );
+  });
+}
+
 export function stopNetworkGraph(container: HTMLElement): void {
   GRAPHS.get(container)?.dispose();
   GRAPHS.delete(container);
@@ -701,6 +742,7 @@ export function renderNetworkGraph(
    */
   interface ActiveLink {
     link: SimLink;
+    line: SVGLineElement;
     /** The selected node is the link's target: the gradient runs the other way. */
     reversed: boolean;
     gradient: SVGLinearGradientElement;
@@ -733,6 +775,16 @@ export function renderNetworkGraph(
       tag.style.opacity = Math.hypot(x2 - x1, y2 - y1) > tagWidth + 8 ? '1' : '0';
     }
   };
+
+  const activeParts = ({ chevrons, tag }: ActiveLink): SVGElement[] => {
+    const body = tag.querySelector<SVGGElement>('.link-tag-body');
+    return body ? [chevrons, body] : [chevrons];
+  };
+  // A replayed entrance draws the selected links again: their tags and chevrons wait for them again.
+  const onEntrance = (): void => {
+    for (const active of activeLinks) revealAfterLine(active.line, activeParts(active));
+  };
+  container.addEventListener(MOTION_ENTRANCE_EVENT, onEntrance);
 
   const decorateActive = (): void => {
     for (const { gradient, chevrons, tag } of activeLinks) {
@@ -786,7 +838,9 @@ export function renderNetworkGraph(
       const text = formatLinkValue(link.value);
       const tagWidth = measure(text, LINK_TAG_FONT_SIZE) * SEMIBOLD_WIDTH + LINK_TAG_PADDING_X * 2;
       const tag = linkTagLayer.append('g').attr('class', 'link-tag');
-      tag
+      // Its own group, so the entrance fade and the too-short check (on `tag`) never overwrite each other.
+      const body = tag.append('g').attr('class', 'link-tag-body');
+      body
         .append('rect')
         .attr('x', -tagWidth / 2)
         .attr('y', -LINK_TAG_HEIGHT / 2)
@@ -794,7 +848,7 @@ export function renderNetworkGraph(
         .attr('height', LINK_TAG_HEIGHT)
         .attr('rx', LINK_TAG_HEIGHT / 2)
         .attr('fill', colors.tagFill);
-      tag
+      body
         .append('text')
         .attr('text-anchor', 'middle')
         .attr('dominant-baseline', 'central')
@@ -804,6 +858,7 @@ export function renderNetworkGraph(
         .text(text);
       activeLinks.push({
         link,
+        line,
         reversed: target === activeId,
         gradient: gradient.node() as SVGLinearGradientElement,
         width,
@@ -811,6 +866,7 @@ export function renderNetworkGraph(
         tag: tag.node() as SVGGElement,
         tagWidth,
       });
+      revealAfterLine(line, activeParts(activeLinks[activeLinks.length - 1]));
     });
     placeActive();
   };
@@ -1185,6 +1241,7 @@ export function renderNetworkGraph(
     },
     dispose: () => {
       fonts?.removeEventListener?.('loadingdone', onFontsLoaded);
+      container.removeEventListener(MOTION_ENTRANCE_EVENT, onEntrance);
       simulation.stop();
       svgSelection.on('click', null);
     },

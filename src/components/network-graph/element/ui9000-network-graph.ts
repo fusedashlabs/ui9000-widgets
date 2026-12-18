@@ -198,6 +198,10 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
   @state()
   private _sizeOpen: boolean | undefined = undefined;
 
+  /** The "Legend" title folds the whole legend to it, keeping how its sections were for when it opens. */
+  @state()
+  private _legendShut = false;
+
   @state()
   private _view: NetworkView = 'network';
 
@@ -1055,8 +1059,17 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     if (!sized && !types.length) return nothing;
 
     // Each section folds on its own. Alone, the size filter goes under the title "Legend".
-    // Under the types, it shows once they are open, and opens with them until it is folded itself;
-    // opened again by hand, it stays while the types fold.
+    // Under the types, it shows once they are open, and opens with them the first time; folding the
+    // types with their arrow leaves it as it is, and it stays shown while it is open.
+    // The "Legend" title (not its arrow) folds the whole legend to its header and opens it again as
+    // it was; shut, the arrow opens it again too. Folded already, the title opens it, as its arrow does.
+    const shut = this._legendShut;
+    const reopen = (): void => {
+      this._legendShut = false;
+    };
+    let onTitle = (): void => {
+      this._legendShut = !shut;
+    };
     const section = (
       kind: 'types' | 'size',
       title: string,
@@ -1065,7 +1078,15 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
       body: () => unknown,
     ) => html`<section class="legend-section" data-section=${kind}>
       <div class="legend-panel-header">
-        <p class="legend-kicker">${title}</p>
+        ${kind === 'types' || !types.length
+          ? html`<button
+              type="button"
+              class="legend-kicker legend-title"
+              aria-expanded=${legendShown}
+              aria-label=${legendShown ? 'Hide legend' : 'Show legend'}
+              @click=${onTitle}
+            >${title}</button>`
+          : html`<p class="legend-kicker">${title}</p>`}
         <button
           type="button"
           class="legend-chevron"
@@ -1078,7 +1099,18 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     </section>`;
     const sizeTitle = types.length ? `Node size${sizeLabel ? `: ${sizeLabel}` : ''}` : 'Legend';
 
-    const sizeOpen = this._sizeOpen ?? (types.length > 0 && this._legendOpen);
+    const sizeOpen = !shut && (this._sizeOpen ?? (types.length > 0 && this._legendOpen));
+    const typesOpen = !shut && this._legendOpen;
+    const legendShown = typesOpen || sizeOpen;
+    if (!shut && !legendShown) {
+      onTitle = types.length
+        ? () => {
+            this._legendOpen = true;
+          }
+        : () => {
+            this._sizeOpen = true;
+          };
+    }
 
     return html`
       <div
@@ -1086,16 +1118,21 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
         part="legend"
         data-m="rise"
         data-m-d="240"
-        ?data-compact=${compact && !this._legendOpen && !sizeOpen}
+        ?data-compact=${compact && !typesOpen && !sizeOpen}
+        ?data-tall=${compact && this._detailsOpen}
       >
         ${types.length
           ? section(
               'types',
               'Legend',
-              this._legendOpen,
-              () => {
-                this._legendOpen = !this._legendOpen;
-              },
+              typesOpen,
+              shut
+                ? reopen
+                : () => {
+                    // The arrow folds the types only: the size section stays as it is shown.
+                    if (this._legendOpen && this._sizeOpen === undefined) this._sizeOpen = sizeOpen;
+                    this._legendOpen = !this._legendOpen;
+                  },
               () => html`<div class="legend-types" aria-label="Node types">
                 ${types.map((type) => {
                   const shown = !this._hiddenTypes.has(type.name);
@@ -1111,14 +1148,16 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
               </div>`,
             )
           : nothing}
-        ${sized && (!types.length || this._legendOpen || sizeOpen)
+        ${sized && (!types.length || typesOpen || sizeOpen)
           ? section(
               'size',
               sizeTitle,
               sizeOpen,
-              () => {
-                this._sizeOpen = !sizeOpen;
-              },
+              shut
+                ? reopen
+                : () => {
+                    this._sizeOpen = !sizeOpen;
+                  },
               () => html`${!types.length && sizeLabel
                   ? html`<p class="legend-caption">Node size: ${sizeLabel}</p>`
                   : nothing}

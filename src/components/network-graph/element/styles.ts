@@ -420,6 +420,11 @@ export const networkGraphStyles = css`
     pointer-events: auto;
   }
   /* Narrow widget, folded: a smaller legend leaves more of the graph in view. */
+  /* The open details under a narrow graph leave it short: the legend may then reach up to just
+     under the zoom buttons (12px down, 40px tall, then 8px), so the node types keep some room. */
+  .graph-legend[data-tall] {
+    max-height: calc(100% - 76px);
+  }
   .graph-legend[data-compact] {
     min-width: 0;
     width: 168px;
@@ -439,6 +444,13 @@ export const networkGraphStyles = css`
     flex-direction: column;
     min-height: 0;
   }
+  /* The size filter is short: it never shrinks or scrolls, and the node types scroll instead. */
+  .legend-section[data-section='size'] {
+    flex-shrink: 0;
+  }
+  .legend-section[data-section='size'] .legend-layers {
+    overflow: visible;
+  }
   .legend-section + .legend-section {
     margin-top: 8px;
     padding-top: 8px;
@@ -456,6 +468,20 @@ export const networkGraphStyles = css`
     font-weight: 400;
     line-height: var(--ui9000-line-height-label);
     color: var(--ui9000-color-text, #111827);
+  }
+  /* The "Legend" title is a button: it folds the whole legend and opens it again as it was. */
+  .legend-title {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .legend-title:focus-visible {
+    outline: 2px solid var(--ui9000-color-primary, #473dd9);
+    outline-offset: 2px;
+    border-radius: 4px;
   }
   .legend-chevron {
     flex-shrink: 0;

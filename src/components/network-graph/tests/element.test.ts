@@ -363,23 +363,23 @@ describe('ui9000-network-graph', () => {
     expect(chevron('types')).not.toBeNull();
     expect(chevron('size')).toBeNull();
 
-    // Opening the types opens the size filter with them, and folding them folds it too.
+    // Opening the types opens the size filter with them; their arrow folds only them.
     await toggle('types');
     expect(el.shadowRoot.querySelector('.legend-types')).not.toBeNull();
     expect(chevron('size')?.getAttribute('aria-expanded')).toBe('true');
     await toggle('types');
-    expect(chevron('size')).toBeNull();
+    expect(el.shadowRoot.querySelector('.legend-types')).toBeNull();
+    expect(el.shadowRoot.querySelector('.legend-details')).not.toBeNull();
 
-    // Once folded by hand, it stays folded when the types open again.
-    await toggle('types');
+    // Folded too, the size filter goes, and stays folded when the types open again.
     await toggle('size');
-    await toggle('types');
+    expect(chevron('size')).toBeNull();
     await toggle('types');
     expect(chevron('size')?.getAttribute('aria-expanded')).toBe('false');
 
     await toggle('size');
     await toggle('types');
-    // Opened by hand, it stays while the types fold...
+    // Open, it stays while the types fold...
     expect(el.shadowRoot.querySelector('.legend-types')).toBeNull();
     expect(el.shadowRoot.querySelector('.legend-details')).not.toBeNull();
 
@@ -387,6 +387,50 @@ describe('ui9000-network-graph', () => {
     await toggle('size');
     expect(chevron('size')).toBeNull();
     expect(el.shadowRoot.querySelector('svg')).toBe(svg);
+
+    el.remove();
+  });
+
+  it('folds the whole legend from its title and opens it again as it was', async () => {
+    const el = await mount(panelsFixture);
+    const chevron = (section: string): HTMLButtonElement | null =>
+      el.shadowRoot.querySelector(`[data-section="${section}"] .legend-chevron`);
+    const title = (): HTMLButtonElement => el.shadowRoot.querySelector<HTMLButtonElement>('.legend-title')!;
+    const click = async (button: HTMLButtonElement | null): Promise<void> => {
+      button!.click();
+      await el.updateComplete;
+    };
+    // Folded, the title opens it as its arrow does: the size section with the types.
+    expect(title().getAttribute('aria-expanded')).toBe('false');
+    await click(title());
+    expect(el.shadowRoot.querySelector('.legend-types')).not.toBeNull();
+    expect(chevron('size')?.getAttribute('aria-expanded')).toBe('true');
+    // The arrow folds the types only.
+    await click(chevron('types'));
+    expect(el.shadowRoot.querySelector('.legend-types')).toBeNull();
+    expect(chevron('size')?.getAttribute('aria-expanded')).toBe('true');
+
+    // Types open, size folded by hand.
+    await click(chevron('types'));
+    await click(chevron('size'));
+    expect(chevron('size')?.getAttribute('aria-expanded')).toBe('false');
+
+    await click(title());
+    expect(title().getAttribute('aria-expanded')).toBe('false');
+    expect(el.shadowRoot.querySelector('.legend-types')).toBeNull();
+    expect(chevron('size')).toBeNull();
+    expect(chevron('types')?.getAttribute('aria-expanded')).toBe('false');
+
+    // Opened again from the title: as it was.
+    await click(title());
+    expect(el.shadowRoot.querySelector('.legend-types')).not.toBeNull();
+    expect(chevron('size')?.getAttribute('aria-expanded')).toBe('false');
+
+    // Shut, the arrow opens it again as it was too.
+    await click(title());
+    await click(chevron('types'));
+    expect(el.shadowRoot.querySelector('.legend-types')).not.toBeNull();
+    expect(chevron('size')?.getAttribute('aria-expanded')).toBe('false');
 
     el.remove();
   });

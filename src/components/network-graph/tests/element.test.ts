@@ -220,20 +220,48 @@ describe('ui9000-network-graph', () => {
 
     expect(button('Network').getAttribute('aria-selected')).toBe('true');
     expect(root.querySelector('.heatmap-root svg')).toBeNull();
+    expect(root.querySelector('.trends-dock')).not.toBeNull();
 
     button('Heatmap').click();
     await el.updateComplete;
     await flush();
     expect(button('Heatmap').getAttribute('aria-selected')).toBe('true');
     expect(root.querySelector('.heatmap-root g.heatmap-row')).not.toBeNull();
-    expect(root.querySelector('.graph-legend')).toBeNull();
+    // The legend filters the heatmap too, so it stays.
+    expect(root.querySelector('.graph-legend')).not.toBeNull();
+    // The floating topic list would cover the last rows, and picks nothing here.
+    expect(root.querySelector('.trends-dock')).toBeNull();
     expect(root.querySelector('.heatmap-header')?.textContent).toContain('Link values');
 
     button('Network').click();
     await el.updateComplete;
     await flush();
     expect(root.querySelector('.heatmap-pane')?.hasAttribute('hidden')).toBe(true);
+    expect(root.querySelector('.trends-dock')).not.toBeNull();
     expect(root.querySelector('.chart-root svg')).toBe(graph);
+    el.remove();
+  });
+
+  it('drops the heatmap fade once its last row is in view', async () => {
+    const el = await mount();
+    const root = el.shadowRoot;
+    [...root.querySelectorAll<HTMLButtonElement>('.view-button')].find((item) => item.textContent?.trim() === 'Heatmap')!.click();
+    await el.updateComplete;
+    await flush();
+    const heatmap = root.querySelector<HTMLElement>('.heatmap-root')!;
+    const fade = root.querySelector('.heatmap-fade')!;
+    Object.defineProperty(heatmap, 'scrollHeight', { value: 900, configurable: true });
+    Object.defineProperty(heatmap, 'clientHeight', { value: 400, configurable: true });
+    const scrollTo = (top: number): void => {
+      heatmap.scrollTop = top;
+      heatmap.dispatchEvent(new Event('scroll'));
+    };
+    scrollTo(0);
+    expect(fade.hasAttribute('data-end')).toBe(false);
+    scrollTo(500);
+    expect(fade.hasAttribute('data-end')).toBe(true);
+    scrollTo(200);
+    expect(fade.hasAttribute('data-end')).toBe(false);
     el.remove();
   });
 

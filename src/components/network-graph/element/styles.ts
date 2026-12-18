@@ -328,7 +328,16 @@ export const networkGraphStyles = css`
     min-height: 0;
     min-width: 0;
     overflow: auto;
+    /* The grid is drawn to the width left by a vertical scrollbar, so the one the open legend's
+       room brings in does not push the grid wider than the pane. */
+    scrollbar-gutter: stable;
     position: relative;
+  }
+  /* Room under the rows for the legend over them (set from its height). */
+  .heatmap-root::after {
+    content: '';
+    display: block;
+    height: var(--legend-room, 0px);
   }
   .heatmap-fade {
     position: absolute;
@@ -338,6 +347,10 @@ export const networkGraphStyles = css`
     height: 72px;
     pointer-events: none;
     background: linear-gradient(to bottom, transparent, var(--ui9000-color-surface, #ffffff));
+    transition: opacity 0.2s ease;
+  }
+  .heatmap-fade[data-end] {
+    opacity: 0;
   }
   .heatmap-header {
     position: sticky;

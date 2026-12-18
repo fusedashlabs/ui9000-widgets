@@ -6,6 +6,9 @@
 
 - **network-graph**: a selected node's links are as wide as their values, take the colour of the node at their far end, fade away from the selection, carry a chevron pattern that points from the link's source to its target, and carry their value in a dark tag. The selected node glows and shows its name and value in a dark tag beside it; every node's value sits under its name. Well-linked nodes are pulled toward the middle, so a hub's links fan out instead of crowding at the rim. Nodes not linked to the selection dim less, so their names stay readable.
 - **network-graph**: every node has a faint glow in its own colour; the selected node's glow stays stronger.
+- **network-graph**: the heatmap no longer shows the floating "Trends by Topics" list, which covered its last rows and picked nothing there; the topics in the timeline row stay, as they pick the details beside the heatmap.
+- **network-graph**: the fade at the bottom of the heatmap goes once its last row is in view, so it no longer covers that row, and it does not show when every row fits.
+- **network-graph**: the legend, node types and size filter both, stays over the heatmap, since it filters the heatmap too; the heatmap leaves room under its rows for it, so its last rows scroll clear of the legend, folded or open, and the legend moves in clear of the heatmap's scrollbars. In the network view it keeps its place. The heatmap keeps room for its vertical scrollbar, so the one that opening the legend can bring in no longer adds a horizontal one.
 - **network-graph**: under a narrow graph, the folded details of a topic with no metrics of its own are titled with the ranking they hold (`labels.ranking`, else "Ranking"), not with the topic's name.
 
 ### Added

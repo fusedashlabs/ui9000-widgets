@@ -103,6 +103,8 @@ const ZOOM_STEP = 1.4;
 const HEATMAP_PADDING_TOP = 8;
 const HEATMAP_PADDING_X = 12;
 const HEATMAP_BOTTOM_ROOM = 104;
+/** Gap between the heatmap's last row, scrolled to the end, and the legend over it. */
+const LEGEND_CLEARANCE = 8;
 const HEATMAP_TITLE = 'Link values';
 const TOTALS_TITLE = 'Total';
 
@@ -396,7 +398,10 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     this.drawFocus();
     this.drawMetricCharts();
     cancelAnimationFrame(this._fitRaf);
-    this._fitRaf = requestAnimationFrame(() => this.fitTopics());
+    this._fitRaf = requestAnimationFrame(() => {
+      this.fitTopics();
+      this.fitHeatmapToLegend();
+    });
   }
 
   /** Measured after the paint: the widths of the topic list and the legend change with their content. */
@@ -704,6 +709,48 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     return (this.shadowRoot?.querySelector('.heatmap-root') as HTMLElement | null) ?? null;
   }
 
+  /**
+   * The legend filters the heatmap too, so it stays over it, clear of the heatmap's scrollbars: room
+   * under the rows, as tall as the legend reaches up, lets the last rows scroll clear of it. In the
+   * network view it keeps its own place.
+   */
+  private fitHeatmapToLegend(): void {
+    const heatmap = this.heatmapRoot();
+    const legend = this.shadowRoot?.querySelector<HTMLElement>('.graph-legend');
+    const stage = this.shadowRoot?.querySelector<HTMLElement>('.network-stage');
+    if (!heatmap || this._view !== 'heatmap') {
+      legend?.style.removeProperty('right');
+      legend?.style.removeProperty('bottom');
+      return;
+    }
+    if (legend && stage) {
+      // Twice: the room set below can bring or take away a scrollbar.
+      for (let pass = 0; pass < 2; pass += 1) {
+        const box = heatmap.getBoundingClientRect();
+        const outer = stage.getBoundingClientRect();
+        const scrollY = heatmap.offsetWidth - heatmap.clientWidth;
+        const scrollX = heatmap.offsetHeight - heatmap.clientHeight;
+        const viewRight = box.left + heatmap.clientLeft + heatmap.clientWidth;
+        const viewBottom = box.top + heatmap.clientTop + heatmap.clientHeight;
+        if (scrollY > 0) legend.style.right = `${Math.ceil(outer.right - viewRight + LEGEND_CLEARANCE)}px`;
+        else legend.style.removeProperty('right');
+        if (scrollX > 0) legend.style.bottom = `${Math.ceil(outer.bottom - viewBottom + LEGEND_CLEARANCE)}px`;
+        else legend.style.removeProperty('bottom');
+        const room = Math.max(0, Math.ceil(viewBottom - legend.getBoundingClientRect().top + LEGEND_CLEARANCE));
+        heatmap.style.setProperty('--legend-room', `${room}px`);
+      }
+    }
+    this.syncHeatmapFade();
+  }
+
+  /** The fade hints at rows below: it goes once the last row is in view, or when every row fits. */
+  private syncHeatmapFade(): void {
+    const root = this.heatmapRoot();
+    const fade = this.shadowRoot?.querySelector<HTMLElement>('.heatmap-fade');
+    if (!root || !fade) return;
+    fade.toggleAttribute('data-end', root.scrollTop + root.clientHeight >= root.scrollHeight - 1);
+  }
+
   private setView(view: NetworkView): void {
     if (view === this._view) return;
     this._view = view;
@@ -798,6 +845,7 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     if (this._view === 'heatmap') {
       const heatmap = this.heatmapRoot();
       if (heatmap) this.withSeriesMode(() => this.drawHeatmap(heatmap, model));
+      this.syncHeatmapFade();
       if (root.childElementCount) return;
     } else if (root.childElementCount && !this._graphStale) {
       // Coming back from the heatmap: the settled layout is still there.
@@ -1454,12 +1502,15 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
                   ? nothing
                   : this.renderConnections(shown, model.labels?.linkValue)}
                 <div class="heatmap-pane" ?hidden=${!isHeatmap}>
-                  <div class="heatmap-root" part="heatmap"></div>
+                  <div class="heatmap-root" part="heatmap" @scroll=${() => this.syncHeatmapFade()}></div>
                   <div class="heatmap-fade"></div>
                 </div>
                 ${focusNode ? this.renderFocus(model, topics, focusNode) : nothing}
-                ${isHeatmap || isFocus ? nothing : this.renderLegend(compact)}
-                ${isFocus || trendsDocked ? nothing : this.renderTopics(topics, compact, false)}
+                ${isFocus ? nothing : this.renderLegend(compact)}
+                ${isFocus || trendsDocked || isHeatmap
+                  ? nothing
+                  : // Over the heatmap a topic changes nothing and the list would cover its last rows.
+                    this.renderTopics(topics, compact, false)}
                 ${this.message ? html`<div class="stage-message">${this.message}</div>` : nothing}
                 <div
                   class="data-control"

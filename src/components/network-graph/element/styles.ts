@@ -166,7 +166,9 @@ export const networkGraphStyles = css`
     top: 64px;
     bottom: 64px;
     right: 24px;
-    width: 250px;
+    /* As wide as its widest row; longer names wrap at the cap. */
+    width: max-content;
+    max-width: 250px;
     display: flex;
     flex-direction: column;
     justify-content: center;

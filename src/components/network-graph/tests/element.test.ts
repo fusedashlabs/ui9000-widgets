@@ -207,6 +207,25 @@ describe('ui9000-network-graph', () => {
       clear.el.remove();
       el.remove();
     });
+
+    it('slides the whole graph clear of the list, as far as the room on the other side allows', async () => {
+      /** The selected node clear of the list at 100, another node beside the list at `otherLeft`. */
+      async function withOther(otherLeft: number) {
+        const graph = await opened(100);
+        const other = [...graph.root.querySelectorAll('.chart-root g.node')].find((g) => !g.querySelector('.node-tag'));
+        place(other!.querySelector('.node-background'), otherLeft, 300, 40, 40);
+        place(graph.root.querySelector('.connections-box'), 640, 100, 250, 400);
+        place(graph.root.querySelector('.connections-list'), 600, 140, 290, 360);
+        const before = graph.graphX();
+        await graph.placeFor();
+        graph.el.remove();
+        return graph.graphX() - before;
+      }
+      // Its right edge (600) clears the rings' edge (600) by 24: 24 to the left.
+      expect(await withOther(560)).toBeCloseTo(-24, 0);
+      // 164 would clear it, but the selected node, leftmost at 100, stops 16 inside the stage: 84.
+      expect(await withOther(700)).toBeCloseTo(-84, 0);
+    });
   });
 
   it('switches to the heatmap and back without rebuilding the graph', async () => {

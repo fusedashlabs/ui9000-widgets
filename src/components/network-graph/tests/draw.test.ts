@@ -15,6 +15,7 @@ import {
   renderNetworkGraph,
   resizeNetworkGraph,
   setNetworkGraphActive,
+  setNetworkGraphPointed,
   setNetworkGraphColors,
   stopNetworkGraph,
   updateNetworkGraphVisibility,
@@ -169,6 +170,36 @@ describe('selection', () => {
       if (link.source === 'citigroup' || link.target === 'citigroup') expect(stroke).toMatch(/^url\(#graph-link-/);
       else expect(stroke).toBe(touching[index] ? colors.linkHover : colors.linkDimmed);
     });
+  });
+
+  it('marks a node pointed at from the connections list, and reports hovers to the page', () => {
+    const colors = graphThemeColors('light');
+    const onHover = vi.fn();
+    const container = draw({ onHover });
+    const id = 'capital_one';
+    const group = nodeNamed(container, id);
+    const disc = () => (group.querySelector('.node-pointed-disc') as SVGCircleElement).style.opacity;
+    const ring = () => (group.querySelector('.node-selected-ring') as SVGCircleElement).style.opacity;
+    const strokes = () =>
+      Array.from(container.querySelectorAll('line.link-line')).map((line) => line.getAttribute('stroke'));
+    const touching = MODEL.links.map((link) => link.source === id || link.target === id);
+
+    expect(disc()).toBe('0');
+    expect(setNetworkGraphPointed(container, id)).toBe(true);
+    expect(disc()).toBe('1');
+    expect(ring()).toBe('1');
+    strokes().forEach((stroke, index) => expect(stroke).toBe(touching[index] ? colors.linkHover : colors.link));
+    setNetworkGraphPointed(container, null);
+    expect(disc()).toBe('0');
+    expect(ring()).toBe('0');
+
+    const area = group.querySelector('.node-drag-area') as Element;
+    area.dispatchEvent(new MouseEvent('mouseenter'));
+    expect(onHover).toHaveBeenLastCalledWith(id);
+    // A hover in the graph itself shows the ring but not the disc.
+    expect(disc()).toBe('0');
+    area.dispatchEvent(new MouseEvent('mouseleave'));
+    expect(onHover).toHaveBeenLastCalledWith(null);
   });
 
   it('widens the links of the selected node with their value and tags them with it', () => {

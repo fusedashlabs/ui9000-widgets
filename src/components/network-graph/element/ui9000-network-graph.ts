@@ -45,6 +45,7 @@ import {
   type PeriodPoint,
 } from '../lib/index.js';
 import {
+  networkNodeBoxes,
   networkNodeElement,
   networkNodeTagElement,
   panNetworkGraph,
@@ -52,6 +53,7 @@ import {
   resizeNetworkGraph,
   setNetworkGraphActive,
   setNetworkGraphColors,
+  setNetworkGraphPointed,
   setNetworkGraphTopic,
   setNetworkGraphWheelZoom,
   stopNetworkGraph,
@@ -94,9 +96,9 @@ const VIEWS: Array<{ value: NetworkView; label: string }> = [
 const TOGGLE_GAP = 6;
 /** Room between the selected node's tag (or the node) and the start of the connection curves. */
 const FAN_GAP = 6;
-/** Room the graph is nudged to leave between the selected node (and its tag) and the list's rings. */
+/** Room the graph is nudged to leave between its nodes and names (the selected tag too) and the list's rings. */
 const LIST_CLEARANCE = 24;
-/** The nudge keeps the selected node this far inside the stage. */
+/** The nudge keeps the graph, and always the selected node, this far inside the stage. */
 const STAGE_MARGIN = 16;
 const ZOOM_STEP = 1.4;
 /** Padding of the heatmap pane, and the room under rows that fill it. */
@@ -475,8 +477,9 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
   }
 
   /**
-   * The list goes on the side of the stage away from the selected node. Where the stage is
-   * too narrow for that to clear it, the graph slides the node out from under the list.
+   * The list goes on the side of the stage away from the selected node. The graph then slides
+   * away from the list until the nodes and names beside it clear it, as far as the room on the
+   * other side of the stage allows; the selected node always clears it, if the stage is wide enough.
    */
   private async placeConnections(): Promise<void> {
     const root = this.chartRoot();
@@ -500,15 +503,26 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     const right = Math.max(box.right, tag?.right ?? 0);
     const top = Math.min(box.top, tag?.top ?? box.top);
     const bottom = Math.max(box.bottom, tag?.bottom ?? box.bottom);
-    if (bottom < list.top || top > list.bottom) return;
+    const besideList = bottom >= list.top && top <= list.bottom;
+    // Everything drawn, the selected tag included; only what shares the list's height can sit under it.
+    const boxes = [...networkNodeBoxes(root), box, ...(tag?.width ? [tag] : [])];
+    const beside = boxes.filter((item) => item.bottom >= list.top && item.top <= list.bottom);
+    if (!beside.length) return;
     let dx = 0;
     if (this._connectionsSide === 'right') {
-      // Leftward until the tag clears the list, but never the node off the stage.
-      const needed = rings.left - LIST_CLEARANCE - right;
-      if (needed < 0) dx = Math.max(needed, base.left + STAGE_MARGIN - box.left);
+      // Leftward until what sits beside the list clears it, as far as the stage's left edge allows…
+      const needed = rings.left - LIST_CLEARANCE - Math.max(...beside.map((item) => item.right));
+      const room = Math.min(0, base.left + STAGE_MARGIN - Math.min(...boxes.map((item) => item.left)));
+      if (needed < 0) dx = Math.max(needed, room);
+      // …and always until the selected tag clears it, but never the node off the stage.
+      const forNode = rings.left - LIST_CLEARANCE - right;
+      if (besideList && forNode < dx) dx = Math.max(forNode, base.left + STAGE_MARGIN - box.left);
     } else {
-      const needed = rings.right + LIST_CLEARANCE - box.left;
-      if (needed > 0) dx = Math.min(needed, base.right - STAGE_MARGIN - box.right);
+      const needed = rings.right + LIST_CLEARANCE - Math.min(...beside.map((item) => item.left));
+      const room = Math.max(0, base.right - STAGE_MARGIN - Math.max(...boxes.map((item) => item.right)));
+      if (needed > 0) dx = Math.min(needed, room);
+      const forNode = rings.right + LIST_CLEARANCE - box.left;
+      if (besideList && forNode > dx) dx = Math.min(forNode, base.right - STAGE_MARGIN - box.right);
     }
     if (dx * (this._connectionsSide === 'right' ? -1 : 1) > 0) panNetworkGraph(root, dx, 0);
   }
@@ -565,6 +579,9 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
   private selectNode(id: string | null): void {
     this._activeNodeId = id;
     const root = this.chartRoot();
+    // The list is drawn again for the new selection: nothing stays pointed at.
+    this.pointAtNode(null);
+    this.markConnectionRow(null);
     if (root) setNetworkGraphActive(root, id);
     const heatmap = this.heatmapRoot();
     if (heatmap) setHeatmapSelectedRow(heatmap, id);
@@ -872,9 +889,11 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
         wheelZoom: this.wheelZoom,
         onSelect: (id) => {
           this._activeNodeId = id;
+          this.markConnectionRow(null);
         },
         onOpenFocus: (id) => this.openFocus(id),
         onMove: () => this.scheduleFan(),
+        onHover: (id) => this.markConnectionRow(id),
       }),
     );
     this.motion.after(root, snap);
@@ -1269,6 +1288,19 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     </div>`;
   }
 
+  /** A row of the connections list under the pointer or focus marks its node in the graph. */
+  private pointAtNode(id: string | null): void {
+    const root = this.chartRoot();
+    if (root) setNetworkGraphPointed(root, id);
+  }
+
+  /** A node hovered in the graph lights its row in the connections list, if it has one. */
+  private markConnectionRow(id: string | null): void {
+    for (const row of this.shadowRoot?.querySelectorAll<HTMLElement>('.connection-button') ?? []) {
+      row.toggleAttribute('data-hovered', row.dataset.node === id);
+    }
+  }
+
   /** Neighbours of the selected node, strongest link first. */
   private renderConnections(shown: ShownGraph, linkValue: string | undefined) {
     const id = this._activeNodeId;
@@ -1285,7 +1317,16 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
               const ring =
                 CONNECTION_RING_MIN + (CONNECTION_RING_MAX - CONNECTION_RING_MIN) * Math.sqrt(share);
               return html`<li class="connection-item">
-                <button type="button" class="connection-button" @click=${() => this.selectNode(node.id)}>
+                <button
+                  type="button"
+                  class="connection-button"
+                  data-node=${node.id}
+                  @click=${() => this.selectNode(node.id)}
+                  @mouseenter=${() => this.pointAtNode(node.id)}
+                  @mouseleave=${() => this.pointAtNode(null)}
+                  @focus=${() => this.pointAtNode(node.id)}
+                  @blur=${() => this.pointAtNode(null)}
+                >
                   <span class="connection-dot" data-dot=${node.id} style="--ring:${ring * 2}px"></span>
                   <span class="connection-text">
                     <span class="connection-name">${node.label}</span>

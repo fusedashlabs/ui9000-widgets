@@ -37,6 +37,8 @@ export interface GraphThemeColors {
   linkTopicEmpty: string;
   /** Links of the hovered node: near white in dark, near black in light. */
   linkHover: string;
+  /** Soft disc behind a node pointed at from the connections list. */
+  pointedDisc: string;
   /** Ring drawn around every node: it separates overlapping nodes. */
   nodeHalo: string;
   /** Fill inside the small, ring-shaped nodes. */
@@ -104,6 +106,7 @@ export function graphThemeColors(mode: Mode): GraphThemeColors {
     linkTopicDimmed: hexWithAlpha(fd.axisLabelFill, dark ? 32 : 44),
     linkTopicEmpty: hexWithAlpha(fd.axisLabelFill, dark ? 38 : 56),
     linkHover: hexWithAlpha(dark ? fd.networkLabelText : LIGHT_LINK_HOVER, dark ? 85 : 80),
+    pointedDisc: hexWithAlpha(dark ? fd.networkLabelText : LIGHT_LINK_HOVER, dark ? 12 : 8),
     nodeHalo: SURFACE,
     ringFill: SURFACE,
     label: fd.networkLabelText,

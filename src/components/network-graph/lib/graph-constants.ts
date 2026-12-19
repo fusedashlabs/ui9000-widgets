@@ -17,6 +17,13 @@ export const NODE_HALO_WIDTH = 3;
 export const NODE_RING_SHARE = 0.42;
 export const SELECTED_RING_WIDTH = 2;
 export const PLUS_BADGE_RADIUS = 15;
+/**
+ * The soft disc behind a node pointed at from the connections list reaches past the node by its
+ * radius times this, within these bounds: small nodes still get a disc the eye finds.
+ */
+export const POINTED_DISC_RATIO = 1.2;
+export const POINTED_DISC_MIN = 26;
+export const POINTED_DISC_MAX = 56;
 export const NODE_LABEL_FONT_SIZE = 19;
 export const NODE_LABEL_LINE_HEIGHT = 23;
 export const NODE_LABEL_GAP = 8;

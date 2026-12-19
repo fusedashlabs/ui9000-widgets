@@ -266,7 +266,9 @@ export const networkGraphStyles = css`
     font-family: inherit;
     cursor: pointer;
   }
-  .connection-button:hover {
+  /* Also lit while its node is hovered in the graph. */
+  .connection-button:hover,
+  .connection-button[data-hovered] {
     background: var(--item-hover);
   }
   .connection-button:focus-visible {

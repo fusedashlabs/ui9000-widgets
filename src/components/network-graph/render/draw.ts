@@ -56,6 +56,9 @@ import {
   NODE_TAG_RADIUS,
   NODE_VALUE_FONT_SHARE,
   PLUS_BADGE_RADIUS,
+  POINTED_DISC_MAX,
+  POINTED_DISC_MIN,
+  POINTED_DISC_RATIO,
   RING_NODE_MAX_SIZE,
   SELECTED_RING_WIDTH,
   VIEWBOX_OFFSET_X,
@@ -109,6 +112,8 @@ export interface RenderNetworkGraphOptions {
   onSelect?: (id: string | null) => void;
   /** Click on the "+" of the selected node. */
   onOpenFocus?: (id: string) => void;
+  /** The pointer came onto a node (its id) or left it (null). */
+  onHover?: (id: string | null) => void;
 }
 
 interface GraphState {
@@ -119,6 +124,7 @@ interface GraphState {
   refresh: () => void;
   setActive: (id: string | null) => void;
   setTopic: (ids: Set<string> | null) => void;
+  setPointed: (id: string | null) => void;
   setColors: (colors: GraphThemeColors, nodes: NetworkNode[]) => void;
   setVisible: (ids: Set<string> | null, linkIds?: Set<string> | null) => void;
   setWheelZoom: (on: boolean) => void;
@@ -144,6 +150,12 @@ const isRingNode = (radius: number): boolean => radius <= RING_NODE_MAX_SIZE;
 
 function createNodeElements(group: NodeGroup, node: SimNode, radius: number): void {
   const visual = group.append('g').attr('class', 'node-visual').style('pointer-events', 'none');
+  visual
+    .append('circle')
+    .attr('class', 'node-pointed-disc')
+    .attr('r', radius + Math.min(Math.max(radius * POINTED_DISC_RATIO, POINTED_DISC_MIN), POINTED_DISC_MAX))
+    .style('opacity', 0)
+    .style('transition', 'opacity 0.2s ease');
   visual
     .append('circle')
     .attr('class', 'node-glow')
@@ -310,6 +322,8 @@ function createNodeTag(
 interface NodeVisualState {
   isActive: boolean;
   isHovered: boolean;
+  /** Pointed at from outside the graph (a row of the connections list): hovered, with a soft disc. */
+  isPointed: boolean;
   isNeighbor: boolean;
   hasActive: boolean;
   /** In the selected topic; `hasTopic` when that topic has a shown node, `emptyTopic` when not. */
@@ -341,7 +355,8 @@ function applyNodeState(
   colors: GraphThemeColors,
   glow: NodeGlow,
 ): void {
-  const { isActive, isHovered, isNeighbor, hasActive, inTopic, hasTopic, emptyTopic } = state;
+  const { isActive, isPointed, isNeighbor, hasActive, inTopic, hasTopic, emptyTopic } = state;
+  const isHovered = state.isHovered || isPointed;
   const ring = isRingNode(radius);
   const color = node.color ?? DEFAULT_NODE_COLOR;
   const related = isActive || isNeighbor;
@@ -355,6 +370,10 @@ function applyNodeState(
 
   group.select('.node-visual').style('opacity', visualOpacity);
   group.select('.node-halo').attr('fill', colors.nodeHalo);
+  group
+    .select('.node-pointed-disc')
+    .attr('fill', colors.pointedDisc)
+    .style('opacity', isPointed ? 1 : 0);
 
   let strength = ring ? colors.smallNodeRestOpacity : colors.nodeRestOpacity;
   if (related || isHovered || inTopic) strength = 1;
@@ -511,6 +530,14 @@ export function setNetworkGraphActive(container: HTMLElement, id: string | null)
   return true;
 }
 
+/** A node pointed at from outside the graph (a row of the connections list), or none. */
+export function setNetworkGraphPointed(container: HTMLElement, id: string | null): boolean {
+  const state = GRAPHS.get(container);
+  if (!state) return false;
+  state.setPointed(id);
+  return true;
+}
+
 /** The selected topic's nodes changed: repaints in place. */
 export function setNetworkGraphTopic(container: HTMLElement, ids: Set<string> | null): boolean {
   const state = GRAPHS.get(container);
@@ -601,6 +628,26 @@ export function networkNodeElement(container: HTMLElement, id: string): SVGCircl
 }
 
 /** Background of the selected node's name tag, beside the node; null on any other node. */
+/**
+ * Screen boxes of the shown nodes and of their names, as drawn: the selected node's tag, which
+ * stands in for its name, is measured on its own.
+ */
+export function networkNodeBoxes(container: HTMLElement): DOMRect[] {
+  const state = GRAPHS.get(container);
+  if (!state) return [];
+  const boxes: DOMRect[] = [];
+  for (const group of state.nodeElements.values()) {
+    if (group.style.opacity === '0') continue;
+    const parts = [group.querySelector('.node-background'), group.querySelector<SVGGElement>('.node-label')];
+    for (const part of parts) {
+      if (!part || (part as SVGElement).style.opacity === '0') continue;
+      const box = part.getBoundingClientRect();
+      if (box.width && box.height) boxes.push(box);
+    }
+  }
+  return boxes;
+}
+
 export function networkNodeTagElement(container: HTMLElement, id: string): SVGRectElement | null {
   return GRAPHS.get(container)?.nodeElements.get(id)?.querySelector('.node-tag rect') ?? null;
 }
@@ -614,7 +661,7 @@ export function renderNetworkGraph(
   container: HTMLElement,
   options: RenderNetworkGraphOptions,
 ): void {
-  const { model, visibleIds, themeMode = 'light', fontFamily, onSelect, onOpenFocus } = options;
+  const { model, visibleIds, themeMode = 'light', fontFamily, onSelect, onOpenFocus, onHover } = options;
   const { visibleLinkIds = null, onMove } = options;
   let wheelZoom = options.wheelZoom ?? false;
 
@@ -630,6 +677,8 @@ export function renderNetworkGraph(
   let activeId = options.activeNodeId ?? null;
   let topicIds = options.topicIds ?? null;
   let hoveredId: string | null = null;
+  /** Node pointed at from outside the graph: a row of the connections list. */
+  let pointedId: string | null = null;
   let dragging = false;
   let moved = false;
   let dragStart: { x: number; y: number } | null = null;
@@ -891,6 +940,7 @@ export function renderNetworkGraph(
         {
           isActive: activeId === node.id,
           isHovered: hoveredId === node.id,
+          isPointed: pointedId === node.id,
           isNeighbor: neighbors.has(node.id),
           hasActive: !!activeId,
           inTopic: !!topic?.has(node.id),
@@ -907,10 +957,8 @@ export function renderNetworkGraph(
       if (!line || painted.has(link.id)) continue;
       let stroke = colors.link;
       // The hovered node's links stand out in a brighter ink, also while a node or topic is selected.
-      const hovered =
-        !!hoveredId &&
-        (endpoint(link.source as string | SimNode) === hoveredId ||
-          endpoint(link.target as string | SimNode) === hoveredId);
+      const ends = [endpoint(link.source as string | SimNode), endpoint(link.target as string | SimNode)];
+      const hovered = ends.some((id) => id === hoveredId || id === pointedId);
       if (hovered) stroke = colors.linkHover;
       else if (activeId) stroke = colors.linkDimmed;
       else if (topic) {
@@ -1013,10 +1061,12 @@ export function renderNetworkGraph(
       .on('mouseenter', () => {
         hoveredId = node.id;
         refresh();
+        onHover?.(node.id);
       })
       .on('mouseleave', () => {
         hoveredId = null;
         refresh();
+        onHover?.(null);
       });
 
     createNodeElements(group, node, radius);
@@ -1204,6 +1254,7 @@ export function renderNetworkGraph(
     applyPull(shownLinks);
     // A hidden node does not stay selected or hovered.
     if (hoveredId && !shownNodes.has(hoveredId)) hoveredId = null;
+    if (pointedId && !shownNodes.has(pointedId)) pointedId = null;
     if (activeId && !shownNodes.has(activeId)) pick(null);
     else refresh();
   };
@@ -1255,6 +1306,11 @@ export function renderNetworkGraph(
     setActive,
     setTopic: (ids) => {
       topicIds = ids;
+      refresh();
+    },
+    setPointed: (id) => {
+      if (id === pointedId) return;
+      pointedId = id;
       refresh();
     },
     setColors: (next, painted) => {

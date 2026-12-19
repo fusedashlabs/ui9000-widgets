@@ -8,6 +8,9 @@ type Mode = 'light' | 'dark';
 /** SVG paints the host's surface directly; other ink comes from `fdColors`. */
 const SURFACE = 'var(--ui9000-color-surface, #ffffff)';
 
+/** Light theme's strong name ink (`networkLabelText`) as a hex, for the hovered node's links. */
+const LIGHT_LINK_HOVER = '#21262E';
+
 /** Colours of the network graph for one page theme and style. */
 export interface GraphThemeColors {
   /** Deepest colour of the page style's ramp: selection and the focus view. */
@@ -24,11 +27,16 @@ export interface GraphThemeColors {
   linkChevronOpacity: number;
   /** Other links while a node is selected. */
   linkDimmed: string;
-  /** While a topic is selected (and no node): links between two of its nodes, and the others. */
+  /**
+   * While a topic is selected (and no node): links between two of its nodes, and the others.
+   * Light takes the darker label grey, since the link grey at full strength is too close to the rest.
+   */
   linkTopic: string;
   linkTopicDimmed: string;
   /** Every link while the selected topic has no shown node. */
   linkTopicEmpty: string;
+  /** Links of the hovered node: near white in dark, near black in light. */
+  linkHover: string;
   /** Ring drawn around every node: it separates overlapping nodes. */
   nodeHalo: string;
   /** Fill inside the small, ring-shaped nodes. */
@@ -86,15 +94,16 @@ export function graphThemeColors(mode: Mode): GraphThemeColors {
   return {
     accent,
     topicUnmatched: lightTheme.colors.ui.gray[dark ? '11' : '03'],
-    link: hexWithAlpha(fd.axisLabelFill, 40),
+    link: hexWithAlpha(fd.axisLabelFill, dark ? 48 : 70),
     linkActiveStart: dark ? 0.95 : 0.9,
     linkActiveEnd: dark ? 0.35 : 0.3,
     linkChevron: SURFACE,
     linkChevronOpacity: dark ? 0.3 : 0.45,
-    linkDimmed: hexWithAlpha(fd.axisLabelFill, 12),
-    linkTopic: hexWithAlpha(fd.axisLabelFill, 70),
-    linkTopicDimmed: hexWithAlpha(fd.axisLabelFill, 14),
-    linkTopicEmpty: hexWithAlpha(fd.axisLabelFill, 32),
+    linkDimmed: hexWithAlpha(fd.axisLabelFill, dark ? 30 : 40),
+    linkTopic: dark ? hexWithAlpha(fd.axisLabelFill, 88) : fd.polarCategoryLabelFill,
+    linkTopicDimmed: hexWithAlpha(fd.axisLabelFill, dark ? 32 : 44),
+    linkTopicEmpty: hexWithAlpha(fd.axisLabelFill, dark ? 38 : 56),
+    linkHover: hexWithAlpha(dark ? fd.networkLabelText : LIGHT_LINK_HOVER, dark ? 85 : 80),
     nodeHalo: SURFACE,
     ringFill: SURFACE,
     label: fd.networkLabelText,

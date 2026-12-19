@@ -145,6 +145,32 @@ describe('selection', () => {
     expect(strokes).toContain(colors.linkDimmed);
   });
 
+  it('brightens the links of the hovered node, also while another node is selected', () => {
+    const colors = graphThemeColors('light');
+    const hoveredId = 'capital_one';
+    const container = draw();
+    const strokes = () =>
+      Array.from(container.querySelectorAll('line.link-line')).map((line) => line.getAttribute('stroke'));
+    const hover = (type: string) =>
+      nodeNamed(container, hoveredId).querySelector('.node-drag-area')?.dispatchEvent(new MouseEvent(type));
+    const touching = MODEL.links.map((link) => link.source === hoveredId || link.target === hoveredId);
+    expect(touching.filter(Boolean).length).toBeGreaterThan(0);
+
+    hover('mouseenter');
+    strokes().forEach((stroke, index) => expect(stroke).toBe(touching[index] ? colors.linkHover : colors.link));
+    hover('mouseleave');
+    expect(strokes().every((stroke) => stroke === colors.link)).toBe(true);
+
+    // With Citigroup selected, its own links keep their selected look; the hovered node's others brighten.
+    setNetworkGraphActive(container, 'citigroup');
+    hover('mouseenter');
+    MODEL.links.forEach((link, index) => {
+      const stroke = strokes()[index];
+      if (link.source === 'citigroup' || link.target === 'citigroup') expect(stroke).toMatch(/^url\(#graph-link-/);
+      else expect(stroke).toBe(touching[index] ? colors.linkHover : colors.linkDimmed);
+    });
+  });
+
   it('widens the links of the selected node with their value and tags them with it', () => {
     const container = draw({ activeNodeId: 'citigroup' });
     const lines = Array.from(container.querySelectorAll<SVGLineElement>('line.link-line'));

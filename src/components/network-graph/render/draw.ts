@@ -906,7 +906,13 @@ export function renderNetworkGraph(
       const line = lineElements.get(link.id);
       if (!line || painted.has(link.id)) continue;
       let stroke = colors.link;
-      if (activeId) stroke = colors.linkDimmed;
+      // The hovered node's links stand out in a brighter ink, also while a node or topic is selected.
+      const hovered =
+        !!hoveredId &&
+        (endpoint(link.source as string | SimNode) === hoveredId ||
+          endpoint(link.target as string | SimNode) === hoveredId);
+      if (hovered) stroke = colors.linkHover;
+      else if (activeId) stroke = colors.linkDimmed;
       else if (topic) {
         const inside =
           topic.has(endpoint(link.source as string | SimNode)) && topic.has(endpoint(link.target as string | SimNode));

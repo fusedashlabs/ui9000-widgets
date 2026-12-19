@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
   FOOTPRINT_PADDING,
   NODE_HALO_WIDTH,
+  NODE_LABEL_FONT_SIZE,
   NODE_LABEL_GAP,
+  NODE_LABEL_LINE_HEIGHT,
+  NODE_LABEL_SIZES,
 } from '../lib/graph-constants.js';
 
 import {
@@ -15,9 +18,11 @@ import {
 // Half the font size per character keeps the expectations readable.
 const measure = (text: string, fontSize: number) =>
   (text.length * fontSize) / 2;
+const { mid, small } = NODE_LABEL_SIZES;
+const midLine = Math.round((mid * NODE_LABEL_LINE_HEIGHT) / NODE_LABEL_FONT_SIZE);
 
 describe("getNodeLabelLayout", () => {
-  // Radius 12: a mid size node, named in 15px type.
+  // Radius 12: a mid size node, named in the mid type.
   it("wraps a long name on two lines", () => {
     const layout = getNodeLabelLayout(
       "Conservative Judges - Support and Oppose together",
@@ -25,8 +30,8 @@ describe("getNodeLabelLayout", () => {
       measure
     );
     expect(layout.lines).toHaveLength(2);
-    expect(layout.fontSize).toBe(15);
-    expect(layout.lineHeight).toBe(18);
+    expect(layout.fontSize).toBe(mid);
+    expect(layout.lineHeight).toBe(midLine);
   });
 });
 
@@ -38,9 +43,15 @@ describe("getNodeFootprint", () => {
   });
 
   it("is as wide as a name wider than its circle", () => {
-    // 12px type on a small ring node: 20 characters are 120 wide.
+    // Small type on a small ring node: 20 characters, each half the size wide.
     const footprint = getNodeFootprint("Bachmann - Oppose ab", 7, measure);
-    expect(footprint.halfWidth).toBe(60 + FOOTPRINT_PADDING);
+    expect(footprint.halfWidth).toBe((20 * small) / 4 + FOOTPRINT_PADDING);
+  });
+
+  it("makes room for the value under the name", () => {
+    const footprint = getNodeFootprint("Tax", 12, measure, "1,940.1");
+    // Name line and value line, in the mid type.
+    expect(footprint.bottom).toBe(12 + NODE_LABEL_GAP + 2 * midLine + FOOTPRINT_PADDING);
   });
 
   it("reaches down to the last line of the name", () => {
@@ -50,7 +61,7 @@ describe("getNodeFootprint", () => {
       measure
     );
     expect(footprint.bottom).toBe(
-      12 + NODE_LABEL_GAP + 2 * 18 + FOOTPRINT_PADDING
+      12 + NODE_LABEL_GAP + 2 * midLine + FOOTPRINT_PADDING
     );
   });
 });

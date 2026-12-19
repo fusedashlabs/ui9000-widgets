@@ -5,6 +5,7 @@ export {
   setNetworkGraphWheelZoom,
   setNetworkGraphActive,
   setNetworkGraphColors,
+  setNetworkGraphTopic,
   zoomNetworkGraph,
   stopNetworkGraph,
   updateNetworkGraphVisibility,

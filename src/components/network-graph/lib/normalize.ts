@@ -86,6 +86,7 @@ function toNode(raw: unknown): NetworkNode | null {
     bio: optionalString(raw.bio),
     eventsLabel: optionalString(raw.eventsLabel),
     linksLabel: optionalString(raw.linksLabel),
+    ...(raw.selected === true ? { selected: true } : {}),
   };
 }
 

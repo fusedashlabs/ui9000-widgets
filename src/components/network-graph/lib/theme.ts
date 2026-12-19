@@ -8,15 +8,37 @@ type Mode = 'light' | 'dark';
 /** SVG paints the host's surface directly; other ink comes from `fdColors`. */
 const SURFACE = 'var(--ui9000-color-surface, #ffffff)';
 
+/** Light theme's strong name ink (`networkLabelText`) as a hex, for the hovered node's links. */
+const LIGHT_LINK_HOVER = '#21262E';
+
 /** Colours of the network graph for one page theme and style. */
 export interface GraphThemeColors {
   /** Deepest colour of the page style's ramp: selection and the focus view. */
   accent: string;
+  /** Ring of a topic that no node gives a colour: the design system's weaker border grey. */
+  topicUnmatched: string;
   link: string;
-  /** Links of the selected node. */
-  linkActive: string;
+  /** Links of the selected node take the far node's colour, this strong at the selected end… */
+  linkActiveStart: number;
+  /** …fading to this at the far end. */
+  linkActiveEnd: number;
+  /** Chevron pattern on the links of the selected node. */
+  linkChevron: string;
+  linkChevronOpacity: number;
   /** Other links while a node is selected. */
   linkDimmed: string;
+  /**
+   * While a topic is selected (and no node): links between two of its nodes, and the others.
+   * Light takes the darker label grey, since the link grey at full strength is too close to the rest.
+   */
+  linkTopic: string;
+  linkTopicDimmed: string;
+  /** Every link while the selected topic has no shown node. */
+  linkTopicEmpty: string;
+  /** Links of the hovered node: near white in dark, near black in light. */
+  linkHover: string;
+  /** Soft disc behind a node pointed at from the connections list. */
+  pointedDisc: string;
   /** Ring drawn around every node: it separates overlapping nodes. */
   nodeHalo: string;
   /** Fill inside the small, ring-shaped nodes. */
@@ -26,14 +48,25 @@ export interface GraphThemeColors {
   /** Names of middle-sized nodes. */
   labelMid: string;
   labelStrong: string;
-  /** Name of the selected node. */
-  labelActive: string;
   /** Ring around the selected node. */
   selectedRing: string;
-  /** Large soft circle behind the selected node. */
-  focusHalo: string;
+  /** Strength of the soft glow, in the node's colour, behind the selected node. */
+  glowOpacity: number;
+  /** Strength of the fainter glow behind every other node. */
+  glowRestOpacity: number;
+  /** Strength of the glow behind the nodes of the selected topic, between the two. */
+  topicGlowOpacity: number;
+  /** Dark tags: the name and value of the selected node, and the values on its links. */
+  tagFill: string;
+  tagText: string;
+  /** The value under the name of the selected node, in its tag. */
+  tagTextMuted: string;
   /** Opacity of nodes that are not related to the selected one. */
   dimmedOpacity: number;
+  /** Opacity of nodes outside the selected topic, gentler than `dimmedOpacity`. */
+  topicDimmedOpacity: number;
+  /** Opacity of every node while the selected topic has no shown node: a gentle dim of the whole graph. */
+  topicEmptyOpacity: number;
   /** Node colour strength at rest; hover, selection and neighbours are full. */
   nodeRestOpacity: number;
   /** Dashed circles, ticks and diagonals behind the graph. */
@@ -62,19 +95,34 @@ export function graphThemeColors(mode: Mode): GraphThemeColors {
   const accent = accentColor(mode);
   return {
     accent,
-    link: hexWithAlpha(fd.axisLabelFill, 40),
-    linkActive: fd.networkLabelText,
-    linkDimmed: hexWithAlpha(fd.axisLabelFill, 12),
+    topicUnmatched: lightTheme.colors.ui.gray[dark ? '11' : '03'],
+    link: hexWithAlpha(fd.axisLabelFill, dark ? 48 : 70),
+    linkActiveStart: dark ? 0.95 : 0.9,
+    linkActiveEnd: dark ? 0.35 : 0.3,
+    linkChevron: SURFACE,
+    linkChevronOpacity: dark ? 0.3 : 0.45,
+    linkDimmed: hexWithAlpha(fd.axisLabelFill, dark ? 30 : 40),
+    linkTopic: dark ? hexWithAlpha(fd.axisLabelFill, 88) : fd.polarCategoryLabelFill,
+    linkTopicDimmed: hexWithAlpha(fd.axisLabelFill, dark ? 32 : 44),
+    linkTopicEmpty: hexWithAlpha(fd.axisLabelFill, dark ? 38 : 56),
+    linkHover: hexWithAlpha(dark ? fd.networkLabelText : LIGHT_LINK_HOVER, dark ? 85 : 80),
+    pointedDisc: hexWithAlpha(dark ? fd.networkLabelText : LIGHT_LINK_HOVER, dark ? 12 : 8),
     nodeHalo: SURFACE,
     ringFill: SURFACE,
     label: fd.networkLabelText,
     labelMuted: fd.axisLabelFill,
     labelMid: fd.axisLabelFill,
     labelStrong: fd.networkLabelText,
-    labelActive: accent,
     selectedRing: fd.networkLabelText,
-    focusHalo: hexWithAlpha(fd.axisLabelFill, 12),
-    dimmedOpacity: dark ? 0.35 : 0.3,
+    glowOpacity: dark ? 0.45 : 0.4,
+    glowRestOpacity: dark ? 0.3 : 0.22,
+    topicGlowOpacity: dark ? 0.55 : 0.5,
+    tagFill: fd.networkLabelText,
+    tagText: fd.networkLabelHover,
+    tagTextMuted: hexWithAlpha(fd.networkLabelHover, 72),
+    dimmedOpacity: dark ? 0.4 : 0.45,
+    topicDimmedOpacity: dark ? 0.3 : 0.35,
+    topicEmptyOpacity: dark ? 0.8 : 0.85,
     nodeRestOpacity: dark ? 0.85 : 0.9,
     decor: hexWithAlpha(fd.gridStroke, dark ? 60 : 40),
     smallNodeRestOpacity: dark ? 0.75 : 0.9,

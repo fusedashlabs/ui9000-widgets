@@ -27,6 +27,7 @@ import {
   graphThemeColors,
   legendRanges,
   nodeColor,
+  nodeMatchesTopic,
   normalizeNetworkGraphData,
   rangeTrackOffset,
   slideThumb,
@@ -44,11 +45,16 @@ import {
   type PeriodPoint,
 } from '../lib/index.js';
 import {
+  networkNodeBoxes,
   networkNodeElement,
+  networkNodeTagElement,
+  panNetworkGraph,
   renderNetworkGraph,
   resizeNetworkGraph,
   setNetworkGraphActive,
   setNetworkGraphColors,
+  setNetworkGraphPointed,
+  setNetworkGraphTopic,
   setNetworkGraphWheelZoom,
   stopNetworkGraph,
   updateNetworkGraphVisibility,
@@ -72,6 +78,7 @@ import {
   type MenuPickerSlot,
   type MetricChartSlot,
 } from './panels.js';
+import { legendCheckStyles } from '../../../element/legend-check-styles.js';
 import { networkGraphStyles } from './styles.js';
 import { dsText } from '../../../element/ds-text.js';
 
@@ -87,16 +94,28 @@ const VIEWS: Array<{ value: NetworkView; label: string }> = [
 
 /** Room kept between the view toggle and the heatmap texts next to it. */
 const TOGGLE_GAP = 6;
+/** Room between the selected node's tag (or the node) and the start of the connection curves. */
+const FAN_GAP = 6;
+/** Room the graph is nudged to leave between its nodes and names (the selected tag too) and the list's rings. */
+const LIST_CLEARANCE = 24;
+/** The nudge keeps the graph, and always the selected node, this far inside the stage. */
+const STAGE_MARGIN = 16;
 const ZOOM_STEP = 1.4;
 /** Padding of the heatmap pane, and the room under rows that fill it. */
 const HEATMAP_PADDING_TOP = 8;
 const HEATMAP_PADDING_X = 12;
 const HEATMAP_BOTTOM_ROOM = 104;
+/** Gap between the heatmap's last row, scrolled to the end, and the legend over it. */
+const LEGEND_CLEARANCE = 8;
 const HEATMAP_TITLE = 'Link values';
 const TOTALS_TITLE = 'Total';
 
 /** Narrower widgets show the details column under the graph, folded. */
 const COMPACT_WIDTH = 900;
+/** A node is in a topic by its type, by listing it, or by being named after it. */
+const inTopic = (node: NetworkNode, name: string): boolean =>
+  nodeMatchesTopic(node, name) || node.id === name || node.label === name;
+
 /** From this width the topics sit in the timeline row, in front of the year. */
 const DOCKED_TRENDS_WIDTH = 560;
 /** The topic list of the timeline row leaves this much of the graph's top free. */
@@ -119,10 +138,11 @@ const CLOSED_LISTS: Record<CardList, boolean> = {
   ranking: false,
 };
 
-/** Nodes and links left by the legend window and the timeline. */
+/** Nodes and links left by the legend (size window and node types) and the timeline. */
 interface ShownGraph {
   model: NetworkGraphModel;
   range: NetworkRange;
+  hiddenTypes: ReadonlySet<string>;
   date: number | null;
   nodes: NetworkNode[];
   links: NetworkLink[];
@@ -144,13 +164,20 @@ let nextChartId = 0;
 
 @customElement('ui9000-network-graph')
 export class Ui9000NetworkGraph extends Ui9000ChartElement {
-  static override styles = [networkGraphStyles, networkPanelStyles, chartShellStyles];
+  static override styles = [networkGraphStyles, networkPanelStyles, legendCheckStyles, chartShellStyles];
 
   @property({ type: Boolean, attribute: 'show-legend' })
   showLegend = true;
 
   @property({ type: Boolean, attribute: 'show-tooltip' })
   showTooltip = true;
+
+  /**
+   * List of the selected node's connections, beside the graph. Off by default; the "Connections
+   * list" checkbox over the graph, shown while a node is selected, lets the viewer turn it on.
+   */
+  @property({ type: Boolean, attribute: 'show-connections' })
+  showConnections = false;
 
   @state()
   private _empty = false;
@@ -161,8 +188,21 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
   @state()
   private _range: NetworkRange = { ...FULL_RANGE };
 
+  /** Node types unchecked in the legend: their nodes and links are hidden. */
+  @state()
+  private _hiddenTypes: ReadonlySet<string> = new Set();
+
+  /** The legend's two sections, folded on open: the node types, and the size filter. */
   @state()
   private _legendOpen = false;
+
+  /** Unset, the size section opens and folds with the types; once toggled, it keeps its own state. */
+  @state()
+  private _sizeOpen: boolean | undefined = undefined;
+
+  /** The "Legend" title folds the whole legend to it, keeping how its sections were for when it opens. */
+  @state()
+  private _legendShut = false;
 
   @state()
   private _view: NetworkView = 'network';
@@ -170,6 +210,14 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
   /** Selected node, shared by the graph, the heatmap and the connections panel. */
   @state()
   private _activeNodeId: string | null = null;
+
+  /** Side of the stage the connections list sits on: away from the selected node. */
+  @state()
+  private _connectionsSide: 'left' | 'right' = 'right';
+
+  /** Node the list was last placed for; placed again only when the selection changes. */
+  private _connectionsPlacedFor: string | null = null;
+  private _placeRaf = 0;
 
   /** Date the graph is shown on; null for data without dates. */
   @state()
@@ -299,13 +347,14 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
       this._graphStale = true;
       // New buckets: the old slider window and selection no longer mean anything.
       this._range = { ...FULL_RANGE };
-      this._activeNodeId = null;
+      this._hiddenTypes = new Set();
       this._focusId = null;
       this._detailId = null;
       this._model = null;
       this._modelMode = null;
       this._modelStyle = null;
       const model = this.model();
+      this._activeNodeId = model.nodes.find((node) => node.selected)?.id ?? null;
       this._date = getDataDates(model).at(-1) ?? null;
       this._topicName = model.topics?.find((topic) => topic.selected)?.name ?? null;
     }
@@ -337,10 +386,15 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
       this.closeAllTooltips();
     }
     if (this.shouldRedraw(changed)) this.scheduleDraw();
+    if (changed.has('_topicName')) {
+      const root = this.chartRoot();
+      if (root) setNetworkGraphTopic(root, this.topicNodeIds());
+    }
     if (changed.has('wheelZoom')) {
       const root = this.chartRoot();
       if (root) setNetworkGraphWheelZoom(root, this.wheelZoom);
     }
+    this.schedulePlaceConnections();
     // The panel may have moved: the curves follow once, not on every frame.
     this.scheduleFan();
     if (changed.has('_focusId') && this._focusId) {
@@ -350,7 +404,10 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     this.drawFocus();
     this.drawMetricCharts();
     cancelAnimationFrame(this._fitRaf);
-    this._fitRaf = requestAnimationFrame(() => this.fitTopics());
+    this._fitRaf = requestAnimationFrame(() => {
+      this.fitTopics();
+      this.fitHeatmapToLegend();
+    });
   }
 
   /** Measured after the paint: the widths of the topic list and the legend change with their content. */
@@ -403,10 +460,77 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     }, TRENDS_MOTION_MS + 40);
   }
 
+  private connectionsShown(): boolean {
+    return this.showConnections && !!this._activeNodeId && this._view === 'network' && !this._focusId;
+  }
+
+  /** Places the list for a newly selected node, once its graph has been drawn. */
+  private schedulePlaceConnections(): void {
+    if (!this.connectionsShown()) {
+      this._connectionsPlacedFor = null;
+      return;
+    }
+    if (this._connectionsPlacedFor === this._activeNodeId) return;
+    cancelAnimationFrame(this._placeRaf);
+    // After the frame that draws the graph, so the node is where it will be seen.
+    this._placeRaf = requestAnimationFrame(() => void this.placeConnections());
+  }
+
+  /**
+   * The list goes on the side of the stage away from the selected node. The graph then slides
+   * away from the list until the nodes and names beside it clear it, as far as the room on the
+   * other side of the stage allows; the selected node always clears it, if the stage is wide enough.
+   */
+  private async placeConnections(): Promise<void> {
+    const root = this.chartRoot();
+    const stage = this.shadowRoot?.querySelector('.network-stage');
+    const id = this._activeNodeId;
+    if (!root || !stage || !id || !this.connectionsShown()) return;
+    const node = networkNodeElement(root, id);
+    if (!node) return;
+    this._connectionsPlacedFor = id;
+    const base = stage.getBoundingClientRect();
+    const box = node.getBoundingClientRect();
+    if (!base.width || !box.width) return;
+    this._connectionsSide = box.left + box.width / 2 - base.left > base.width / 2 ? 'left' : 'right';
+    await this.updateComplete;
+
+    const list = this.shadowRoot?.querySelector('.connections-box')?.getBoundingClientRect();
+    // Horizontally, the list's padded edge: the rings round its dots reach into that padding.
+    const rings = this.shadowRoot?.querySelector('.connections-list')?.getBoundingClientRect();
+    if (!list || !rings) return;
+    const tag = networkNodeTagElement(root, id)?.getBoundingClientRect();
+    const right = Math.max(box.right, tag?.right ?? 0);
+    const top = Math.min(box.top, tag?.top ?? box.top);
+    const bottom = Math.max(box.bottom, tag?.bottom ?? box.bottom);
+    const besideList = bottom >= list.top && top <= list.bottom;
+    // Everything drawn, the selected tag included; only what shares the list's height can sit under it.
+    const boxes = [...networkNodeBoxes(root), box, ...(tag?.width ? [tag] : [])];
+    const beside = boxes.filter((item) => item.bottom >= list.top && item.top <= list.bottom);
+    if (!beside.length) return;
+    let dx = 0;
+    if (this._connectionsSide === 'right') {
+      // Leftward until what sits beside the list clears it, as far as the stage's left edge allows…
+      const needed = rings.left - LIST_CLEARANCE - Math.max(...beside.map((item) => item.right));
+      const room = Math.min(0, base.left + STAGE_MARGIN - Math.min(...boxes.map((item) => item.left)));
+      if (needed < 0) dx = Math.max(needed, room);
+      // …and always until the selected tag clears it, but never the node off the stage.
+      const forNode = rings.left - LIST_CLEARANCE - right;
+      if (besideList && forNode < dx) dx = Math.max(forNode, base.left + STAGE_MARGIN - box.left);
+    } else {
+      const needed = rings.right + LIST_CLEARANCE - Math.min(...beside.map((item) => item.left));
+      const room = Math.max(0, base.right - STAGE_MARGIN - Math.max(...boxes.map((item) => item.right)));
+      if (needed > 0) dx = Math.min(needed, room);
+      const forNode = rings.right + LIST_CLEARANCE - box.left;
+      if (besideList && forNode > dx) dx = Math.min(forNode, base.right - STAGE_MARGIN - box.right);
+    }
+    if (dx * (this._connectionsSide === 'right' ? -1 : 1) > 0) panNetworkGraph(root, dx, 0);
+  }
+
   /** Dotted curves from the selected node to the panel: drawn when something moved, at most once a frame. */
   private scheduleFan(): void {
     cancelAnimationFrame(this._fanRaf);
-    if (!this._activeNodeId || this._view !== 'network' || this._focusId) return;
+    if (!this.showConnections || !this._activeNodeId || this._view !== 'network' || this._focusId) return;
     this._fanRaf = requestAnimationFrame(() => this.drawFan());
   }
 
@@ -419,22 +543,45 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     if (!nodeElement) return;
     const base = stage.getBoundingClientRect();
     const box = nodeElement.getBoundingClientRect();
-    const x0 = box.right - base.left;
-    const y0 = box.top + box.height / 2 - base.top;
-    this.shadowRoot?.querySelectorAll<SVGPathElement>('.fan-path').forEach((path) => {
+    const tag = networkNodeTagElement(root, id)?.getBoundingClientRect();
+    const ends = [...(this.shadowRoot?.querySelectorAll<SVGPathElement>('.fan-path') ?? [])].flatMap((path) => {
       const dot = this.shadowRoot?.querySelector(`[data-dot="${path.dataset.target}"]`);
-      if (!dot) return;
+      if (!dot) return [];
       const target = dot.getBoundingClientRect();
-      const x1 = target.left + target.width / 2 - base.left;
-      const y1 = target.top + target.height / 2 - base.top;
-      const bend = Math.max((x1 - x0) * 0.55, 24);
+      return [{ path, x: target.left + target.width / 2, y: target.top + target.height / 2 }];
+    });
+    if (!ends.length) return;
+    // The name tag sits right of the node: the curves leave from its far edge, clear of the
+    // name, unless the list's dots are left of the node, where they leave from the node itself.
+    const dotsX = ends.reduce((sum, end) => sum + end.x, 0) / ends.length;
+    const listLeft = dotsX < box.left + box.width / 2;
+    const side = listLeft ? -1 : 1;
+    const edge = listLeft ? box.left : Math.max(box.right, tag?.right ?? 0);
+    const x0 = edge + side * FAN_GAP - base.left;
+    const y0 = box.top + box.height / 2 - base.top;
+    ends.forEach(({ path, x, y }) => {
+      const x1 = x - base.left;
+      const y1 = y - base.top;
+      const bend = side * Math.max(side * (x1 - x0) * 0.55, 24);
       path.setAttribute('d', `M${x0} ${y0} C${x0 + bend} ${y0} ${x1 - bend} ${y1} ${x1} ${y1}`);
     });
+  }
+
+  /** Nodes of the selected topic: of its type, listing it, or the topic itself. */
+  private topicNodeIds(): Set<string> | null {
+    const name = this._topicName;
+    if (!name) return null;
+    const model = this.model();
+    if (!getNetworkTopics(model).some((topic) => topic.name === name)) return null;
+    return new Set(model.nodes.filter((node) => inTopic(node, name)).map((node) => node.id));
   }
 
   private selectNode(id: string | null): void {
     this._activeNodeId = id;
     const root = this.chartRoot();
+    // The list is drawn again for the new selection: nothing stays pointed at.
+    this.pointAtNode(null);
+    this.markConnectionRow(null);
     if (root) setNetworkGraphActive(root, id);
     const heatmap = this.heatmapRoot();
     if (heatmap) setHeatmapSelectedRow(heatmap, id);
@@ -448,7 +595,7 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     if (!chartPropsChanged(changed)) return false;
     for (const key of changed.keys()) {
       if (typeof key !== 'string' || key.startsWith('_')) continue;
-      if (key === 'showLegend' || key === 'showTooltip') continue;
+      if (key === 'showLegend' || key === 'showTooltip' || key === 'showConnections') continue;
       return true;
     }
     return false;
@@ -526,18 +673,27 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
   private shownGraph(): ShownGraph {
     const model = this.model();
     const cached = this._shown;
-    if (cached?.model === model && cached.range === this._range && cached.date === this._date) {
+    const hidden = this._hiddenTypes;
+    if (
+      cached?.model === model &&
+      cached.range === this._range &&
+      cached.hiddenTypes === hidden &&
+      cached.date === this._date
+    ) {
       return cached;
     }
     const inRange = visibleNodeIds(model, this._range);
     const dated = this._date == null ? model : filterGraphByDate(model, this._date);
-    const nodes = inRange ? dated.nodes.filter((node) => inRange.has(node.id)) : dated.nodes;
+    const nodes = dated.nodes.filter(
+      (node) => (!inRange || inRange.has(node.id)) && !(node.type && hidden.has(node.type)),
+    );
     const ids = new Set(nodes.map((node) => node.id));
     const links = dated.links.filter((link) => ids.has(link.source) && ids.has(link.target));
     const filtered = nodes.length < model.nodes.length || links.length < model.links.length;
     this._shown = {
       model,
       range: this._range,
+      hiddenTypes: hidden,
       date: this._date,
       nodes,
       links,
@@ -547,7 +703,7 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     return this._shown;
   }
 
-  /** The graph keeps its layout: the legend window and the timeline only hide parts of it. */
+  /** The graph keeps its layout: the legend and the timeline only hide parts of it. */
   private applyFilters(): void {
     const root = this.chartRoot();
     if (!root) return;
@@ -572,6 +728,48 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
 
   private heatmapRoot(): HTMLElement | null {
     return (this.shadowRoot?.querySelector('.heatmap-root') as HTMLElement | null) ?? null;
+  }
+
+  /**
+   * The legend filters the heatmap too, so it stays over it, clear of the heatmap's scrollbars: room
+   * under the rows, as tall as the legend reaches up, lets the last rows scroll clear of it. In the
+   * network view it keeps its own place.
+   */
+  private fitHeatmapToLegend(): void {
+    const heatmap = this.heatmapRoot();
+    const legend = this.shadowRoot?.querySelector<HTMLElement>('.graph-legend');
+    const stage = this.shadowRoot?.querySelector<HTMLElement>('.network-stage');
+    if (!heatmap || this._view !== 'heatmap') {
+      legend?.style.removeProperty('right');
+      legend?.style.removeProperty('bottom');
+      return;
+    }
+    if (legend && stage) {
+      // Twice: the room set below can bring or take away a scrollbar.
+      for (let pass = 0; pass < 2; pass += 1) {
+        const box = heatmap.getBoundingClientRect();
+        const outer = stage.getBoundingClientRect();
+        const scrollY = heatmap.offsetWidth - heatmap.clientWidth;
+        const scrollX = heatmap.offsetHeight - heatmap.clientHeight;
+        const viewRight = box.left + heatmap.clientLeft + heatmap.clientWidth;
+        const viewBottom = box.top + heatmap.clientTop + heatmap.clientHeight;
+        if (scrollY > 0) legend.style.right = `${Math.ceil(outer.right - viewRight + LEGEND_CLEARANCE)}px`;
+        else legend.style.removeProperty('right');
+        if (scrollX > 0) legend.style.bottom = `${Math.ceil(outer.bottom - viewBottom + LEGEND_CLEARANCE)}px`;
+        else legend.style.removeProperty('bottom');
+        const room = Math.max(0, Math.ceil(viewBottom - legend.getBoundingClientRect().top + LEGEND_CLEARANCE));
+        heatmap.style.setProperty('--legend-room', `${room}px`);
+      }
+    }
+    this.syncHeatmapFade();
+  }
+
+  /** The fade hints at rows below: it goes once the last row is in view, or when every row fits. */
+  private syncHeatmapFade(): void {
+    const root = this.heatmapRoot();
+    const fade = this.shadowRoot?.querySelector<HTMLElement>('.heatmap-fade');
+    if (!root || !fade) return;
+    fade.toggleAttribute('data-end', root.scrollTop + root.clientHeight >= root.scrollHeight - 1);
   }
 
   private setView(view: NetworkView): void {
@@ -668,6 +866,7 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     if (this._view === 'heatmap') {
       const heatmap = this.heatmapRoot();
       if (heatmap) this.withSeriesMode(() => this.drawHeatmap(heatmap, model));
+      this.syncHeatmapFade();
       if (root.childElementCount) return;
     } else if (root.childElementCount && !this._graphStale) {
       // Coming back from the heatmap: the settled layout is still there.
@@ -686,12 +885,15 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
         themeMode: this.themeMode(),
         fontFamily: readThemeFromElement(this).fontFamily,
         activeNodeId: this._activeNodeId,
+        topicIds: this.topicNodeIds(),
         wheelZoom: this.wheelZoom,
         onSelect: (id) => {
           this._activeNodeId = id;
+          this.markConnectionRow(null);
         },
         onOpenFocus: (id) => this.openFocus(id),
         onMove: () => this.scheduleFan(),
+        onHover: (id) => this.markConnectionRow(id),
       }),
     );
     this.motion.after(root, snap);
@@ -798,6 +1000,14 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     this.applyFilters();
   }
 
+  /** Checks or unchecks a node type in the legend. */
+  private toggleType(name: string): void {
+    const next = new Set(this._hiddenTypes);
+    if (!next.delete(name)) next.add(name);
+    this._hiddenTypes = next;
+    this.applyFilters();
+  }
+
   private setDate(time: number): void {
     if (time === this._date) return;
     this._date = time;
@@ -853,111 +1063,190 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
   }
 
   private renderLegend(compact: boolean) {
-    if (!this.showLegend || this._empty || this._ranges.length < 2) return nothing;
+    if (!this.showLegend || this._empty) return nothing;
     const { leftSlider, rightSlider } = this._range;
     const last = this._ranges.length;
     const { onAxisLabelHover, onAxisLabelLeave } = this.axisLabelHandlers();
     const model = this.model();
     const sizeLabel = model.labels?.nodeValue;
-    // Node types and their colours, when the data names its words.
-    const types = model.labels ? this.legendTypes(model) : [];
+    const sized = last >= 2;
+    // Node types and their colours: with a checkbox each when there are several to pick from;
+    // a single type is listed only when the data names its words.
+    const allTypes = this.legendTypes(model);
+    const pickTypes = allTypes.length > 1;
+    const types = pickTypes || model.labels ? allTypes : [];
+    if (!sized && !types.length) return nothing;
+
+    // Each section folds on its own. Alone, the size filter goes under the title "Legend".
+    // Under the types, it shows once they are open, and opens with them the first time; folding the
+    // types with their arrow leaves it as it is, and it stays shown while it is open.
+    // The "Legend" title (not its arrow) folds the whole legend to its header and opens it again as
+    // it was; shut, the arrow opens it again too. Folded already, the title opens it, as its arrow does.
+    const shut = this._legendShut;
+    const reopen = (): void => {
+      this._legendShut = false;
+    };
+    let onTitle = (): void => {
+      this._legendShut = !shut;
+    };
+    const section = (
+      kind: 'types' | 'size',
+      title: string,
+      open: boolean,
+      toggle: () => void,
+      body: () => unknown,
+    ) => html`<section class="legend-section" data-section=${kind}>
+      <div class="legend-panel-header">
+        ${kind === 'types' || !types.length
+          ? html`<button
+              type="button"
+              class="legend-kicker legend-title"
+              aria-expanded=${legendShown}
+              aria-label=${legendShown ? 'Hide legend' : 'Show legend'}
+              @click=${onTitle}
+            >${title}</button>`
+          : html`<p class="legend-kicker">${title}</p>`}
+        <button
+          type="button"
+          class="legend-chevron"
+          aria-expanded=${open}
+          aria-label=${`${open ? 'Collapse' : 'Expand'} ${title.toLowerCase()}`}
+          @click=${toggle}
+        ></button>
+      </div>
+      ${open ? html`<div class="legend-layers">${body()}</div>` : nothing}
+    </section>`;
+    const sizeTitle = types.length ? `Node size${sizeLabel ? `: ${sizeLabel}` : ''}` : 'Legend';
+
+    const sizeOpen = !shut && (this._sizeOpen ?? (types.length > 0 && this._legendOpen));
+    const typesOpen = !shut && this._legendOpen;
+    const legendShown = typesOpen || sizeOpen;
+    if (!shut && !legendShown) {
+      onTitle = types.length
+        ? () => {
+            this._legendOpen = true;
+          }
+        : () => {
+            this._sizeOpen = true;
+          };
+    }
 
     return html`
-      <div class="graph-legend" part="legend" data-m="rise" data-m-d="240" ?data-compact=${compact && !this._legendOpen}>
-
-        <div class="legend-panel-header">
-          <p class="legend-kicker">Legend</p>
-          <button
-            type="button"
-            class="legend-chevron"
-            aria-expanded=${this._legendOpen}
-            aria-label=${this._legendOpen ? 'Collapse legend' : 'Expand legend'}
-            @click=${() => {
-              this._legendOpen = !this._legendOpen;
-            }}
-          ></button>
-        </div>
-        ${this._legendOpen
-          ? html`<div class="legend-layers">
-              ${sizeLabel ? html`<p class="legend-caption">Node size: ${sizeLabel}</p>` : nothing}
-              <div class="legend-layer">
-                <div class="legend-details">
-                  <div class="legend-scale" data-kind="bubbles">
-                    <div class="legend-colors" data-qualitative>
-                      <div class="legend-range">
-                        <div
-                          class="legend-range-track"
-                          style="left:${rangeTrackOffset('left', leftSlider, last)}"
-                        >
-                          <button
-                            type="button"
-                            class="legend-thumb"
-                            aria-label="Smallest node size shown"
-                            style="left:${thumbTrackPercent(leftSlider, last)}"
-                            @pointerdown=${(e: PointerEvent) => this.startThumbDrag('leftSlider', e)}
-                          ></button>
-                        </div>
-                        <div
-                          class="legend-range-track"
-                          style="right:${rangeTrackOffset('right', rightSlider, last)}"
-                        >
-                          <button
-                            type="button"
-                            class="legend-thumb"
-                            aria-label="Largest node size shown"
-                            style="left:${thumbTrackPercent(rightSlider, last)}"
-                            @pointerdown=${(e: PointerEvent) => this.startThumbDrag('rightSlider', e)}
-                          ></button>
-                        </div>
+      <div
+        class="graph-legend"
+        part="legend"
+        data-m="rise"
+        data-m-d="240"
+        ?data-compact=${compact && !typesOpen && !sizeOpen}
+        ?data-tall=${compact && this._detailsOpen}
+      >
+        ${types.length
+          ? section(
+              'types',
+              'Legend',
+              typesOpen,
+              shut
+                ? reopen
+                : () => {
+                    // The arrow folds the types only: the size section stays as it is shown.
+                    if (this._legendOpen && this._sizeOpen === undefined) this._sizeOpen = sizeOpen;
+                    this._legendOpen = !this._legendOpen;
+                  },
+              () => html`<div class="legend-types" aria-label="Node types">
+                ${types.map((type) => {
+                  const shown = !this._hiddenTypes.has(type.name);
+                  const row = html`<span class="legend-type-dot" style="background:${type.color}"></span>
+                    <span class="legend-type-name">${type.name}</span>`;
+                  return pickTypes
+                    ? html`<label class="legend-type legend-check" ?data-hidden=${!shown}>
+                        <input type="checkbox" .checked=${shown} @change=${() => this.toggleType(type.name)} />
+                        ${row}
+                      </label>`
+                    : html`<div class="legend-type">${row}</div>`;
+                })}
+              </div>`,
+            )
+          : nothing}
+        ${sized && (!types.length || typesOpen || sizeOpen)
+          ? section(
+              'size',
+              sizeTitle,
+              sizeOpen,
+              shut
+                ? reopen
+                : () => {
+                    this._sizeOpen = !sizeOpen;
+                  },
+              () => html`${!types.length && sizeLabel
+                  ? html`<p class="legend-caption">Node size: ${sizeLabel}</p>`
+                  : nothing}
+            <div class="legend-layer">
+              <div class="legend-details">
+                <div class="legend-scale" data-kind="bubbles">
+                  <div class="legend-colors" data-qualitative>
+                    <div class="legend-range">
+                      <div
+                        class="legend-range-track"
+                        style="left:${rangeTrackOffset('left', leftSlider, last)}"
+                      >
+                        <button
+                          type="button"
+                          class="legend-thumb"
+                          aria-label="Smallest node size shown"
+                          style="left:${thumbTrackPercent(leftSlider, last)}"
+                          @pointerdown=${(e: PointerEvent) => this.startThumbDrag('leftSlider', e)}
+                        ></button>
                       </div>
-                      <div class="legend-buckets">
-                        ${this._ranges.map((_range, index) => {
-                          const muted = !(leftSlider <= index && index < rightSlider);
-                          const bubble = LEGEND_BUBBLE_SIZES[index] ?? 12;
-                          const inner = bubble - 15 > 0 ? bubble - 15 : 0;
-                          return html`<span
-                            class="legend-bucket"
-                            ?data-bubble=${true}
-                            ?data-inner=${inner > 0}
-                            ?data-qualitative=${true}
-                            ?data-muted=${muted}
-                            style="--bubble-size:${bubble}px;--inner-size:${inner}px"
-                          ></span>`;
-                        })}
+                      <div
+                        class="legend-range-track"
+                        style="right:${rangeTrackOffset('right', rightSlider, last)}"
+                      >
+                        <button
+                          type="button"
+                          class="legend-thumb"
+                          aria-label="Largest node size shown"
+                          style="left:${thumbTrackPercent(rightSlider, last)}"
+                          @pointerdown=${(e: PointerEvent) => this.startThumbDrag('rightSlider', e)}
+                        ></button>
                       </div>
                     </div>
-                    <div class="legend-values">
-                      ${this._ranges.map(
-                        (range) => html`<span
-                          class="legend-value"
-                          @mouseenter=${this.showTooltip
-                            ? (e: MouseEvent) => onAxisLabelHover?.(formatNodeValue(range.start), e)
-                            : undefined}
-                          @mouseleave=${this.showTooltip ? onAxisLabelLeave : undefined}
-                          >${formatLegendValue(
-                            range.start,
-                            model.nodes.every(
-                              (node) => node.value == null || Number.isInteger(node.value),
-                            ),
-                          )}</span
-                        >`,
-                      )}
+                    <div class="legend-buckets">
+                      ${this._ranges.map((_range, index) => {
+                        const muted = !(leftSlider <= index && index < rightSlider);
+                        const bubble = LEGEND_BUBBLE_SIZES[index] ?? 12;
+                        const inner = bubble - 15 > 0 ? bubble - 15 : 0;
+                        return html`<span
+                          class="legend-bucket"
+                          ?data-bubble=${true}
+                          ?data-inner=${inner > 0}
+                          ?data-qualitative=${true}
+                          ?data-muted=${muted}
+                          style="--bubble-size:${bubble}px;--inner-size:${inner}px"
+                        ></span>`;
+                      })}
                     </div>
+                  </div>
+                  <div class="legend-values">
+                    ${this._ranges.map(
+                      (range) => html`<span
+                        class="legend-value"
+                        @mouseenter=${this.showTooltip
+                          ? (e: MouseEvent) => onAxisLabelHover?.(formatNodeValue(range.start), e)
+                          : undefined}
+                        @mouseleave=${this.showTooltip ? onAxisLabelLeave : undefined}
+                        >${formatLegendValue(
+                          range.start,
+                          model.nodes.every(
+                            (node) => node.value == null || Number.isInteger(node.value),
+                          ),
+                        )}</span
+                      >`,
+                    )}
                   </div>
                 </div>
               </div>
-              ${types.length
-                ? html`<p class="legend-caption">Colour: node type</p>
-                    <div class="legend-types" aria-label="Node types">
-                      ${types.map(
-                        (type) => html`<div class="legend-type">
-                          <span class="legend-type-dot" style="background:${type.color}"></span>
-                          <span class="legend-type-name">${type.name}</span>
-                        </div>`,
-                      )}
-                    </div>`
-                : nothing}
-            </div>`
+            </div>`,
+            )
           : nothing}
       </div>
     `;
@@ -967,8 +1256,8 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
   private stageStyle(): string {
     const mode = this.themeMode();
     const { up, down } = trendColors(mode);
-    const { accent } = this.withSeriesMode(() => graphThemeColors(mode));
-    return `--graph-accent:${accent};--panel-up:${up};--panel-down:${down}`;
+    const { accent, topicUnmatched } = this.withSeriesMode(() => graphThemeColors(mode));
+    return `--graph-accent:${accent};--panel-up:${up};--panel-down:${down};--topic-unmatched:${topicUnmatched}`;
   }
 
   private renderZoomControls() {
@@ -976,7 +1265,16 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
       const root = this.chartRoot();
       if (root) zoomNetworkGraph(root, factor);
     };
+    const toggleConnections = (event: Event): void => {
+      this.showConnections = (event.target as HTMLInputElement).checked;
+    };
     return html`<div class="zoom-controls">
+      ${this._activeNodeId
+        ? html`<label class="connections-toggle">
+            <input type="checkbox" .checked=${this.showConnections} @change=${toggleConnections} />
+            <span>Connections list</span>
+          </label>`
+        : nothing}
       <button type="button" class="zoom-button" aria-label="Zoom in" @click=${() => zoomBy(ZOOM_STEP)}>
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
           <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
@@ -990,13 +1288,60 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     </div>`;
   }
 
+  /** A row of the connections list under the pointer or focus marks its node in the graph. */
+  private pointAtNode(id: string | null): void {
+    const root = this.chartRoot();
+    if (root) setNetworkGraphPointed(root, id);
+  }
+
+  /** A node hovered in the graph lights its row in the connections list, if it has one. */
+  private markConnectionRow(id: string | null): void {
+    for (const row of this.shadowRoot?.querySelectorAll<HTMLElement>('.connection-button') ?? []) {
+      row.toggleAttribute('data-hovered', row.dataset.node === id);
+    }
+  }
+
   /** Neighbours of the selected node, strongest link first. */
   private renderConnections(shown: ShownGraph, linkValue: string | undefined) {
     const id = this._activeNodeId;
-    if (!id || !shown.nodes.some((node) => node.id === id)) return nothing;
+    if (!this.showConnections || !id || !shown.nodes.some((node) => node.id === id)) return nothing;
     const connections = getConnectionList(id, shown.nodes, shown.links);
     const maxWeight = connections[0]?.weight ?? 0;
-    return html`<svg class="fan-overlay" aria-hidden="true">
+    // The list, its fade under the curves, then the curves over the fade and under the list.
+    return html`<div class="connections-panel" data-side=${this._connectionsSide}>
+        <aside class="connections-box" aria-label="Connections" @wheel=${this.zoomThroughPanel}>
+          <p class="connections-title">Connections:</p>
+          <ul class="connections-list" @scroll=${() => this.scheduleFan()}>
+            ${connections.map(({ node, weight }) => {
+              const share = maxWeight ? weight / maxWeight : 0;
+              const ring =
+                CONNECTION_RING_MIN + (CONNECTION_RING_MAX - CONNECTION_RING_MIN) * Math.sqrt(share);
+              return html`<li class="connection-item">
+                <button
+                  type="button"
+                  class="connection-button"
+                  data-node=${node.id}
+                  @click=${() => this.selectNode(node.id)}
+                  @mouseenter=${() => this.pointAtNode(node.id)}
+                  @mouseleave=${() => this.pointAtNode(null)}
+                  @focus=${() => this.pointAtNode(node.id)}
+                  @blur=${() => this.pointAtNode(null)}
+                >
+                  <span class="connection-dot" data-dot=${node.id} style="--ring:${ring * 2}px"></span>
+                  <span class="connection-text">
+                    <span class="connection-name">${node.label}</span>
+                    <span class="connection-sub">
+                      ${formatNodeValue(weight)}
+                      ${linkValue ?? (weight === 1 ? 'connection' : 'connections')}
+                    </span>
+                  </span>
+                </button>
+              </li>`;
+            })}
+          </ul>
+        </aside>
+      </div>
+      <svg class="fan-overlay" aria-hidden="true">
         ${connections.map(
           ({ node }) => svg`<path
             class="fan-path"
@@ -1009,30 +1354,17 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
             stroke-linecap="round"
           />`,
         )}
-      </svg>
-      <aside class="connections-panel" aria-label="Connections">
-        <p class="connections-title">Connections:</p>
-        <ul class="connections-list" @scroll=${() => this.scheduleFan()}>
-          ${connections.map(({ node, weight }) => {
-            const share = maxWeight ? weight / maxWeight : 0;
-            const ring =
-              CONNECTION_RING_MIN + (CONNECTION_RING_MAX - CONNECTION_RING_MIN) * Math.sqrt(share);
-            return html`<li class="connection-item">
-              <button type="button" class="connection-button" @click=${() => this.selectNode(node.id)}>
-                <span class="connection-dot" data-dot=${node.id} style="--ring:${ring * 2}px"></span>
-                <span class="connection-text">
-                  <span class="connection-name">${node.label}</span>
-                  <span class="connection-sub">
-                    ${formatNodeValue(weight)}
-                    ${linkValue ?? (weight === 1 ? 'connection' : 'connections')}
-                  </span>
-                </span>
-              </button>
-            </li>`;
-          })}
-        </ul>
-      </aside>`;
+      </svg>`;
   }
+
+  /** A zooming wheel over the panel zooms the graph under it, as it would anywhere else on the stage. */
+  private readonly zoomThroughPanel = (event: WheelEvent): void => {
+    if (!this.wheelZoom && !event.ctrlKey && !event.metaKey) return;
+    const canvas = this.chartRoot()?.querySelector('svg');
+    if (!canvas) return;
+    event.preventDefault();
+    canvas.dispatchEvent(new WheelEvent('wheel', event));
+  };
 
   private renderViewToggle(hidden: boolean) {
     return html`<div class="view-toggle" ?hidden=${hidden} role="tablist" aria-label="Chart view">
@@ -1071,6 +1403,12 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
         ? Math.max(DOCKED_LIST_MIN_HEIGHT, this._stageHeight - DOCKED_LIST_TOP_ROOM)
         : TRENDS_LIST_HEIGHT,
       listId: `${this._chartId}-topics`,
+      countedFromGraph: !this.model().topics?.length,
+      offGraph: new Set(
+        topics
+          .filter((topic) => !this.shownGraph().nodes.some((node) => inTopic(node, topic.name)))
+          .map((topic) => topic.name),
+      ),
       onSelect: (name) => {
         this._topicName = name;
       },
@@ -1139,7 +1477,8 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     } else if (ranking.length || topic?.metrics?.length) {
       const metrics = topic?.metrics ?? [];
       const metric = metrics[Math.min(this._metricIndex, metrics.length - 1)];
-      title = topic?.name ?? labels?.ranking ?? 'Details';
+      // A topic without metrics of its own shows only the data's ranking: named after it, not the topic.
+      title = metrics.length && topic ? topic.name : (labels?.ranking ?? 'Ranking');
       body = renderTopicSidebar({
         topic,
         ranking,
@@ -1243,12 +1582,15 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
                   ? nothing
                   : this.renderConnections(shown, model.labels?.linkValue)}
                 <div class="heatmap-pane" ?hidden=${!isHeatmap}>
-                  <div class="heatmap-root" part="heatmap"></div>
+                  <div class="heatmap-root" part="heatmap" @scroll=${() => this.syncHeatmapFade()}></div>
                   <div class="heatmap-fade"></div>
                 </div>
                 ${focusNode ? this.renderFocus(model, topics, focusNode) : nothing}
-                ${isHeatmap || isFocus ? nothing : this.renderLegend(compact)}
-                ${isFocus || trendsDocked ? nothing : this.renderTopics(topics, compact, false)}
+                ${isFocus ? nothing : this.renderLegend(compact)}
+                ${isFocus || trendsDocked || isHeatmap
+                  ? nothing
+                  : // Over the heatmap a topic changes nothing and the list would cover its last rows.
+                    this.renderTopics(topics, compact, false)}
                 ${this.message ? html`<div class="stage-message">${this.message}</div>` : nothing}
                 <div
                   class="data-control"

@@ -4,6 +4,7 @@ import type { Meta, StoryObj } from '@storybook/web-components';
 import '../components/network-graph/index.js';
 import fusedashFixture from './fixtures/network-graph.fusedash.json';
 import panelsFixture from './fixtures/network-graph.panels.json';
+import selectionFixture from './fixtures/network-graph.selection.json';
 
 type NetworkGraphArgs = {
   data: unknown;
@@ -81,6 +82,11 @@ export const ChatGraph: Story = {
       ],
     },
   },
+};
+
+/** A hub selected on open: its links as wide as their values, each with its value in a tag. */
+export const SelectedNode: Story = {
+  args: { data: selectionFixture },
 };
 
 /** Topics, ranking, dates and metrics: the panels around the graph. */

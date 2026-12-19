@@ -47,6 +47,7 @@ export {
   visibleNodeIds,
   type NetworkForces,
 } from './domain.js';
+export { linkChevrons } from './chevrons.js';
 export {
   formatLegendValue,
   formatLinkValue,

@@ -110,11 +110,15 @@ export function untangleBySwaps<N extends UntangleNode>(
   const radius = nodes.map(radiusOf);
   const mostLinks = Math.max(...incident.map((list) => list.length));
   const hub = incident.map((list) => list.length >= HUB_MIN_LINKS && list.length >= mostLinks * HUB_SHARE);
+  // Each node gets an equal share of what is left. Spent from node 0 on, a big graph used it all on the first few
+  // nodes and never looked at the rest, so which nodes could trade depended on the order of the data. Taking the
+  // share from what is left, not from the whole, keeps the last nodes' share from being eaten by overshoot.
   let swaps = 0;
   for (let pass = 0; pass < MAX_PASSES; pass += 1) {
     let improved = false;
     for (let u = 0; u < n && budget > 0; u += 1) {
-      for (let v = u + 1; v < n && budget > 0; v += 1) {
+      const floor = Math.max(0, budget - Math.floor(budget / (n - u)));
+      for (let v = u + 1; v < n && budget > floor; v += 1) {
         const big = Math.max(radius[u], radius[v]);
         const small = Math.min(radius[u], radius[v]);
         if (big > small * SWAP_SIZE_RATIO) continue;

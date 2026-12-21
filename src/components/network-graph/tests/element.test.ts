@@ -1055,3 +1055,20 @@ describe('ui9000-network-graph', () => {
     });
   });
 });
+
+describe('network graph toggles', () => {
+  it('turn off with the attribute value "false", and show-connections stays off then', () => {
+    const el = document.createElement('ui9000-network-graph') as HTMLElement & {
+      showLegend: boolean;
+      showTooltip: boolean;
+      showConnections: boolean;
+    };
+    el.setAttribute('show-legend', 'false');
+    el.setAttribute('show-tooltip', 'false');
+    el.setAttribute('show-connections', 'false');
+    expect([el.showLegend, el.showTooltip, el.showConnections]).toEqual([false, false, false]);
+    const on = document.createElement('ui9000-network-graph') as typeof el;
+    on.setAttribute('show-connections', '');
+    expect([on.showLegend, on.showTooltip, on.showConnections]).toEqual([true, true, true]);
+  });
+});

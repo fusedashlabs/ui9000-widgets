@@ -166,21 +166,29 @@ const upperFirst = (text: string): string => (text ? text[0].toUpperCase() + tex
 
 let nextChartId = 0;
 
+/**
+ * `show-*` flags arrive as the string "false" from `ui9000-chart-renderer`; a plain `type: Boolean` would read any
+ * present attribute as true, so `show-connections="false"` would turn the list on.
+ */
+const flagConverter = {
+  fromAttribute: (value: string | null): boolean => value !== null && value !== 'false',
+};
+
 @customElement('ui9000-network-graph')
 export class Ui9000NetworkGraph extends Ui9000ChartElement {
   static override styles = [networkGraphStyles, networkPanelStyles, legendCheckStyles, chartShellStyles];
 
-  @property({ type: Boolean, attribute: 'show-legend' })
+  @property({ converter: flagConverter, attribute: 'show-legend' })
   showLegend = true;
 
-  @property({ type: Boolean, attribute: 'show-tooltip' })
+  @property({ converter: flagConverter, attribute: 'show-tooltip' })
   showTooltip = true;
 
   /**
    * List of the selected node's connections, beside the graph. Off by default; the "Connections
    * list" checkbox over the graph, shown while a node is selected, lets the viewer turn it on.
    */
-  @property({ type: Boolean, attribute: 'show-connections' })
+  @property({ converter: flagConverter, attribute: 'show-connections' })
   showConnections = false;
 
   /**

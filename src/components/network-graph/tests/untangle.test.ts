@@ -96,4 +96,21 @@ describe('untangleBySwaps', () => {
     ];
     expect(untangleBySwaps(nodes, links, (n) => n.r)).toBe(0);
   });
+
+  it('looks at the last nodes of a big graph too, not only the first ones', () => {
+    // A long chain far from the rest, with no crossing, would use the whole budget before the last four nodes.
+    const chain = Array.from({ length: 196 }, (_, i) => node(`c${i}`, i * 6, 1000 + (i % 2) * 6));
+    const tail = [node('t0', 0, 200), node('t1', 100, 300), node('t2', 100, 200), node('t3', 0, 300)];
+    const nodes = [...chain, ...tail];
+    const links = [
+      ...chain.slice(1).map((n, i) => ({ source: chain[i]!.id, target: n.id })),
+      { source: 't0', target: 't1' },
+      { source: 't2', target: 't3' },
+    ];
+    expect(untangleBySwaps(nodes, links, (n) => n.r)).toBeGreaterThan(0);
+    const at = (id: string) => nodes.find((n) => n.id === id)!;
+    // t0–t1 and t2–t3 no longer cross: the pairs now stand side by side.
+    expect(Math.abs(at('t0').x - at('t1').x)).toBe(0);
+    expect(Math.abs(at('t2').x - at('t3').x)).toBe(0);
+  });
 });

@@ -56,9 +56,11 @@ import {
   setNetworkGraphActive,
   setNetworkGraphColors,
   setNetworkGraphPointed,
+  setNetworkGraphSelectedLabel,
   setNetworkGraphTopic,
   setNetworkGraphWheelZoom,
   stopNetworkGraph,
+  type SelectedLabel,
   updateNetworkGraphVisibility,
   zoomNetworkGraph,
 } from '../render/draw.js';
@@ -180,6 +182,18 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
    */
   @property({ type: Boolean, attribute: 'show-connections' })
   showConnections = false;
+
+  /**
+   * How the selected node shows its name and value: `tag`, a tag beside it (default), or `name`,
+   * its name under it in bold. Viewers switch with the badge on the tag or beside the name, and
+   * their choice holds for later selections.
+   */
+  @property({ attribute: 'selected-label' })
+  selectedLabel: SelectedLabel = 'tag';
+
+  /** The viewer's choice of `selectedLabel`, until the host sets it again. */
+  @state()
+  private _selectedLabel: SelectedLabel = 'tag';
 
   @state()
   private _empty = false;
@@ -406,6 +420,11 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
       const root = this.chartRoot();
       if (root) setNetworkGraphWheelZoom(root, this.wheelZoom);
     }
+    if (changed.has('selectedLabel')) {
+      this._selectedLabel = this.selectedLabel === 'name' ? 'name' : 'tag';
+      const root = this.chartRoot();
+      if (root) setNetworkGraphSelectedLabel(root, this._selectedLabel);
+    }
     this.schedulePlaceConnections();
     // The panel may have moved: the curves follow once, not on every frame.
     this.scheduleFan();
@@ -629,6 +648,7 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     for (const key of changed.keys()) {
       if (typeof key !== 'string' || key.startsWith('_')) continue;
       if (key === 'showLegend' || key === 'showTooltip' || key === 'showConnections') continue;
+      if (key === 'selectedLabel') continue;
       return true;
     }
     return false;
@@ -936,6 +956,11 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
         },
         onChanged: (changed) => {
           this._viewChanged = changed;
+        },
+        selectedLabel: this._selectedLabel,
+        // The viewer's choice holds for later selections, and for a redraw of the graph.
+        onSelectedLabelChange: (mode) => {
+          this._selectedLabel = mode;
         },
       }),
     );

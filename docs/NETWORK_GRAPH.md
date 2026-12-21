@@ -38,6 +38,7 @@ from which the nodes are derived. Caps: `MAX_NETWORK_NODES` 250, `MAX_NETWORK_LI
 | Attribute / slot | Purpose |
 |------------------|---------|
 | `show-connections` | The selected node's connections listed beside the graph (default off). While a node is selected, a **Connections list** checkbox by the zoom buttons lets the viewer turn it on or off |
+| `selected-label` | How the selected node shows its name and value: `tag`, a dark tag beside it (default), or `name`, its name under it in bold. A badge on the tag's right edge ("Collapse label") or beside the bold name ("Expand label") lets the viewer switch, on hover or with the keyboard; their choice holds for later selections |
 | `wheel-zoom` | A plain wheel zooms. Set it on dashboards, never in the chat |
 | `message` | Text over the stage while the host has no graph to give |
 | `slot="data-control"` | Host control in the top row, between the view toggle and the zoom buttons; left out when there is no room |

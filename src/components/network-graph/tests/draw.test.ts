@@ -12,6 +12,7 @@ import {
 import {
   allowZoomEvent,
   networkNodeElement,
+  networkNodeTagElement,
   panNetworkGraph,
   zoomNetworkGraph,
   renderNetworkGraph,
@@ -20,6 +21,7 @@ import {
   resizeNetworkGraph,
   setNetworkGraphActive,
   setNetworkGraphPointed,
+  setNetworkGraphSelectedLabel,
   setNetworkGraphColors,
   stopNetworkGraph,
   updateNetworkGraphVisibility,
@@ -268,10 +270,75 @@ describe('selection', () => {
   it('names the selected node and its value in a tag, in place of its plain name', () => {
     const container = draw({ activeNodeId: 'citigroup' });
     const node = nodeNamed(container, 'citigroup');
-    expect(node.querySelector('.node-tag')?.textContent).toBe('Citigroup2,405.7');
+    expect(node.querySelector('.node-tag > text')?.textContent).toBe('Citigroup2,405.7');
     expect((node.querySelector('.node-label') as SVGGElement).style.opacity).toBe('0');
     // Raised above every other node, so nothing covers the tag.
     expect(container.querySelector('.node-layer')?.lastElementChild).toBe(node);
+  });
+
+  it('collapses the tag into the bold name with its badge, and expands it again', () => {
+    const onSelectedLabelChange = vi.fn();
+    const container = draw({ activeNodeId: 'citigroup', onSelectedLabelChange });
+    const node = nodeNamed(container, 'citigroup');
+    const label = () => node.querySelector('.node-label') as SVGGElement;
+    const collapse = node.querySelector('.node-tag .node-label-collapse') as SVGGElement;
+    expect(collapse.getAttribute('aria-label')).toBe('Collapse label');
+    // Hidden until the tag is hovered: the node alone does not show it.
+    expect(collapse.style.opacity).toBe('0');
+    const area = node.querySelector('.node-drag-area')!;
+    area.dispatchEvent(new MouseEvent('mouseenter'));
+    expect(collapse.style.opacity).toBe('0');
+    area.dispatchEvent(new MouseEvent('mouseleave'));
+    node.querySelector('.node-tag')!.dispatchEvent(new MouseEvent('mouseenter'));
+    expect(collapse.style.opacity).toBe('1');
+
+    collapse.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(onSelectedLabelChange).toHaveBeenLastCalledWith('name');
+    expect(node.querySelector('.node-tag')).toBeNull();
+    expect(networkNodeTagElement(container, 'citigroup')).toBeNull();
+    expect(label().style.opacity).toBe('1');
+    expect(label().querySelector('.node-label-title')?.getAttribute('font-weight')).toBe('700');
+    // Its neighbours' names stay regular: only the selected name is bold.
+    const link = MODEL.links.find((item) => item.source === 'citigroup' || item.target === 'citigroup')!;
+    const neighbor = link.source === 'citigroup' ? link.target : link.source;
+    expect(nodeNamed(container, neighbor).querySelector('.node-label-title')?.getAttribute('font-weight')).toBe('400');
+    // A shadow in the page colour lifts it off the links and tags it crosses.
+    expect(label().querySelector('.node-label-title')?.getAttribute('filter')).toMatch(/^url\(#graph-label-shadow-/);
+    // Still selected: the links keep their selected look.
+    expect(container.querySelectorAll('.link-tag').length).toBeGreaterThan(0);
+
+    const expand = label().querySelector('.node-label-expand') as SVGGElement;
+    expect(expand.getAttribute('aria-label')).toBe('Expand label');
+    // One box under the name, its value and the gap to the badge, so the pointer can cross to it.
+    const hit = label().querySelector('.node-label-hit') as SVGRectElement;
+    expect(Number(hit.getAttribute('x')) + Number(hit.getAttribute('width'))).toBeGreaterThanOrEqual(
+      Number(expand.getAttribute('transform')!.match(/translate\(([-\d.]+)/)![1]),
+    );
+    // Shown by the name and value, not the node.
+    area.dispatchEvent(new MouseEvent('mouseenter'));
+    expect(expand.style.opacity).toBe('0');
+    area.dispatchEvent(new MouseEvent('mouseleave'));
+    label().dispatchEvent(new MouseEvent('mouseenter'));
+    expect(expand.style.opacity).toBe('1');
+    label().dispatchEvent(new MouseEvent('mouseleave'));
+    expect(expand.style.opacity).toBe('0');
+    expand.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(onSelectedLabelChange).toHaveBeenLastCalledWith('tag');
+    expect(label().querySelector('.node-label-hit')).toBeNull();
+    expect(node.querySelector('.node-tag > text')?.textContent).toBe('Citigroup2,405.7');
+    expect(label().style.opacity).toBe('0');
+    // Every name keeps the same shadow.
+    expect(label().querySelector('.node-label-title')?.getAttribute('filter')).toMatch(/^url\(#graph-label-shadow-/);
+  });
+
+  it('keeps a collapsed label for the next selection, and takes one from the host', () => {
+    const container = draw({ activeNodeId: 'citigroup', selectedLabel: 'name' });
+    expect(container.querySelector('.node-tag')).toBeNull();
+    setNetworkGraphActive(container, ids[1]);
+    expect(container.querySelector('.node-tag')).toBeNull();
+    expect(nodeNamed(container, ids[1]).querySelector('.node-label-expand')).not.toBeNull();
+    setNetworkGraphSelectedLabel(container, 'tag');
+    expect(nodeNamed(container, ids[1]).querySelector('.node-tag')).not.toBeNull();
   });
 
   it('takes the tags and wide links away when the selection is cleared', () => {

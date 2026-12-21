@@ -17,6 +17,8 @@ export const NODE_HALO_WIDTH = 3;
 export const NODE_RING_SHARE = 0.42;
 export const SELECTED_RING_WIDTH = 2;
 export const PLUS_BADGE_RADIUS = 15;
+/** The badge that collapses the selected node's tag into its name, and expands it again: as large as the "+". */
+export const LABEL_BADGE_RADIUS = PLUS_BADGE_RADIUS;
 /**
  * The soft disc behind a node pointed at from the connections list reaches past the node by its
  * radius times this, within these bounds: small nodes still get a disc the eye finds.

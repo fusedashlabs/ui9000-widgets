@@ -43,6 +43,14 @@ const network: ChartConfig = {
   controls: [
     { property: 'showLegend', type: 'boolean', default: true, description: 'Legend of the node sizes, with handles to filter by size.' },
     { property: 'showConnections', type: 'boolean', default: false, description: 'The selected node’s connections listed beside the graph, strongest first, with curves to them. Viewers can also turn it on with the Connections list checkbox shown while a node is selected.' },
+    {
+      property: 'selectedLabel',
+      attribute: 'selected-label',
+      type: 'enum',
+      options: ['tag', 'name'],
+      default: 'tag',
+      description: 'How the selected node shows its name and value: in a tag beside it, or as its name under it in bold. Viewers switch with the badge on the tag or beside the name, and their choice holds for later selections.',
+    },
     { property: 'showTooltip', type: 'boolean', default: true, description: 'Tooltips on the Heatmap view’s cells and the panels’ charts. Nodes show their links on click instead.' },
     { property: 'wheelZoom', type: 'boolean', default: false, description: 'Zoom with the plain mouse wheel; otherwise ctrl or cmd and the wheel.' },
     { property: 'message', type: 'string', default: '', description: 'A note shown over the graph, such as why it is empty.' },

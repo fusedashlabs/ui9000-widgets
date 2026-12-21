@@ -55,6 +55,7 @@ import {
   NODE_TAG_PADDING_Y,
   NODE_TAG_RADIUS,
   NODE_VALUE_FONT_SHARE,
+  LABEL_BADGE_RADIUS,
   PLUS_BADGE_RADIUS,
   POINTED_DISC_MAX,
   POINTED_DISC_MIN,
@@ -114,11 +115,18 @@ export interface RenderNetworkGraphOptions {
   onOpenFocus?: (id: string) => void;
   /** The pointer came onto a node (its id) or left it (null). */
   onHover?: (id: string | null) => void;
+  /** The selected node's name and value: in a tag beside it (default), or as its name, in bold. */
+  selectedLabel?: SelectedLabel;
+  /** The viewer collapsed or expanded the selected node's tag with its badge. */
+  onSelectedLabelChange?: (mode: SelectedLabel) => void;
   /** The view went back to its opening zoom and place (a reset, of the view alone or with the layout). */
   onResetView?: () => void;
   /** The view or the layout left how the graph opened (true), or came back to it (false). */
   onChanged?: (changed: boolean) => void;
 }
+
+/** How the selected node shows its name and value: a tag beside it, or its name in bold. */
+export type SelectedLabel = 'tag' | 'name';
 
 interface GraphState {
   simulation: Simulation<SimNode, SimLink>;
@@ -129,6 +137,7 @@ interface GraphState {
   setActive: (id: string | null) => void;
   setTopic: (ids: Set<string> | null) => void;
   setPointed: (id: string | null) => void;
+  setSelectedLabel: (mode: SelectedLabel) => void;
   /** Eases the view, and with `layout` the nodes too, back to how the graph opened. */
   reset: (layout: boolean) => void;
   /** The connections list closed: an unchanged view glides back from its slide to where it opened. */
@@ -267,8 +276,28 @@ function createNodeLabel(
   }
 }
 
+/** How far below a hanging-baseline line the middle of its capitals sits, per unit of font size (Inter). */
+const CAP_MIDDLE = 0.4;
+
+/** The chevron on the badge that collapses or expands the selected node's tag: its height. */
+const CHEVRON_HEIGHT = 10;
+
+/** The badge beside a collapsed name is smaller, sized to the name rather than the tag: its radius, chevron height and line. */
+const EXPAND_BADGE = { radius: 13, chevron: 10, stroke: 2.4 };
+
+/** A label badge's size: the tag's matches the "+" badge, the name's is smaller. */
+function labelBadgeSize(kind: 'collapse' | 'expand'): { radius: number; chevron: number; stroke: number } {
+  return kind === 'expand' ? EXPAND_BADGE : { radius: LABEL_BADGE_RADIUS, chevron: CHEVRON_HEIGHT, stroke: 2.6 };
+}
+
+/** Every node's name: its shadow reaches this far past the letters, then fades over this. */
+const LABEL_SHADOW_SPREAD = 3;
+const LABEL_SHADOW_BLUR = 4;
+
 /** Width a name takes in semibold type: the measure is for regular type. */
 const SEMIBOLD_WIDTH = 1.06;
+/** …and in bold, the selected node's name once its tag is collapsed. */
+const BOLD_WIDTH = 1.09;
 
 /**
  * Name and value of the selected node in a dark tag on its right. The tag tucks under the node
@@ -280,7 +309,7 @@ function createNodeTag(
   radius: number,
   measure: MeasureText,
   colors: GraphThemeColors,
-): void {
+): { tag: Selection<SVGGElement, unknown, null, undefined>; right: number } {
   const name = String(node.label ?? node.id);
   const value = formatNodeValue(node.value);
   const fontSize = NODE_LABEL_SIZES.large;
@@ -299,16 +328,18 @@ function createNodeTag(
   const left = radius * 0.5;
   const textX = radius + NODE_HALO_WIDTH + NODE_TAG_PADDING_X;
 
+  // Its own hover shows the badge that collapses it; a press on it drags the node, as on the node.
   const tag = group
     .select<SVGGElement>('.node-visual')
     .insert('g', '.node-halo')
     .attr('class', 'node-tag')
-    .style('pointer-events', 'none');
+    .style('pointer-events', 'all') as unknown as Selection<SVGGElement, unknown, null, undefined>;
+  const right = textX + textWidth + NODE_TAG_PADDING_X;
   tag
     .append('rect')
     .attr('x', left)
     .attr('y', -height / 2)
-    .attr('width', textX + textWidth + NODE_TAG_PADDING_X - left)
+    .attr('width', right - left)
     .attr('height', height)
     .attr('rx', NODE_TAG_RADIUS)
     .attr('fill', colors.tagFill);
@@ -329,10 +360,73 @@ function createNodeTag(
       .attr('fill', colors.tagTextMuted)
       .text(value);
   }
+  return { tag, right };
+}
+
+/**
+ * Round badge that folds the selected node's tag into its name ("collapse", a chevron back toward
+ * the node) or unfolds it again ("expand", a chevron out to where the tag goes). Hidden until its
+ * tag or name is hovered or it has focus; a button for the keyboard too.
+ */
+function appendLabelBadge(
+  parent: Selection<SVGGElement, unknown, null, undefined>,
+  x: number,
+  y: number,
+  kind: 'collapse' | 'expand',
+  colors: GraphThemeColors,
+  onToggle: () => void,
+): Selection<SVGGElement, unknown, null, undefined> {
+  const label = kind === 'collapse' ? 'Collapse label' : 'Expand label';
+  const badge = parent
+    .append('g')
+    .attr('class', `node-label-badge node-label-${kind}`)
+    .attr('transform', `translate(${x}, ${y})`)
+    .attr('tabindex', 0)
+    .attr('role', 'button')
+    .attr('aria-label', label)
+    .style('cursor', 'pointer')
+    .style('pointer-events', 'all')
+    .style('outline', 'none')
+    .style('opacity', 0)
+    .style('transition', 'opacity 0.15s ease');
+  badge.append('title').text(label);
+  const size = labelBadgeSize(kind);
+  badge
+    .append('circle')
+    .attr('r', size.radius)
+    .attr('fill', colors.tagFill)
+    .attr('stroke', colors.nodeHalo)
+    .attr('stroke-width', NODE_HALO_WIDTH);
+  // About as much of the badge as the "+" takes of its own, so the angle still reads when small.
+  const arm = size.chevron / 2;
+  const tip = (kind === 'collapse' ? -1 : 1) * arm * 0.58;
+  badge
+    .append('path')
+    .attr('d', `M${-tip} ${-arm} L${tip} 0 L${-tip} ${arm}`)
+    .attr('fill', 'none')
+    .attr('stroke', colors.tagText)
+    .attr('stroke-width', size.stroke)
+    .attr('stroke-linecap', 'round')
+    .attr('stroke-linejoin', 'round');
+  // Its own press: no node drag, no pan, no click on what lies under it.
+  badge
+    .on('mousedown', (event: MouseEvent) => event.stopPropagation())
+    .on('click', (event: MouseEvent) => {
+      event.stopPropagation();
+      onToggle();
+    })
+    .on('keydown', (event: KeyboardEvent) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      onToggle();
+    });
+  return badge;
 }
 
 interface NodeVisualState {
   isActive: boolean;
+  /** The selected node shows its name, in bold, instead of its tag. */
+  labelCollapsed: boolean;
   isHovered: boolean;
   /** Pointed at from outside the graph (a row of the connections list): hovered, with a soft disc. */
   isPointed: boolean;
@@ -347,6 +441,8 @@ interface NodeVisualState {
 /** The selected node's blur filter, and a radial gradient per node colour for the others. */
 interface NodeGlow {
   filter: string;
+  /** Shadow in the page colour under every node's name, over the links and tags it crosses. */
+  labelShadow: string;
   gradient: (color: string) => string;
 }
 
@@ -367,7 +463,7 @@ function applyNodeState(
   colors: GraphThemeColors,
   glow: NodeGlow,
 ): void {
-  const { isActive, isPointed, isNeighbor, hasActive, inTopic, hasTopic, emptyTopic } = state;
+  const { isActive, isPointed, isNeighbor, hasActive, inTopic, hasTopic, emptyTopic, labelCollapsed } = state;
   const isHovered = state.isHovered || isPointed;
   const ring = isRingNode(radius);
   const color = node.color ?? DEFAULT_NODE_COLOR;
@@ -424,14 +520,22 @@ function applyNodeState(
   let labelColor = colors.labelMuted;
   if (radius >= NODE_SIZES.lg * 1.5) labelColor = colors.label;
   else if (radius > RING_NODE_MAX_SIZE) labelColor = colors.labelMid;
-  if (isNeighbor || isHovered || inTopic) labelColor = colors.labelStrong;
+  if (isNeighbor || isHovered || inTopic || isActive) labelColor = colors.labelStrong;
+  // Only the selected node's name is bold, once its tag is collapsed; its neighbours' stand out by colour.
   group
     .select('.node-label-title')
     .attr('fill', labelColor)
-    .attr('font-weight', isNeighbor ? 600 : 400);
-  group.select('.node-label-value').attr('fill-opacity', isNeighbor ? 0.8 : 0.7).attr('font-weight', 400);
-  // The selected node's name and value are in its tag.
-  group.select('.node-label').style('opacity', isActive ? 0 : 1);
+    .attr('font-weight', isActive ? 700 : 400)
+    .attr('filter', `url(#${glow.labelShadow})`);
+  group
+    .select('.node-label-value')
+    .attr('fill-opacity', isNeighbor || isActive ? 0.8 : 0.7)
+    .attr('font-weight', 400);
+  // The selected node's name and value are in its tag, unless the viewer collapsed it.
+  group
+    .select('.node-label')
+    .style('opacity', isActive && !labelCollapsed ? 0 : 1)
+    .style('pointer-events', isActive && labelCollapsed ? 'all' : 'none');
 }
 
 const endpoint = (end: string | SimNode): string => (typeof end === 'object' ? end.id : end);
@@ -547,6 +651,14 @@ export function setNetworkGraphPointed(container: HTMLElement, id: string | null
   const state = GRAPHS.get(container);
   if (!state) return false;
   state.setPointed(id);
+  return true;
+}
+
+/** The host set how the selected node shows its name: redraws its tag or its name in place. */
+export function setNetworkGraphSelectedLabel(container: HTMLElement, mode: SelectedLabel): boolean {
+  const state = GRAPHS.get(container);
+  if (!state) return false;
+  state.setSelectedLabel(mode);
   return true;
 }
 
@@ -714,8 +826,19 @@ export function renderNetworkGraph(
   container: HTMLElement,
   options: RenderNetworkGraphOptions,
 ): void {
-  const { model, visibleIds, themeMode = 'light', fontFamily, onSelect, onOpenFocus, onHover, onResetView, onChanged } =
-    options;
+  const {
+    model,
+    visibleIds,
+    themeMode = 'light',
+    fontFamily,
+    onSelect,
+    onOpenFocus,
+    onHover,
+    onResetView,
+    onChanged,
+    onSelectedLabelChange,
+  } = options;
+  let labelMode: SelectedLabel = options.selectedLabel ?? 'tag';
   const { visibleLinkIds = null, onMove } = options;
   let wheelZoom = options.wheelZoom ?? false;
 
@@ -784,9 +907,38 @@ export function renderNetworkGraph(
     .attr('height', '300%')
     .append('feGaussianBlur')
     .attr('stdDeviation', NODE_GLOW_BLUR);
+  // A strong shadow in the page colour round every name: the letters thickened, blurred and filled
+  // with the surface, under the name itself.
+  const addLabelShadow = (id: string, spread: number, blur: number, layers: number): void => {
+    const shadow = defs
+      .append('filter')
+      .attr('id', id)
+      // In sRGB, as the page is: in the default linear light, the letters' soft edges come out pale.
+      .attr('color-interpolation-filters', 'sRGB')
+      .attr('x', '-20%')
+      .attr('y', '-40%')
+      .attr('width', '140%')
+      .attr('height', '180%');
+    shadow
+      .append('feMorphology')
+      .attr('in', 'SourceAlpha')
+      .attr('operator', 'dilate')
+      .attr('radius', spread)
+      .attr('result', 'thick');
+    shadow.append('feGaussianBlur').attr('in', 'thick').attr('stdDeviation', blur).attr('result', 'soft');
+    shadow.append('feFlood').style('flood-color', 'var(--ui9000-color-surface, #ffffff)').attr('result', 'page');
+    shadow.append('feComposite').attr('in', 'page').attr('in2', 'soft').attr('operator', 'in').attr('result', 'halo');
+    const merge = shadow.append('feMerge');
+    // Laid more than once for a solid core under the letters that still fades at its edge.
+    for (let layer = 0; layer < layers; layer += 1) merge.append('feMergeNode').attr('in', 'halo');
+    merge.append('feMergeNode').attr('in', 'SourceGraphic');
+  };
+  const labelShadow = `graph-label-shadow-${uid}`;
+  addLabelShadow(labelShadow, LABEL_SHADOW_SPREAD, LABEL_SHADOW_BLUR, 2);
   const glowGradients = new Map<string, string>();
   const glow: NodeGlow = {
     filter: glowFilter,
+    labelShadow,
     gradient: (color) => {
       let id = glowGradients.get(color);
       if (id) return id;
@@ -914,6 +1066,86 @@ export function renderNetworkGraph(
   };
   container.addEventListener(MOTION_ENTRANCE_EVENT, onEntrance);
 
+  // What shows the selected node's badge: the pointer on its tag or on its name and value, or keyboard
+  // focus. Not the node: it is hovered and dragged for other things.
+  const badgeHolds = new Set<string>();
+  let badge: Selection<SVGGElement, unknown, null, undefined> | null = null;
+  const holdBadge = (source: string, on: boolean): void => {
+    if (on) badgeHolds.add(source);
+    else badgeHolds.delete(source);
+    badge?.style('opacity', badgeHolds.size ? 1 : 0);
+  };
+  const setLabelMode = (mode: SelectedLabel, byViewer: boolean): void => {
+    if (mode === labelMode) return;
+    labelMode = mode;
+    // The badge that took the key goes with its tag: its twin takes the keyboard focus. Not after
+    // a click: the pointer has moved on, and the new badge waits for its own hover.
+    const focused = !!badge?.node()?.matches(':focus-visible');
+    decorateLabel();
+    refresh();
+    onMove?.();
+    if (focused) (badge?.node() as SVGGElement | null)?.focus();
+    if (byViewer) onSelectedLabelChange?.(mode);
+  };
+
+  /** The selected node's tag with its collapse badge, or its bold name with the expand badge. */
+  const decorateLabel = (): void => {
+    nodeLayer.selectAll('.node-tag, .node-label-badge, .node-label-hit').remove();
+    for (const group of nodeElements.values()) {
+      select(group).select('.node-label').on('mouseenter.badge', null).on('mouseleave.badge', null);
+    }
+    badgeHolds.clear();
+    badge = null;
+    const node = activeId ? byId.get(activeId) : undefined;
+    const element = activeId ? nodeElements.get(activeId) : undefined;
+    if (!node || !element) return;
+    const group = select(element) as NodeGroup;
+    const radius = radiusOf(node);
+    if (labelMode === 'tag') {
+      const { tag, right } = createNodeTag(group, node, radius, measure, colors);
+      // On the middle of the tag's right edge, where the tag ends: the chevron folds it back toward the node.
+      badge = appendLabelBadge(tag, right, 0, 'collapse', colors, () => setLabelMode('name', true));
+      tag.on('mouseenter', () => holdBadge('label', true)).on('mouseleave', () => holdBadge('label', false));
+    } else {
+      // Right of the name's first line, which is centred under the node, level with its capitals.
+      const { fontSize, lineHeight, lines, value, valueFontSize } = getNodeLabelLayout(
+        String(node.label ?? node.id),
+        radius,
+        measure,
+        formatNodeValue(node.value),
+      );
+      const widest = Math.max(...lines.map((line) => measure(line, fontSize))) * BOLD_WIDTH;
+      const label = group.select<SVGGElement>('.node-label') as unknown as Selection<
+        SVGGElement,
+        unknown,
+        null,
+        undefined
+      >;
+      const badgeX = widest / 2 + EXPAND_BADGE.radius + 6;
+      const badgeY = fontSize * CAP_MIDDLE;
+      // One box under the name, its value and the gap to the badge, so the pointer can cross the gaps
+      // between them without the badge fading.
+      const halfWidth = Math.max(widest, value ? measure(value, valueFontSize) : 0) / 2;
+      const top = Math.min(0, badgeY - EXPAND_BADGE.radius);
+      const bottom = lines.length * lineHeight + (value ? valueFontSize : 0);
+      label
+        .insert('rect', ':first-child')
+        .attr('class', 'node-label-hit')
+        .attr('x', -halfWidth)
+        .attr('y', top)
+        .attr('width', halfWidth + badgeX)
+        .attr('height', bottom - top)
+        .attr('fill', 'transparent')
+        .style('pointer-events', 'all');
+      badge = appendLabelBadge(label, badgeX, badgeY, 'expand', colors, () => setLabelMode('tag', true));
+      label.on('mouseenter.badge', () => holdBadge('label', true)).on('mouseleave.badge', () => holdBadge('label', false));
+    }
+    // Keyboard focus shows it; the focus a click leaves does not.
+    badge
+      .on('focus', (event: FocusEvent) => holdBadge('focus', (event.target as Element).matches(':focus-visible')))
+      .on('blur', () => holdBadge('focus', false));
+  };
+
   const decorateActive = (): void => {
     for (const { gradient, chevrons, tag } of activeLinks) {
       gradient.remove();
@@ -921,18 +1153,14 @@ export function renderNetworkGraph(
       tag.remove();
     }
     activeLinks = [];
-    nodeLayer.selectAll('.node-tag').remove();
     decoratedFor = activeId;
     decorStale = false;
+    decorateLabel();
     if (!activeId) return;
 
-    const activeNode = byId.get(activeId);
+    // On top of the other nodes, so nothing covers its tag.
     const activeElement = nodeElements.get(activeId);
-    if (activeNode && activeElement) {
-      createNodeTag(select(activeElement) as NodeGroup, activeNode, radiusOf(activeNode), measure, colors);
-      // On top of the other nodes, so nothing covers its tag.
-      activeElement.parentNode?.appendChild(activeElement);
-    }
+    activeElement?.parentNode?.appendChild(activeElement);
     links.forEach((link, index) => {
       const source = endpoint(link.source as string | SimNode);
       const target = endpoint(link.target as string | SimNode);
@@ -1014,6 +1242,7 @@ export function renderNetworkGraph(
         radiusOf(node),
         {
           isActive: activeId === node.id,
+          labelCollapsed: labelMode === 'name',
           isHovered: hoveredId === node.id,
           isPointed: pointedId === node.id,
           isNeighbor: neighbors.has(node.id),
@@ -1477,6 +1706,7 @@ export function renderNetworkGraph(
       slideFromHome = false;
       reportChanged();
     },
+    setSelectedLabel: (mode) => setLabelMode(mode, false),
     setPointed: (id) => {
       if (id === pointedId) return;
       pointedId = id;

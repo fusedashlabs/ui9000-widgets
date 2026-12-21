@@ -26,6 +26,7 @@ type Shadowed = HTMLElement & {
   updateComplete: Promise<unknown>;
   showLegend: boolean;
   showTooltip: boolean;
+  showConnections: boolean;
   wheelZoom: boolean;
   message: string;
 };
@@ -208,6 +209,42 @@ describe('ui9000-network-graph', () => {
       el.remove();
     });
 
+    it('slides the graph back when the list is turned off, unless the viewer moved it', async () => {
+      const covered = async () => {
+        const graph = await opened(460);
+        place(graph.root.querySelector('.connections-box'), 640, 100, 250, 400);
+        place(graph.root.querySelector('.connections-list'), 600, 140, 290, 360);
+        const before = graph.graphX();
+        await graph.placeFor();
+        expect(graph.graphX()).toBeCloseTo(before - 44, 0);
+        return { ...graph, before };
+      };
+
+      const untouched = await covered();
+      untouched.el.showConnections = false;
+      await untouched.el.updateComplete;
+      expect(untouched.graphX()).toBeCloseTo(untouched.before, 0);
+      untouched.el.remove();
+
+      // A cleared selection leaves the slide: the next selection shows the list there again.
+      const cleared = await covered();
+      const slid = cleared.graphX();
+      cleared.root.querySelector('.chart-root svg')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await cleared.el.updateComplete;
+      expect(cleared.root.querySelector('.connections-panel')).toBeNull();
+      expect(cleared.graphX()).toBe(slid);
+      cleared.el.remove();
+
+      const moved = await covered();
+      moved.root.querySelector<HTMLButtonElement>('.zoom-button[aria-label="Zoom in"]')!.click();
+      await moved.el.updateComplete;
+      const zoomed = moved.graphX();
+      moved.el.showConnections = false;
+      await moved.el.updateComplete;
+      expect(moved.graphX()).toBe(zoomed);
+      moved.el.remove();
+    });
+
     it('slides the whole graph clear of the list, as far as the room on the other side allows', async () => {
       /** The selected node clear of the list at 100, another node beside the list at `otherLeft`. */
       async function withOther(otherLeft: number) {
@@ -226,6 +263,22 @@ describe('ui9000-network-graph', () => {
       // 164 would clear it, but the selected node, leftmost at 100, stops 16 inside the stage: 84.
       expect(await withOther(700)).toBeCloseTo(-84, 0);
     });
+  });
+
+  it('shows a reset button once the view leaves how it opened, until it is reset', async () => {
+    const el = await mount();
+    const root = el.shadowRoot;
+    // Always drawn, to slide in and out; hidden and inert until the view changes.
+    const resetButton = root.querySelector<HTMLButtonElement>('.reset-button')!;
+    const shown = () => resetButton.parentElement!.hasAttribute('data-shown') && !resetButton.inert;
+    expect(shown()).toBe(false);
+    root.querySelector<HTMLButtonElement>('.zoom-button[aria-label="Zoom in"]')!.click();
+    await el.updateComplete;
+    expect(shown()).toBe(true);
+    resetButton.click();
+    await el.updateComplete;
+    expect(shown()).toBe(false);
+    el.remove();
   });
 
   it('switches to the heatmap and back without rebuilding the graph', async () => {

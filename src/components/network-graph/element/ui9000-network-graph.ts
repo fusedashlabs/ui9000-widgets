@@ -50,6 +50,8 @@ import {
   networkNodeTagElement,
   panNetworkGraph,
   renderNetworkGraph,
+  resetNetworkGraph,
+  returnNetworkGraphHome,
   resizeNetworkGraph,
   setNetworkGraphActive,
   setNetworkGraphColors,
@@ -181,6 +183,10 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
 
   @state()
   private _empty = false;
+
+  /** The view or the layout left how the graph opened: the reset button shows. */
+  @state()
+  private _viewChanged = false;
 
   @state()
   private _ranges: NetworkLegendRange[] = [];
@@ -361,6 +367,12 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     if (this.hasUpdated && (changed.has('_trendsOpen') || changed.has('_topicName'))) {
       this.clipTopicsWhileMoving();
     }
+    // A list for a new selection opens on its side at once, not on the last one's for a frame.
+    if (this.hasUpdated && this._activeNodeId && this.connectionsShown()) {
+      if (this._connectionsPlacedFor !== this._activeNodeId) {
+        this._connectionsSide = this.connectionsSideFor(this._activeNodeId) ?? this._connectionsSide;
+      }
+    }
     // A node the timeline or the legend hides closes its focus view and is no longer selected.
     const shown = this.shownGraph();
     if (this._activeNodeId && !shown.nodes.some((node) => node.id === this._activeNodeId)) {
@@ -467,13 +479,29 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
   /** Places the list for a newly selected node, once its graph has been drawn. */
   private schedulePlaceConnections(): void {
     if (!this.connectionsShown()) {
+      // The list turned off: the graph glides back from its slide, unless the viewer moved it. A
+      // cleared selection leaves the slide, as the next one shows the list there again; so do the
+      // heatmap and the focus view, where the graph is hidden.
+      const placed = this._connectionsPlacedFor !== null;
       this._connectionsPlacedFor = null;
+      cancelAnimationFrame(this._placeRaf);
+      const root = this.chartRoot();
+      if (placed && root && !this.showConnections) returnNetworkGraphHome(root);
       return;
     }
     if (this._connectionsPlacedFor === this._activeNodeId) return;
     cancelAnimationFrame(this._placeRaf);
     // After the frame that draws the graph, so the node is where it will be seen.
     this._placeRaf = requestAnimationFrame(() => void this.placeConnections());
+  }
+
+  /** The side of the stage away from the node, for the connections list; null before it is drawn. */
+  private connectionsSideFor(id: string): 'left' | 'right' | null {
+    const root = this.chartRoot();
+    const base = this.shadowRoot?.querySelector('.network-stage')?.getBoundingClientRect();
+    const box = root ? networkNodeElement(root, id)?.getBoundingClientRect() : undefined;
+    if (!base?.width || !box?.width) return null;
+    return box.left + box.width / 2 - base.left > base.width / 2 ? 'left' : 'right';
   }
 
   /**
@@ -491,8 +519,9 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     this._connectionsPlacedFor = id;
     const base = stage.getBoundingClientRect();
     const box = node.getBoundingClientRect();
-    if (!base.width || !box.width) return;
-    this._connectionsSide = box.left + box.width / 2 - base.left > base.width / 2 ? 'left' : 'right';
+    const side = this.connectionsSideFor(id);
+    if (!side) return;
+    this._connectionsSide = side;
     await this.updateComplete;
 
     const list = this.shadowRoot?.querySelector('.connections-box')?.getBoundingClientRect();
@@ -524,14 +553,18 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
       const forNode = rings.right + LIST_CLEARANCE - box.left;
       if (besideList && forNode > dx) dx = Math.min(forNode, base.right - STAGE_MARGIN - box.right);
     }
-    if (dx * (this._connectionsSide === 'right' ? -1 : 1) > 0) panNetworkGraph(root, dx, 0);
+    // The slide is part of how the graph opens: no reset button for it.
+    if (dx * (this._connectionsSide === 'right' ? -1 : 1) > 0) panNetworkGraph(root, dx, 0, true);
   }
 
-  /** Dotted curves from the selected node to the panel: drawn when something moved, at most once a frame. */
+  /**
+   * Dotted curves from the selected node to the panel, drawn when something moved: at once, in
+   * the same frame as the list and the graph, so they never show the last selection or lag a slide.
+   */
   private scheduleFan(): void {
     cancelAnimationFrame(this._fanRaf);
     if (!this.showConnections || !this._activeNodeId || this._view !== 'network' || this._focusId) return;
-    this._fanRaf = requestAnimationFrame(() => this.drawFan());
+    this.drawFan();
   }
 
   private drawFan(): void {
@@ -876,6 +909,8 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     this._drawnFont = readThemeFromElement(this).fontFamily;
 
     const { visibleIds, visibleLinkIds } = this.shownGraph();
+    // A new graph opens as laid out.
+    this._viewChanged = false;
     const snap = this.motion.before(root);
     this.withSeriesMode(() =>
       renderNetworkGraph(root, {
@@ -894,6 +929,14 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
         onOpenFocus: (id) => this.openFocus(id),
         onMove: () => this.scheduleFan(),
         onHover: (id) => this.markConnectionRow(id),
+        // The view is back where it opened: the graph slides clear of the connections list again.
+        onResetView: () => {
+          this._connectionsPlacedFor = null;
+          this.schedulePlaceConnections();
+        },
+        onChanged: (changed) => {
+          this._viewChanged = changed;
+        },
       }),
     );
     this.motion.after(root, snap);
@@ -1268,6 +1311,13 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     const toggleConnections = (event: Event): void => {
       this.showConnections = (event.target as HTMLInputElement).checked;
     };
+    const reset = (): void => {
+      const root = this.chartRoot();
+      if (!root) return;
+      resetNetworkGraph(root);
+      // It slides away as the reset starts, not once the graph is back.
+      this._viewChanged = false;
+    };
     return html`<div class="zoom-controls">
       ${this._activeNodeId
         ? html`<label class="connections-toggle">
@@ -1275,6 +1325,29 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
             <span>Connections list</span>
           </label>`
         : nothing}
+      <!-- Always there, so it can slide out from under the zoom-in button and back; inert while hidden. -->
+      <div class="reset-slot" ?data-shown=${this._viewChanged}>
+        <button
+          type="button"
+          class="zoom-button reset-button"
+          aria-label="Reset view"
+          title="Reset view"
+          ?inert=${!this._viewChanged}
+          aria-hidden=${this._viewChanged ? 'false' : 'true'}
+          @click=${reset}
+        >
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+            <path
+              d="M2.2 4.5A5.5 5.5 0 1 1 1.5 7.5M2.2 1.3v3.2h3.2"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
       <button type="button" class="zoom-button" aria-label="Zoom in" @click=${() => zoomBy(ZOOM_STEP)}>
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
           <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />

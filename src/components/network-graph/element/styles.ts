@@ -143,6 +143,50 @@ export const networkGraphStyles = css`
   .zoom-button:hover {
     background: var(--control-button-hover);
   }
+  /* The zoom buttons sit over the reset button, which slides out from under the zoom-in one. */
+  .zoom-button:not(.reset-button) {
+    position: relative;
+    z-index: 1;
+  }
+  /*
+   * The reset button's place: no room while hidden (the negative margin takes back the row's
+   * gap), a button's width while shown, so the connections toggle moves aside in step with it.
+   * The button keeps to the slot's right edge and slides from 44px right (under zoom-in) to it.
+   */
+  .reset-slot {
+    position: relative;
+    width: 0;
+    height: 40px;
+    margin-left: -4px;
+    transition:
+      width 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+      margin-left 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .reset-slot[data-shown] {
+    width: 40px;
+    margin-left: 0;
+  }
+  .reset-button {
+    position: absolute;
+    top: 0;
+    right: 0;
+    opacity: 0;
+    transform: translateX(44px);
+    transition:
+      background 0.2s ease,
+      transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 0.2s ease;
+  }
+  [data-shown] > .reset-button {
+    opacity: 1;
+    transform: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reset-slot,
+    .reset-button {
+      transition: none;
+    }
+  }
   .zoom-button:focus-visible {
     outline: 2px solid var(--graph-accent);
     outline-offset: 1px;

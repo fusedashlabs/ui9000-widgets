@@ -12,7 +12,7 @@ import {
   type SimulationLinkDatum,
 } from 'd3-force';
 import { select, type Selection } from 'd3-selection';
-import { zoom, zoomIdentity, zoomTransform, type ZoomBehavior } from 'd3-zoom';
+import { zoom, zoomIdentity, zoomTransform, type ZoomBehavior, type ZoomTransform } from 'd3-zoom';
 
 import { MOTION_ENTRANCE_EVENT } from '../../../motion/controller.js';
 import { motion } from '../../../motion/tag.js';
@@ -114,6 +114,10 @@ export interface RenderNetworkGraphOptions {
   onOpenFocus?: (id: string) => void;
   /** The pointer came onto a node (its id) or left it (null). */
   onHover?: (id: string | null) => void;
+  /** The view went back to its opening zoom and place (a reset, of the view alone or with the layout). */
+  onResetView?: () => void;
+  /** The view or the layout left how the graph opened (true), or came back to it (false). */
+  onChanged?: (changed: boolean) => void;
 }
 
 interface GraphState {
@@ -125,6 +129,14 @@ interface GraphState {
   setActive: (id: string | null) => void;
   setTopic: (ids: Set<string> | null) => void;
   setPointed: (id: string | null) => void;
+  /** Eases the view, and with `layout` the nodes too, back to how the graph opened. */
+  reset: (layout: boolean) => void;
+  /** The connections list closed: an unchanged view glides back from its slide to where it opened. */
+  returnHome: () => void;
+  /** A slide that will count as the opening view starts: no change is reported while it runs. */
+  startHomeSlide: () => void;
+  /** The view as it is now counts as the opening one: the slide clear of the connections list. */
+  markHomeView: () => void;
   setColors: (colors: GraphThemeColors, nodes: NetworkNode[]) => void;
   setVisible: (ids: Set<string> | null, linkIds?: Set<string> | null) => void;
   setWheelZoom: (on: boolean) => void;
@@ -572,12 +584,48 @@ export function setNetworkGraphWheelZoom(container: HTMLElement, on: boolean): b
  * is a right click on macOS); a press on a node drags the node instead.
  */
 export function allowZoomEvent(
-  event: { type: string; ctrlKey?: boolean; metaKey?: boolean; button?: number; target?: EventTarget | null },
+  event: {
+    type: string;
+    ctrlKey?: boolean;
+    metaKey?: boolean;
+    altKey?: boolean;
+    button?: number;
+    target?: EventTarget | null;
+  },
   wheelZoom: boolean,
 ): boolean {
   if (event.type === 'wheel') return wheelZoom || !!event.ctrlKey || !!event.metaKey;
+  // That double click resets the view instead of zooming in.
+  if (event.type === 'dblclick' && isResetViewEvent(event)) return false;
   if ((event.button ?? 0) !== 0 || event.ctrlKey) return false;
   return !(event.target as Element | null)?.closest?.('g.node');
+}
+
+/**
+ * The connections list closed: the graph glides back from the slide that made room for it, to
+ * where it opened. Only while the viewer has not moved the view or the layout (no reset button).
+ */
+export function returnNetworkGraphHome(container: HTMLElement): boolean {
+  const state = GRAPHS.get(container);
+  if (!state) return false;
+  state.returnHome();
+  return true;
+}
+
+/** Puts the view and the nodes back as the graph opened: the reset button. */
+export function resetNetworkGraph(container: HTMLElement): boolean {
+  const state = GRAPHS.get(container);
+  if (!state) return false;
+  state.reset(true);
+  return true;
+}
+
+/**
+ * Cmd (macOS) or alt (elsewhere; either works on both) with a click: its double click resets the
+ * view. Ctrl is left out, as ctrl and a click opens the context menu on macOS.
+ */
+export function isResetViewEvent(event: { metaKey?: boolean; altKey?: boolean }): boolean {
+  return !!event.metaKey || !!event.altKey;
 }
 
 /** Zooms around the centre of the canvas; `factor` > 1 zooms in. */
@@ -587,16 +635,19 @@ export function zoomNetworkGraph(container: HTMLElement, factor: number): void {
 }
 
 const PAN_MS = 320;
+const RESET_VIEW_MS = 450;
 const PAN_FRAMES = new WeakMap<HTMLElement, number>();
 
 /**
  * Slides the graph by `dx`, `dy` screen pixels, eased, as a pan would (overlays follow
  * through `onMove`); at once when motion is off. A new slide replaces one under way.
+ * `asHome`: where it lands counts as the opening view, so a reset button does not show for it.
  */
-export function panNetworkGraph(container: HTMLElement, dx: number, dy: number): void {
+export function panNetworkGraph(container: HTMLElement, dx: number, dy: number, asHome = false): void {
   const state = GRAPHS.get(container);
   if (!state || (!dx && !dy)) return;
   cancelAnimationFrame(PAN_FRAMES.get(container) ?? 0);
+  if (asHome) state.startHomeSlide();
   const svg = state.svg;
   // Screen pixels to view-box units: the view box scales the fixed canvas to the widget.
   const scale = svg.getScreenCTM?.()?.a || 1;
@@ -607,6 +658,7 @@ export function panNetworkGraph(container: HTMLElement, dx: number, dy: number):
   const { enabled, speed } = motionSettings();
   if (!enabled) {
     by(1);
+    if (asHome) state.markHomeView();
     return;
   }
   const duration = PAN_MS / speed;
@@ -618,6 +670,7 @@ export function panNetworkGraph(container: HTMLElement, dx: number, dy: number):
     by(eased - done);
     done = eased;
     if (t < 1) PAN_FRAMES.set(container, requestAnimationFrame(step));
+    else if (asHome) state.markHomeView();
   };
   PAN_FRAMES.set(container, requestAnimationFrame(step));
 }
@@ -627,7 +680,6 @@ export function networkNodeElement(container: HTMLElement, id: string): SVGCircl
   return GRAPHS.get(container)?.nodeElements.get(id)?.querySelector('.node-background') ?? null;
 }
 
-/** Background of the selected node's name tag, beside the node; null on any other node. */
 /**
  * Screen boxes of the shown nodes and of their names, as drawn: the selected node's tag, which
  * stands in for its name, is measured on its own.
@@ -648,6 +700,7 @@ export function networkNodeBoxes(container: HTMLElement): DOMRect[] {
   return boxes;
 }
 
+/** Background of the selected node's name tag, beside the node; null on any other node. */
 export function networkNodeTagElement(container: HTMLElement, id: string): SVGRectElement | null {
   return GRAPHS.get(container)?.nodeElements.get(id)?.querySelector('.node-tag rect') ?? null;
 }
@@ -661,7 +714,8 @@ export function renderNetworkGraph(
   container: HTMLElement,
   options: RenderNetworkGraphOptions,
 ): void {
-  const { model, visibleIds, themeMode = 'light', fontFamily, onSelect, onOpenFocus, onHover } = options;
+  const { model, visibleIds, themeMode = 'light', fontFamily, onSelect, onOpenFocus, onHover, onResetView, onChanged } =
+    options;
   const { visibleLinkIds = null, onMove } = options;
   let wheelZoom = options.wheelZoom ?? false;
 
@@ -681,6 +735,27 @@ export function renderNetworkGraph(
   let pointedId: string | null = null;
   let dragging = false;
   let moved = false;
+  // How the graph opened: the nodes' places until a drag moves one, and the view, with any slide
+  // clear of the connections list. Leaving either shows the reset button.
+  const home = new Map<string, { x: number; y: number }>();
+  let layoutMoved = false;
+  let homeView: ZoomTransform | null = null;
+  let changed = false;
+  let homeSliding = false;
+  /** The slide under way started from the opening view: only then does it count as part of it. */
+  let slideFromHome = false;
+  const reportChanged = (): void => {
+    if (!homeView || homeSliding) return;
+    const view = zoomTransform(svgNode);
+    const off =
+      layoutMoved ||
+      Math.abs(view.k / homeView.k - 1) > 1e-3 ||
+      Math.abs(view.x - homeView.x) > 0.5 ||
+      Math.abs(view.y - homeView.y) > 0.5;
+    if (off === changed) return;
+    changed = off;
+    onChanged?.(off);
+  };
   let dragStart: { x: number; y: number } | null = null;
 
   const svgSelection = select(container)
@@ -986,10 +1061,12 @@ export function renderNetworkGraph(
     .on('zoom', (event) => {
       root.attr('transform', event.transform);
       onMove?.();
+      reportChanged();
     });
   svgSelection.call(zoomBehavior);
-  // A click on the empty canvas clears the selection.
+  // A click on the empty canvas clears the selection; not one that is part of resetting the view.
   svgSelection.on('click', (event: MouseEvent) => {
+    if (isResetViewEvent(event)) return;
     if (!(event.target as SVGElement).closest?.('g.node') && activeId) pick(null);
   });
 
@@ -1015,6 +1092,10 @@ export function renderNetworkGraph(
         if (distance > DRAG_SLOP) {
           moved = true;
           dragging = true;
+          if (!layoutMoved) {
+            layoutMoved = true;
+            reportChanged();
+          }
         }
       }
       const size = radiusOf(node);
@@ -1054,7 +1135,7 @@ export function renderNetworkGraph(
       .style('pointer-events', 'all')
       .on('click', (event: MouseEvent) => {
         event.stopPropagation();
-        if (!dragging && !moved) pick(activeId === node.id ? null : node.id);
+        if (!dragging && !moved && !isResetViewEvent(event)) pick(activeId === node.id ? null : node.id);
         moved = false;
         dragStart = null;
       })
@@ -1220,7 +1301,78 @@ export function renderNetworkGraph(
     width,
     height,
   });
-  svgSelection.call(zoomBehavior.transform, zoomIdentity.translate(fit.x, fit.y).scale(fit.k));
+  const opening = zoomIdentity.translate(fit.x, fit.y).scale(fit.k);
+  svgSelection.call(zoomBehavior.transform, opening);
+
+  homeView = opening;
+
+  /** Where each node opened, until a drag moves one; a font reheat settles it anew. */
+  const snapshotHome = (): void => {
+    if (layoutMoved) return;
+    for (const node of nodes) home.set(node.id, { x: node.x ?? centerX, y: node.y ?? centerY });
+  };
+  snapshotHome();
+
+  // Back to the opening zoom and place, eased; with `layout`, the nodes glide back to where they opened.
+  // `homing`: the list closed, so the glide undoes its slide: no change shows, and nothing re-slides.
+  const reset = (layout: boolean, homing = false): void => {
+    cancelAnimationFrame(PAN_FRAMES.get(container) ?? 0);
+    homeSliding = homing;
+    homeView = opening;
+    const from = zoomTransform(svgNode);
+    const moving = layout && layoutMoved;
+    if (moving) simulation.stop();
+    const starts = nodes.map((node) => ({ node, x: node.x ?? centerX, y: node.y ?? centerY }));
+    const apply = (eased: number): void => {
+      const at = (a: number, b: number): number => a + (b - a) * eased;
+      svgSelection.call(
+        zoomBehavior.transform,
+        zoomIdentity.translate(at(from.x, opening.x), at(from.y, opening.y)).scale(at(from.k, opening.k)),
+      );
+      if (!moving) return;
+      for (const { node, x, y } of starts) {
+        const to = home.get(node.id);
+        if (!to) continue;
+        node.x = at(x, to.x);
+        node.y = at(y, to.y);
+      }
+      renderPositions();
+    };
+    const finish = (): void => {
+      if (moving) {
+        for (const node of nodes) {
+          node.vx = 0;
+          node.vy = 0;
+        }
+        layoutMoved = false;
+      }
+      homeSliding = false;
+      reportChanged();
+      if (!homing) onResetView?.();
+    };
+    const { enabled, speed } = motionSettings();
+    if (!enabled) {
+      apply(1);
+      finish();
+      return;
+    }
+    const duration = RESET_VIEW_MS / speed;
+    const start = performance.now();
+    const step = (now: number): void => {
+      const t = Math.min(1, (now - start) / duration);
+      apply(1 - (1 - t) ** 3);
+      if (t < 1) PAN_FRAMES.set(container, requestAnimationFrame(step));
+      else finish();
+    };
+    PAN_FRAMES.set(container, requestAnimationFrame(step));
+  };
+
+  // Cmd or alt and a double click, anywhere on the graph: the view alone goes back; dragged nodes stay.
+  svgSelection.on('dblclick.reset', (event: MouseEvent) => {
+    if (!isResetViewEvent(event)) return;
+    event.preventDefault();
+    reset(false);
+  });
 
   drawGraphDecor(decor, centerX, centerY, layoutRadius, `graph-decor-fade-${uid}`);
   tagEntrance(nodes, links, nodeElements, lineElements);
@@ -1265,6 +1417,7 @@ export function renderNetworkGraph(
     .on('end', () => {
       settle();
       renderPositions();
+      snapshotHome();
     })
     .restart();
 
@@ -1308,6 +1461,22 @@ export function renderNetworkGraph(
       topicIds = ids;
       refresh();
     },
+    reset,
+    returnHome: () => {
+      if (!changed) reset(false, true);
+    },
+    // A slide counts as part of the opening view only from it: after the viewer's own zoom, pan or
+    // drag it is one more change, and the reset button stays.
+    startHomeSlide: () => {
+      slideFromHome = !changed;
+      homeSliding = slideFromHome;
+    },
+    markHomeView: () => {
+      homeSliding = false;
+      if (slideFromHome) homeView = zoomTransform(svgNode);
+      slideFromHome = false;
+      reportChanged();
+    },
     setPointed: (id) => {
       if (id === pointedId) return;
       pointedId = id;
@@ -1330,7 +1499,7 @@ export function renderNetworkGraph(
       fonts?.removeEventListener?.('loadingdone', onFontsLoaded);
       container.removeEventListener(MOTION_ENTRANCE_EVENT, onEntrance);
       simulation.stop();
-      svgSelection.on('click', null);
+      svgSelection.on('click', null).on('dblclick.reset', null);
     },
   });
 }

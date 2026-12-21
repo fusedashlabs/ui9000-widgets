@@ -12,7 +12,11 @@ import {
 import {
   allowZoomEvent,
   networkNodeElement,
+  panNetworkGraph,
+  zoomNetworkGraph,
   renderNetworkGraph,
+  resetNetworkGraph,
+  returnNetworkGraphHome,
   resizeNetworkGraph,
   setNetworkGraphActive,
   setNetworkGraphPointed,
@@ -388,5 +392,107 @@ describe('allowZoomEvent', () => {
 
   it('leaves a press on a node to the node drag', () => {
     expect(allowZoomEvent({ type: 'mousedown', button: 0, target: inNode }, false)).toBe(false);
+  });
+
+  it('zooms in on a plain double click, not on one that resets the view', () => {
+    expect(allowZoomEvent({ type: 'dblclick', button: 0, target: canvas }, false)).toBe(true);
+    expect(allowZoomEvent({ type: 'dblclick', button: 0, metaKey: true, target: canvas }, false)).toBe(false);
+    expect(allowZoomEvent({ type: 'dblclick', button: 0, altKey: true, target: canvas }, false)).toBe(false);
+  });
+});
+
+describe('resetting the view', () => {
+  const view = (container: HTMLElement): string =>
+    container.querySelector('svg > g')?.getAttribute('transform') ?? '';
+  const ids = MODEL.nodes.map((node) => node.id);
+
+  it('goes back to the opening zoom and place on cmd or alt and a double click', () => {
+    for (const key of ['metaKey', 'altKey'] as const) {
+      const onResetView = vi.fn();
+      const container = draw({ onResetView });
+      const svg = container.querySelector('svg') as SVGSVGElement;
+      const opening = view(container);
+      panNetworkGraph(container, 80, -40);
+      zoomNetworkGraph(container, 1.4);
+      expect(view(container)).not.toBe(opening);
+
+      // A plain double click does not reset.
+      svg.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      expect(view(container)).not.toBe(opening);
+      expect(onResetView).not.toHaveBeenCalled();
+
+      svg.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, [key]: true }));
+      expect(view(container)).toBe(opening);
+      expect(onResetView).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('reports leaving the opening view, and not for a slide that counts as the opening one', () => {
+    const onChanged = vi.fn();
+    const container = draw({ onChanged });
+    panNetworkGraph(container, -60, 0, true);
+    expect(onChanged).not.toHaveBeenCalled();
+    zoomNetworkGraph(container, 1.4);
+    expect(onChanged).toHaveBeenLastCalledWith(true);
+    // Back to where it opened, without the slide: the list slides it again through `onResetView`.
+    resetNetworkGraph(container);
+    expect(onChanged).toHaveBeenLastCalledWith(false);
+  });
+
+  it('counts a slide after the viewer zoomed as one more change, which closing the list leaves be', () => {
+    const onChanged = vi.fn();
+    const container = draw({ onChanged });
+    const view = () => container.querySelector('svg > g')?.getAttribute('transform');
+    zoomNetworkGraph(container, 1 / 1.4);
+    expect(onChanged).toHaveBeenLastCalledWith(true);
+    // The list slides the zoomed view: still changed, so the reset button stays…
+    panNetworkGraph(container, -60, 0, true);
+    expect(onChanged).toHaveBeenCalledTimes(1);
+    // …and the list closing does not undo the viewer's zoom.
+    const slid = view();
+    returnNetworkGraphHome(container);
+    expect(view()).toBe(slid);
+    expect(onChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it('puts a dragged node back where it opened with the view, and the gesture leaves it be', async () => {
+    const onChanged = vi.fn();
+    const container = draw({ onChanged });
+    const group = nodeNamed(container, ids[2]);
+    const area = group.querySelector('.node-drag-area') as Element;
+    const opened = group.getAttribute('transform');
+    // d3-drag follows the pointer on the event's window, which jsdom will not take in the constructor.
+    const mouse = (target: EventTarget, type: string, x: number, y: number): void => {
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 });
+      Object.defineProperty(event, 'view', { value: window });
+      target.dispatchEvent(event);
+    };
+    mouse(area, 'mousedown', 100, 100);
+    mouse(window, 'mousemove', 160, 140);
+    mouse(window, 'mousemove', 220, 180);
+    expect(onChanged).toHaveBeenLastCalledWith(true);
+    // The simulation draws the dragged node on its next ticks.
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    mouse(window, 'mouseup', 220, 180);
+    expect(group.getAttribute('transform')).not.toBe(opened);
+
+    // The gesture resets the view alone: the node stays where it was dragged.
+    const dragged = group.getAttribute('transform');
+    container.querySelector('svg')?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, metaKey: true }));
+    expect(group.getAttribute('transform')).toBe(dragged);
+    expect(onChanged).toHaveBeenLastCalledWith(true);
+
+    resetNetworkGraph(container);
+    expect(group.getAttribute('transform')).toBe(opened);
+    expect(onChanged).toHaveBeenLastCalledWith(false);
+  });
+
+  it('keeps the selection through the clicks of the double click', () => {
+    const onSelect = vi.fn();
+    const container = draw({ activeNodeId: ids[0], onSelect });
+    const area = nodeNamed(container, ids[1]).querySelector('.node-drag-area') as Element;
+    container.querySelector('svg')?.dispatchEvent(new MouseEvent('click', { bubbles: true, metaKey: true }));
+    area.dispatchEvent(new MouseEvent('click', { bubbles: true, altKey: true }));
+    expect(onSelect).not.toHaveBeenCalled();
   });
 });

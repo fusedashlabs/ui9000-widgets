@@ -114,6 +114,20 @@ By default a plain wheel scrolls the transcript and zoom needs ctrl/cmd + wheel;
 hosts opt in to plain-wheel zoom with `wheel-zoom`. Drag-to-pan is ignored over a
 node so node dragging still works.
 
+Once the view or the layout leaves how the graph opened (a zoom, a pan, a dragged
+node), a **Reset view** button slides out from under the zoom-in button (and back
+under it when clicked): it eases the nodes
+back to where they opened and the view back to its opening zoom and place, and the
+graph slides clear of an open connections list again. That slide counts as part of
+the opening view, so it never shows the button, and when the list is turned off
+the graph glides back from it to where it opened, unless the viewer has moved the
+view or a node since. A cleared selection leaves the slide, ready for the next one.
+
+A double click with cmd (macOS) or alt (Windows, Linux; either works on both)
+resets the view alone, for nodes arranged on purpose; a plain double click still
+zooms in. Ctrl is left out: on macOS ctrl and a click opens the context menu. The
+clicks of that double click neither select nor clear a node.
+
 ## Host wiring
 
 The client already maps `networkGraphChart` to this element, and `mcp-ui` renders

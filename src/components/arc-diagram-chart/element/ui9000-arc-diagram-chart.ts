@@ -20,6 +20,14 @@ import {
 import { renderArcDiagram, type ArcDiagramFocus, type ArcDiagramReadout } from '../render/draw.js';
 import { arcDiagramStyles } from './styles.js';
 
+/**
+ * `show-*` flags arrive as the string "false" from `ui9000-chart-renderer`; a plain `type: Boolean` would read any
+ * present attribute as true and the host could never turn one off.
+ */
+const flagConverter = {
+  fromAttribute: (value: string | null): boolean => value !== null && value !== 'false',
+};
+
 /** Groups past this many would crowd the legend row; the arcs still colour them all. */
 const MAX_LEGEND = 12;
 /** The span filter needs this much width beside the view switch. */
@@ -39,10 +47,10 @@ interface ArcView {
 export class Ui9000ArcDiagramChart extends Ui9000ChartElement {
   static override styles = [arcDiagramStyles, chartShellStyles];
 
-  @property({ type: Boolean, attribute: 'show-legend' })
+  @property({ converter: flagConverter, attribute: 'show-legend' })
   showLegend = true;
 
-  @property({ type: Boolean, attribute: 'show-tooltip' })
+  @property({ converter: flagConverter, attribute: 'show-tooltip' })
   showTooltip = true;
 
   /** Arcs above a horizontal line, or right of a vertical one. The switch in the card sets it too. */
@@ -50,7 +58,7 @@ export class Ui9000ArcDiagramChart extends Ui9000ChartElement {
   view: ArcDiagramView = 'horizontal';
 
   /** The line under the header: what is in focus, the span filter and the view switch. */
-  @property({ type: Boolean, attribute: 'show-controls' })
+  @property({ converter: flagConverter, attribute: 'show-controls' })
   showControls = true;
 
   @state()

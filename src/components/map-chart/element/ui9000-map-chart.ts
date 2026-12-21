@@ -1,6 +1,7 @@
 import { html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 
+import { legendCheckStyles } from '../../../element/legend-check-styles.js';
 import { chartShellStyles, Ui9000ChartElement } from '../../../element/ui9000-chart-base.js';
 import { parseJsonAttr } from '../../../utils/chart-helpers.js';
 import { chartPropsChanged } from '../../../utils/lit-draw.js';
@@ -90,7 +91,7 @@ type RuntimeConfig = {
 
 @customElement('ui9000-map-chart')
 export class Ui9000MapChart extends Ui9000ChartElement {
-  static override styles = [mapChartStyles, chartShellStyles];
+  static override styles = [mapChartStyles, legendCheckStyles, chartShellStyles];
 
   @property({ type: Boolean, attribute: 'show-legend' })
   showLegend = true;

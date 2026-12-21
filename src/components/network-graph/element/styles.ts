@@ -34,6 +34,7 @@ export const networkGraphStyles = css`
     --item-title: var(--panel-text);
     --item-sub: var(--panel-muted);
     --item-hover: var(--panel-tab);
+    --connections-fade: color-mix(in srgb, var(--panel-card) 75%, transparent);
   }
   .network-stage {
     position: relative;
@@ -43,6 +44,9 @@ export const networkGraphStyles = css`
     border-radius: 12px;
     background: var(--panel-card);
     overflow: hidden;
+    /* Panning and dragging nodes would otherwise select the labels and panel texts they pass over. */
+    -webkit-user-select: none;
+    user-select: none;
   }
   .view-toggle {
     position: absolute;
@@ -87,7 +91,41 @@ export const networkGraphStyles = css`
     right: 12px;
     z-index: 3;
     display: flex;
+    align-items: center;
     gap: 4px;
+  }
+  .connections-toggle {
+    height: 40px;
+    margin-right: 4px;
+    padding: 0 16px 0 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 20px;
+    cursor: pointer;
+    white-space: nowrap;
+    background: var(--control-button);
+    color: var(--control-icon);
+    box-shadow: var(--toggle-shadow);
+    font-size: var(--ui9000-font-size-label, 13px);
+    transition: background 0.2s ease;
+  }
+  .connections-toggle:hover {
+    background: var(--control-button-hover);
+  }
+  .connections-toggle:has(input:focus-visible) {
+    outline: 2px solid var(--graph-accent);
+    outline-offset: 1px;
+  }
+  .connections-toggle input {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    cursor: pointer;
+    accent-color: var(--graph-accent);
+  }
+  .connections-toggle input:focus-visible {
+    outline: none;
   }
   .zoom-button {
     width: 40px;
@@ -105,6 +143,50 @@ export const networkGraphStyles = css`
   .zoom-button:hover {
     background: var(--control-button-hover);
   }
+  /* The zoom buttons sit over the reset button, which slides out from under the zoom-in one. */
+  .zoom-button:not(.reset-button) {
+    position: relative;
+    z-index: 1;
+  }
+  /*
+   * The reset button's place: no room while hidden (the negative margin takes back the row's
+   * gap), a button's width while shown, so the connections toggle moves aside in step with it.
+   * The button keeps to the slot's right edge and slides from 44px right (under zoom-in) to it.
+   */
+  .reset-slot {
+    position: relative;
+    width: 0;
+    height: 40px;
+    margin-left: -4px;
+    transition:
+      width 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+      margin-left 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .reset-slot[data-shown] {
+    width: 40px;
+    margin-left: 0;
+  }
+  .reset-button {
+    position: absolute;
+    top: 0;
+    right: 0;
+    opacity: 0;
+    transform: translateX(44px);
+    transition:
+      background 0.2s ease,
+      transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 0.2s ease;
+  }
+  [data-shown] > .reset-button {
+    opacity: 1;
+    transform: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reset-slot,
+    .reset-button {
+      transition: none;
+    }
+  }
   .zoom-button:focus-visible {
     outline: 2px solid var(--graph-accent);
     outline-offset: 1px;
@@ -118,18 +200,63 @@ export const networkGraphStyles = css`
     pointer-events: none;
     overflow: visible;
   }
+  /*
+   * The band the list may fill, on the side of the stage away from the selected node. No
+   * z-index or transform on it or the box, so the fade (1), the curves (1, later) and the
+   * list (2) stack in that order.
+   */
   .connections-panel {
     position: absolute;
-    top: 50%;
+    top: 64px;
+    bottom: 64px;
     right: 24px;
-    z-index: 2;
-    width: 250px;
-    max-height: calc(100% - 128px);
-    transform: translateY(-50%);
+    /* As wide as its widest row; longer names wrap at the cap. */
+    width: max-content;
+    max-width: 250px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .connections-panel[data-side='left'] {
+    right: auto;
+    left: 24px;
+  }
+  .connections-box {
+    position: relative;
+    min-height: 0;
+    max-height: 100%;
     display: flex;
     flex-direction: column;
     gap: 14px;
+  }
+  /*
+   * The graph fades out behind the list, from its inner side to the stage edge: at 50% (2/3 of
+   * the 75% fade), and the full 75% while the pointer is over the list.
+   */
+  .connections-box::before {
+    content: '';
+    position: absolute;
+    inset: -32px -24px -32px -96px;
+    z-index: 1;
     pointer-events: none;
+    opacity: calc(2 / 3);
+    transition: opacity 0.45s ease;
+    background: linear-gradient(to right, transparent, var(--connections-fade) 96px);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+  }
+  .connections-box:hover::before {
+    opacity: 1;
+  }
+  [data-side='left'] .connections-box::before {
+    inset: -32px -96px -32px -24px;
+    background: linear-gradient(to left, transparent, var(--connections-fade) 96px);
+  }
+  .connections-title,
+  .connections-list {
+    position: relative;
+    z-index: 2;
   }
   .connections-title {
     margin: 0 0 0 26px;
@@ -143,6 +270,28 @@ export const networkGraphStyles = css`
     padding: 40px 0 40px 40px;
     overflow-y: auto;
     pointer-events: auto;
+  }
+  /* On the left the list is mirrored: the dots face the graph, so the curves never cross the names. */
+  [data-side='left'] .connections-title {
+    margin: 0 26px 0 0;
+    text-align: right;
+  }
+  [data-side='left'] .connections-list {
+    margin: -40px -40px -40px 0;
+    padding: 40px 40px 40px 0;
+  }
+  [data-side='left'] .connection-button {
+    grid-template-columns: 1fr 14px;
+    padding: 2px 0 2px 4px;
+    text-align: right;
+  }
+  [data-side='left'] .connection-dot {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  [data-side='left'] .connection-text {
+    grid-column: 1;
+    grid-row: 1;
   }
   .connection-item {
     margin: 0;
@@ -161,7 +310,9 @@ export const networkGraphStyles = css`
     font-family: inherit;
     cursor: pointer;
   }
-  .connection-button:hover {
+  /* Also lit while its node is hovered in the graph. */
+  .connection-button:hover,
+  .connection-button[data-hovered] {
     background: var(--item-hover);
   }
   .connection-button:focus-visible {
@@ -225,7 +376,16 @@ export const networkGraphStyles = css`
     min-height: 0;
     min-width: 0;
     overflow: auto;
+    /* The grid is drawn to the width left by a vertical scrollbar, so the one the open legend's
+       room brings in does not push the grid wider than the pane. */
+    scrollbar-gutter: stable;
     position: relative;
+  }
+  /* Room under the rows for the legend over them (set from its height). */
+  .heatmap-root::after {
+    content: '';
+    display: block;
+    height: var(--legend-room, 0px);
   }
   .heatmap-fade {
     position: absolute;
@@ -235,6 +395,10 @@ export const networkGraphStyles = css`
     height: 72px;
     pointer-events: none;
     background: linear-gradient(to bottom, transparent, var(--ui9000-color-surface, #ffffff));
+    transition: opacity 0.2s ease;
+  }
+  .heatmap-fade[data-end] {
+    opacity: 0;
   }
   .heatmap-header {
     position: sticky;
@@ -304,6 +468,11 @@ export const networkGraphStyles = css`
     pointer-events: auto;
   }
   /* Narrow widget, folded: a smaller legend leaves more of the graph in view. */
+  /* The open details under a narrow graph leave it short: the legend may then reach up to just
+     under the zoom buttons (12px down, 40px tall, then 8px), so the node types keep some room. */
+  .graph-legend[data-tall] {
+    max-height: calc(100% - 76px);
+  }
   .graph-legend[data-compact] {
     min-width: 0;
     width: 168px;
@@ -316,10 +485,24 @@ export const networkGraphStyles = css`
     gap: 8px;
     padding: 6px 12px;
     box-sizing: border-box;
-    border-bottom: 1px solid var(--ui9000-color-border, #e5e7eb);
   }
-  .graph-legend:not(:has(.legend-layers)) .legend-panel-header {
-    border-bottom: none;
+  /* Two sections, each folding on its own under its header: the node types, then the size filter. */
+  .legend-section {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  /* The size filter is short: it never shrinks or scrolls, and the node types scroll instead. */
+  .legend-section[data-section='size'] {
+    flex-shrink: 0;
+  }
+  .legend-section[data-section='size'] .legend-layers {
+    overflow: visible;
+  }
+  .legend-section + .legend-section {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--ui9000-color-border, #e5e7eb);
   }
   .legend-kicker {
     margin: 0;
@@ -328,12 +511,25 @@ export const networkGraphStyles = css`
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: var(--ui9000-font-size-subtitle);
+    /* Section titles read at the size of the rows under them, in sentence case. */
+    font-size: var(--ui9000-font-size-label);
     font-weight: 400;
-    line-height: var(--ui9000-line-height-subtitle);
-    letter-spacing: 0.88px;
-    text-transform: uppercase;
+    line-height: var(--ui9000-line-height-label);
     color: var(--ui9000-color-text, #111827);
+  }
+  /* The "Legend" title is a button: it folds the whole legend and opens it again as it was. */
+  .legend-title {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .legend-title:focus-visible {
+    outline: 2px solid var(--ui9000-color-primary, #473dd9);
+    outline-offset: 2px;
+    border-radius: 4px;
   }
   .legend-chevron {
     flex-shrink: 0;
@@ -351,6 +547,7 @@ export const networkGraphStyles = css`
     transform: rotate(180deg);
   }
   .legend-layers {
+    min-height: 0;
     overflow-y: auto;
     overflow-x: visible;
     width: 100%;
@@ -377,6 +574,21 @@ export const networkGraphStyles = css`
     align-items: center;
     gap: 8px;
     padding: 4px 12px;
+  }
+  /* With a checkbox each, the rows show and hide the nodes of their type. */
+  label.legend-type {
+    cursor: pointer;
+  }
+  label.legend-type:hover {
+    background: var(--item-hover);
+  }
+  /* The box itself is the shared Fusedash legend checkbox (legend-check-styles). */
+  .legend-type input {
+    margin-right: 2px;
+  }
+  .legend-type[data-hidden] .legend-type-dot,
+  .legend-type[data-hidden] .legend-type-name {
+    opacity: 0.45;
   }
   .legend-type-dot {
     flex-shrink: 0;

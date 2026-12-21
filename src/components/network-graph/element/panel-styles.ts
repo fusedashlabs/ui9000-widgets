@@ -317,7 +317,7 @@ export const networkPanelStyles = css`
   }
   /* The gap above a card folds away with it. */
   .trends-item > div > div {
-    padding-top: 8px;
+    padding-top: 6px;
   }
   @media (prefers-reduced-motion: reduce) {
     .trends-list,
@@ -328,7 +328,7 @@ export const networkPanelStyles = css`
   }
   .topic-card {
     width: 100%;
-    min-height: 52px;
+    min-height: 46px;
     display: grid;
     grid-template-columns: 8px 1fr auto auto;
     align-items: center;
@@ -341,10 +341,34 @@ export const networkPanelStyles = css`
     box-shadow: var(--panel-topic-shadow);
     border: 1px solid transparent;
     transition: border-color 0.2s ease;
+    position: relative;
   }
   .topic-card[data-selected] {
     background: var(--panel-sidebar);
     border-color: var(--graph-accent);
+  }
+  /* Selected, but nothing on the graph belongs to it: a dashed outline in place of the border,
+     drawn in SVG since a CSS dashed border's dashes cannot be lengthened. */
+  .topic-card[data-selected][data-off-graph] {
+    border-color: transparent;
+  }
+  .topic-dashes {
+    position: absolute;
+    inset: -1px;
+    width: calc(100% + 2px);
+    height: calc(100% + 2px);
+    overflow: visible;
+    pointer-events: none;
+  }
+  .topic-dashes rect {
+    x: 0.5px;
+    y: 0.5px;
+    width: calc(100% - 1px);
+    height: calc(100% - 1px);
+    fill: none;
+    stroke: var(--graph-accent);
+    stroke-width: 1;
+    stroke-dasharray: 9 1.35;
   }
   .topic-ring {
     flex: none;
@@ -353,6 +377,12 @@ export const networkPanelStyles = css`
     border-radius: 50%;
     border: 2px solid;
     box-sizing: border-box;
+  }
+  /* The legend's hidden rows fade the same way. */
+  .topic-ring[data-faded],
+  .topic-value[data-faded],
+  .topic-value-inline[data-faded] {
+    opacity: 0.45;
   }
   .topic-name {
     display: -webkit-box;

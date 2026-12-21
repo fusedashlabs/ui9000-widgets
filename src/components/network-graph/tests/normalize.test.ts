@@ -26,6 +26,18 @@ describe('normalizeNetworkGraphData', () => {
     expect(new Set(model.links.map((l) => l.type))).toEqual(new Set(['neutral']));
   });
 
+  it('keeps the node selected on open, and only a true flag', () => {
+    const model = normalizeNetworkGraphData({
+      nodes: [
+        { id: 'a', selected: true },
+        { id: 'b', selected: 'yes' },
+        { id: 'c' },
+      ],
+      links: [],
+    });
+    expect(model.nodes.map((n) => n.selected)).toEqual([true, undefined, undefined]);
+  });
+
   it('accepts a bare { nodes, links } chat graph', () => {
     const model = normalizeNetworkGraphData({
       nodes: [

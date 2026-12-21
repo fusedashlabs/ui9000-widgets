@@ -505,6 +505,14 @@ const ICONS = {
     [[0, 1], [0, 2], [1, 3], [2, 3]],
   ),
 
+  /** Network, Selected node: a hub whose links are as wide as their values, the rest faint. */
+  'network-selection': svg`${graph(
+    [[33, 17, 1.2], [31, 6, 1.2], [5, 20, 1]],
+    [[0, 1]],
+  )}${[[7, 6, 2.6], [8, 18, 1.6], [27, 20, 0.9], [29, 5, 1.2]].map(
+    ([x, y, w]) => svg`<path d="M19 12L${x} ${y}" stroke-width=${w} />`,
+  )}${[[7, 6, 1.8], [8, 18, 1.4], [27, 20, 1.6], [29, 5, 1.4]].map(([x, y, r]) => dot(x, y, r))}${dot(19, 12, 3.4)}`,
+
   /** Network, Panels: a graph beside a details column. */
   'network-panels': svg`${graph(
     [[7, 7, 2], [15, 5, 1.5], [14, 14, 2.5], [22, 11, 1.8], [8, 18, 1.4]],

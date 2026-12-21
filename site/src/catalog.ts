@@ -108,6 +108,7 @@ const CHART_CATEGORIES: Omit<CategoryEntry, 'section'>[] = [
       type('Histogram', ['bins', 'frequency']),
       type('Box plot', ['box and whisker', 'quartiles']),
       type('Violin', ['density', 'kde']),
+      type('Heat strip', ['range heatmap', 'distribution by category', 'latency']),
     ],
     preview: { typeId: 'histogram', load: () => asStoryModule(import('../../src/stories/HistogramChart.stories.js')), story: 'Single' },
   },
@@ -156,6 +157,13 @@ const CHART_CATEGORIES: Omit<CategoryEntry, 'section'>[] = [
     description: 'Show how an initial value is affected by a series of positive or negative changes.',
     types: [type('Waterfall', ['bridge', 'cascade', 'variance'])],
     preview: { typeId: 'waterfall', load: () => asStoryModule(import('../../src/stories/WaterfallChart.stories.js')), story: 'Horizontal' },
+  },
+  {
+    id: 'change',
+    label: 'Change',
+    description: 'Count what rose and what fell in each period, and by how much.',
+    types: [type('Dot strip', ['winners and losers', 'gainers', 'decliners', 'breadth', 'advance decline'])],
+    preview: { typeId: 'dot-strip', load: () => asStoryModule(import('../../src/stories/DotStripChart.stories.js')), story: 'Few' },
   },
   {
     id: 'schedule',

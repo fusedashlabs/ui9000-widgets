@@ -71,6 +71,8 @@ Payload: keep `mapDataLinkPayloadToFuseWidget` — pass the peeled widget JSON o
 | `chord-network-chart` | `chordNetworkChart` |
 | `arc-diagram-chart` | `arcDiagramChart` |
 | `gantt-chart` | `ganttChart` |
+| `dot-strip-chart` | `dotStripChart` |
+| `heat-strip-chart` | `heatStripChart` |
 | `kpi-widget` | `KPI`, `KPIs` |
 | `gini-impurity-entropy-chart` | `giniImpurityEntropyChart` (PR widgets#6) |
 | `matrix-chart` | `matrixChart` (FUS-3992) |

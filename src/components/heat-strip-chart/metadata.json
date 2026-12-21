@@ -1,0 +1,148 @@
+{
+  "id": "heat-strip-chart",
+  "tag": "ui9000-heat-strip-chart",
+  "title": "Heat Strip",
+  "description": "Chat-optimized range heatmap in D3: a distribution per category, one row each, the value axis cut into equal steps and each cell shaded by how many fall there (binned sequential scale, palest = rare). The first and last value sit at each row's ends and a thin mark shows the median. Hover a row to bring it forward and read its total, range, median and peak; click to hold it; sort by order, name, median or range.",
+  "chartTypeKeys": [
+    "heatStripChart"
+  ],
+  "source": "fusedash-design-kit: heatStripChart",
+  "stack": "d3",
+  "lazyImport": "@ui9000/widgets/lazy/heat-strip-chart",
+  "entry": "@ui9000/widgets/heat-strip-chart",
+  "usageConditions": {
+    "host": "mcp-chat",
+    "notFor": "fusedash-editor",
+    "mapsExcluded": true
+  },
+  "allowedActions": [
+    "hover",
+    "select",
+    "resize"
+  ],
+  "propsSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "data": {
+        "oneOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "category",
+                "value"
+              ],
+              "properties": {
+                "category": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "number",
+                  "description": "The measure cut into cells (a latency, an age). The cell width is the smallest gap between two values."
+                },
+                "count": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "How many fall there. Left out, the record counts once; null is skipped. Duplicates are summed."
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "records"
+            ],
+            "properties": {
+              "records": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "category",
+                    "value"
+                  ],
+                  "properties": {
+                    "category": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "number"
+                    },
+                    "count": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "labels": {
+                "type": "object",
+                "properties": {
+                  "category": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  },
+                  "count": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "xAxe": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "[category, value]."
+              },
+              "yAxe": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "[count], optional: without it every row counts once."
+              },
+              "axisDetails": {
+                "type": "object"
+              }
+            }
+          }
+        ]
+      },
+      "showLegend": {
+        "type": "boolean",
+        "default": true,
+        "description": "The colour key above the rows."
+      },
+      "showTooltip": {
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "required": [
+      "data"
+    ]
+  }
+}

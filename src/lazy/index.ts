@@ -21,6 +21,8 @@ export type ChartKind =
   | 'chord-network-chart'
   | 'arc-diagram-chart'
   | 'gantt-chart'
+  | 'dot-strip-chart'
+  | 'heat-strip-chart'
   | 'parallel-coordinates-chart'
   | 'pie-chart'
   | 'band-utilization-chart'
@@ -158,6 +160,14 @@ const loaders: Record<ChartKind, () => Promise<LazyChartModule>> = {
   'gantt-chart': async () => {
     const mod = await import('../components/gantt-chart/index.js');
     return { register: mod.registerGanttChart };
+  },
+  'dot-strip-chart': async () => {
+    const mod = await import('../components/dot-strip-chart/index.js');
+    return { register: mod.registerDotStripChart };
+  },
+  'heat-strip-chart': async () => {
+    const mod = await import('../components/heat-strip-chart/index.js');
+    return { register: mod.registerHeatStripChart };
   },
   'parallel-coordinates-chart': async () => {
     const mod = await import('../components/parallel-coordinates-chart/index.js');
@@ -436,6 +446,14 @@ export async function loadArcDiagramChart(): Promise<LazyChartModule> {
 
 export async function loadGanttChart(): Promise<LazyChartModule> {
   return loadChart('gantt-chart');
+}
+
+export async function loadDotStripChart(): Promise<LazyChartModule> {
+  return loadChart('dot-strip-chart');
+}
+
+export async function loadHeatStripChart(): Promise<LazyChartModule> {
+  return loadChart('heat-strip-chart');
 }
 
 export async function loadParallelCoordinatesChart(): Promise<LazyChartModule> {

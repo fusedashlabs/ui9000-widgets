@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.13.0 — 2026-12-22
+
 ### Added
 
 - **arc-diagram-chart** (`ui9000-arc-diagram-chart`, chartType `arcDiagramChart`): the Arc Diagram design. Nodes sit on a line, grouped and in order (groups and nodes in the order the rows first name them), and every link is a half circle between its two nodes, so neighbours get small arcs and far-apart nodes big ones. The arcs are thin and translucent on one canvas, so where many overlap the colour builds into a density map (adding up as light on a dark card, where the arcs in focus are painted over the rest so a highlight still stands out where they pile up); an arc takes its source's group colour, and a link whose target group comes before its source's (one that points back up the stack) is drawn in the warning colour and counted in the headline. Each node has a bar sized by its links.

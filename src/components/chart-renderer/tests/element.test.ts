@@ -28,6 +28,8 @@ beforeAll(() => {
     unobserve(): void {}
   }
   globalThis.ResizeObserver = ResizeObserverStub as typeof ResizeObserver;
+  // jsdom draws no canvas (the arc diagram paints its arcs on one): a quiet stand-in instead of its error
+  HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext;
 });
 
 describe('Ui9000ChartRenderer', () => {
@@ -67,6 +69,17 @@ describe('Ui9000ChartRenderer', () => {
       { chartType: 'chordNetworkChart', name: 'chordNetworkChart', xAxe: ['source'], yAxe: ['moves'], groupBy: ['target'], data: FLOW_ROWS },
     ],
     [
+      'ui9000-arc-diagram-chart',
+      '.arc-overlay',
+      {
+        chartType: 'arcDiagramChart',
+        name: 'arcDiagramChart',
+        xAxe: ['source', 'target'],
+        yAxe: ['moves'],
+        data: FLOW_ROWS,
+      },
+    ],
+    [
       'ui9000-gantt-chart',
       '.gantt-plot',
       {
@@ -77,6 +90,38 @@ describe('Ui9000ChartRenderer', () => {
         data: [
           { task: 'Research', start_date: '2026-11-02', end_date: '2026-11-13' },
           { task: 'Build', start_date: '2026-11-16', end_date: '2026-12-04' },
+        ],
+      },
+    ],
+    [
+      'ui9000-dot-strip-chart',
+      '.ds-cells rect',
+      {
+        chartType: 'dotStripChart',
+        name: 'dot-strip-chart',
+        xAxe: ['month', 'product'],
+        yAxe: ['change'],
+        data: [
+          { month: '2026-10-01', product: 'Tablet', change: 1.2 },
+          { month: '2026-10-01', product: 'Webcam', change: -0.4 },
+          { month: '2026-11-01', product: 'Tablet', change: -0.8 },
+          { month: '2026-11-01', product: 'Webcam', change: 0 },
+        ],
+      },
+    ],
+    [
+      'ui9000-heat-strip-chart',
+      '.hs-cells rect',
+      {
+        chartType: 'heatStripChart',
+        name: 'heat-strip-chart',
+        xAxe: ['service', 'latency'],
+        yAxe: ['requests'],
+        data: [
+          { service: 'search', latency: 20, requests: 300 },
+          { service: 'search', latency: 30, requests: 1200 },
+          { service: 'checkout', latency: 40, requests: 500 },
+          { service: 'checkout', latency: 90, requests: 100 },
         ],
       },
     ],

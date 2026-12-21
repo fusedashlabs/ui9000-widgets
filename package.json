@@ -112,9 +112,21 @@
       "types": "./dist/components/chord-network-chart/index.d.ts",
       "import": "./dist/components/chord-network-chart/index.js"
     },
+    "./arc-diagram-chart": {
+      "types": "./dist/components/arc-diagram-chart/index.d.ts",
+      "import": "./dist/components/arc-diagram-chart/index.js"
+    },
     "./gantt-chart": {
       "types": "./dist/components/gantt-chart/index.d.ts",
       "import": "./dist/components/gantt-chart/index.js"
+    },
+    "./dot-strip-chart": {
+      "types": "./dist/components/dot-strip-chart/index.d.ts",
+      "import": "./dist/components/dot-strip-chart/index.js"
+    },
+    "./heat-strip-chart": {
+      "types": "./dist/components/heat-strip-chart/index.d.ts",
+      "import": "./dist/components/heat-strip-chart/index.js"
     },
     "./parallel-coordinates-chart": {
       "types": "./dist/components/parallel-coordinates-chart/index.d.ts",
@@ -320,9 +332,21 @@
       "types": "./dist/lazy/chord-network-chart.d.ts",
       "import": "./dist/lazy/chord-network-chart.js"
     },
+    "./lazy/arc-diagram-chart": {
+      "types": "./dist/lazy/arc-diagram-chart.d.ts",
+      "import": "./dist/lazy/arc-diagram-chart.js"
+    },
     "./lazy/gantt-chart": {
       "types": "./dist/lazy/gantt-chart.d.ts",
       "import": "./dist/lazy/gantt-chart.js"
+    },
+    "./lazy/dot-strip-chart": {
+      "types": "./dist/lazy/dot-strip-chart.d.ts",
+      "import": "./dist/lazy/dot-strip-chart.js"
+    },
+    "./lazy/heat-strip-chart": {
+      "types": "./dist/lazy/heat-strip-chart.d.ts",
+      "import": "./dist/lazy/heat-strip-chart.js"
     },
     "./lazy/parallel-coordinates-chart": {
       "types": "./dist/lazy/parallel-coordinates-chart.d.ts",

@@ -22,7 +22,10 @@ export {
   loadFlowSankeyChart,
   loadChordFlowChart,
   loadChordNetworkChart,
+  loadArcDiagramChart,
   loadGanttChart,
+  loadDotStripChart,
+  loadHeatStripChart,
   loadParallelCoordinatesChart,
   loadPieChart,
   loadBandUtilizationChart,
@@ -129,7 +132,13 @@ import {
   registerChordNetworkChart,
   Ui9000ChordNetworkChart,
 } from './components/chord-network-chart/index.js';
+import {
+  registerArcDiagramChart,
+  Ui9000ArcDiagramChart,
+} from './components/arc-diagram-chart/index.js';
 import { registerGanttChart, Ui9000GanttChart } from './components/gantt-chart/index.js';
+import { registerDotStripChart, Ui9000DotStripChart } from './components/dot-strip-chart/index.js';
+import { registerHeatStripChart, Ui9000HeatStripChart } from './components/heat-strip-chart/index.js';
 import {
   registerParallelCoordinatesChart,
   Ui9000ParallelCoordinatesChart,
@@ -336,8 +345,14 @@ export {
   registerChordFlowChart,
   Ui9000ChordNetworkChart,
   registerChordNetworkChart,
+  Ui9000ArcDiagramChart,
+  registerArcDiagramChart,
   Ui9000GanttChart,
   registerGanttChart,
+  Ui9000DotStripChart,
+  registerDotStripChart,
+  Ui9000HeatStripChart,
+  registerHeatStripChart,
   Ui9000ParallelCoordinatesChart,
   registerParallelCoordinatesChart,
   Ui9000PieChart,
@@ -450,7 +465,10 @@ export function registerAllCharts(): void {
   registerFlowSankeyChart();
   registerChordFlowChart();
   registerChordNetworkChart();
+  registerArcDiagramChart();
   registerGanttChart();
+  registerDotStripChart();
+  registerHeatStripChart();
   registerParallelCoordinatesChart();
   registerPieChart();
   registerBandUtilizationChart();
@@ -708,6 +726,24 @@ export {
 } from './components/chord-network-chart/index.js';
 
 export {
+  normalizeArcDiagramData,
+  renderArcDiagram,
+  layoutArcDiagram,
+  MAX_ARC_LINKS,
+  type ArcDiagramFusePayload,
+  type ArcDiagramGraphPayload,
+  type ArcDiagramHandle,
+  type ArcDiagramHover,
+  type ArcDiagramInput,
+  type ArcDiagramLinkDatum,
+  type ArcDiagramModel,
+  type ArcDiagramFocus,
+  type ArcDiagramReadout,
+  type ArcDiagramView,
+  arcDiagramChartMetadata,
+} from './components/arc-diagram-chart/index.js';
+
+export {
   normalizeGanttData,
   renderGanttChart,
   MAX_GANTT_TASKS,
@@ -720,6 +756,35 @@ export {
   type GanttTaskDatum,
   ganttChartMetadata,
 } from './components/gantt-chart/index.js';
+
+export {
+  normalizeDotStripData,
+  renderDotStripChart,
+  dotStripShades,
+  type DotStripDatum,
+  type DotStripFusePayload,
+  type DotStripGraphPayload,
+  type DotStripHover,
+  type DotStripInput,
+  type DotStripModel,
+  type DotStripPeriod,
+  dotStripChartMetadata,
+} from './components/dot-strip-chart/index.js';
+
+export {
+  normalizeHeatStripData,
+  renderHeatStripChart,
+  heatStripShades,
+  type HeatStripDatum,
+  type HeatStripFusePayload,
+  type HeatStripGraphPayload,
+  type HeatStripHover,
+  type HeatStripInput,
+  type HeatStripModel,
+  type HeatStripRow,
+  type HeatStripSort,
+  heatStripChartMetadata,
+} from './components/heat-strip-chart/index.js';
 
 export {
   normalizeParallelCoordinatesData,

@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ChartMotion } from './controller.js';
+import { buildEnter } from './engine.js';
+import { onMotionProgress } from './tag.js';
 import { motionSettings } from './tokens.js';
 
 /** jsdom has no Web Animations; a stand-in that is already finished is enough for the controller. */
@@ -215,5 +217,26 @@ describe('ChartMotion updates', () => {
     expect(motion.before(marks)).toBeNull();
     motion.after(marks, null, null);
     expect(marks.querySelector('.fd-motion-ghost')).not.toBeNull();
+  });
+});
+
+describe('progress role', () => {
+  it('holds a self-painted mark at 0 until the entrance plays, and lands it on 1 when cancelled', () => {
+    stubAnimate();
+    stubMissingSvgClasses();
+    const root = document.createElement('div');
+    const canvas = document.createElement('canvas');
+    root.append(canvas);
+    document.body.append(root);
+    const paint = vi.fn();
+    onMotionProgress(canvas, paint, { d: 100, dur: 900 });
+    expect(canvas.getAttribute('data-m')).toBe('progress');
+
+    const tl = buildEnter({ shell: null, marks: root }, { speed: 1, enabled: true });
+    expect(paint).toHaveBeenLastCalledWith(0);
+    expect(tl.length).toBeGreaterThanOrEqual(600 + 100 + 900);
+    tl.cancel();
+    expect(paint).toHaveBeenLastCalledWith(1);
+    root.remove();
   });
 });

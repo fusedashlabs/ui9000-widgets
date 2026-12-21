@@ -32,6 +32,9 @@
  * - value     a figure: counts up from 0 (keeps prefix, suffix, decimals, commas)
  * - meter     progress / fill bar: grows from `o` (default left)
  * - rise, row (HTML) block or table row: rises in, staggered
+ * - progress  a mark the chart paints itself (a canvas): the engine only keeps time, calling the callback given to
+ *             `onMotionProgress` with 0…1 each frame from `marks + d` over `dur` (held at 0 until the chart is
+ *             visible, 1 once done or cancelled); the chart draws each frame from it
  *
  * `key` makes the element travel to its new size/position when the data changes (instead of
  * dissolving). `d` adds a delay (ms), `dur` overrides the duration (ms). Elements of one role that
@@ -52,7 +55,8 @@ export const engineStep = (n: number, step: number, cap: number = STAGGER.cap): 
 
 export type MotionRole =
   | 'grid' | 'baseline' | 'axisline' | 'axis' | 'bar' | 'line' | 'area' | 'dot' | 'sweep' | 'cell' | 'link'
-  | 'pop' | 'radial' | 'reveal' | 'needle' | 'draw' | 'label' | 'fade' | 'value' | 'meter' | 'rise' | 'row';
+  | 'pop' | 'radial' | 'reveal' | 'needle' | 'draw' | 'label' | 'fade' | 'value' | 'meter' | 'rise' | 'row'
+  | 'progress';
 
 type Acc<D, T> = T | ((d: D, i: number) => T);
 
@@ -118,4 +122,24 @@ export function tagEl(el: Element, role: MotionRole, opts: Record<string, string
     if (attr) el.setAttribute(attr, String(v));
   }
   return el;
+}
+
+const progressCallbacks = new WeakMap<Element, (p: number) => void>();
+
+/**
+ * Tag `el` with the `progress` role: during the entrance the engine calls `paint` every frame with the entrance's
+ * progress, 0…1 (linear), for marks it cannot animate itself, such as arcs on a canvas that each grow on their own.
+ */
+export function onMotionProgress(
+  el: Element,
+  paint: (p: number) => void,
+  opts: { d?: number; dur?: number } = {},
+): Element {
+  progressCallbacks.set(el, paint);
+  return tagEl(el, 'progress', opts);
+}
+
+/** The paint callback `onMotionProgress` registered for `el` (engine side). */
+export function motionProgressOf(el: Element): ((p: number) => void) | undefined {
+  return progressCallbacks.get(el);
 }

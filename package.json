@@ -112,6 +112,10 @@
       "types": "./dist/components/chord-network-chart/index.d.ts",
       "import": "./dist/components/chord-network-chart/index.js"
     },
+    "./arc-diagram-chart": {
+      "types": "./dist/components/arc-diagram-chart/index.d.ts",
+      "import": "./dist/components/arc-diagram-chart/index.js"
+    },
     "./gantt-chart": {
       "types": "./dist/components/gantt-chart/index.d.ts",
       "import": "./dist/components/gantt-chart/index.js"
@@ -319,6 +323,10 @@
     "./lazy/chord-network-chart": {
       "types": "./dist/lazy/chord-network-chart.d.ts",
       "import": "./dist/lazy/chord-network-chart.js"
+    },
+    "./lazy/arc-diagram-chart": {
+      "types": "./dist/lazy/arc-diagram-chart.d.ts",
+      "import": "./dist/lazy/arc-diagram-chart.js"
     },
     "./lazy/gantt-chart": {
       "types": "./dist/lazy/gantt-chart.d.ts",

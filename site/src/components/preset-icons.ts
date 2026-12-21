@@ -130,6 +130,21 @@ const cloud = (cx: number, cy: number, r: number, n: number, ringed = true) =>
 const graph = (nodes: Array<[number, number, number]>, links: Array<[number, number]>) =>
   svg`${links.map(([a, b]) => svg`<path d="M${nodes[a][0]} ${nodes[a][1]}L${nodes[b][0]} ${nodes[b][1]}" stroke-width="1" opacity=${SECOND} />`)}${nodes.map(([x, y, r]) => dot(x, y, r))}`;
 
+/** An arc diagram: nodes at `xs` on a line, a bar under each, a half circle above for each link (`strong` ones solid). */
+const ARC_LINE = 16;
+const arcDiagram = (xs: number[], links: Array<[number, number]>, strong: Array<[number, number]> = [], opacity = SECOND) => {
+  const half = ([a, b]: [number, number]) => {
+    const [lo, hi] = [Math.min(xs[a], xs[b]), Math.max(xs[a], xs[b])];
+    const r = round((hi - lo) / 2);
+    return `M${lo} ${ARC_LINE}A${r} ${r} 0 0 1 ${hi} ${ARC_LINE}`;
+  };
+  return svg`<path d="M3 ${ARC_LINE}h34" stroke-width="1" opacity=${GUIDE} />${links.map(
+    (l) => svg`<path d=${half(l)} stroke-width="1" opacity=${opacity} />`,
+  )}${strong.map((l) => svg`<path d=${half(l)} stroke-width="1.5" />`)}${xs.map((x, i) =>
+    bar(x - 0.6, ARC_LINE + 1, ARC_LINE + 1.5 + ((i * 7) % 4), 1.2),
+  )}`;
+};
+
 /** A goal's tree on the baseline: a trunk that forks into tips, `h` tall. */
 const tree = (x: number, h: number, opacity = 1) => {
   const fork = FLOOR - h * 0.55;
@@ -464,6 +479,24 @@ const ICONS = {
     [[7, 7, 2], [15, 5, 1.5], [14, 14, 2.5], [22, 11, 1.8], [8, 18, 1.4]],
     [[0, 1], [0, 2], [1, 3], [2, 3], [2, 4]],
   )}${[3, 8, 13, 18].map((y, i) => tile(27, y, 9, 3.25, i ? SECOND : 1))}`,
+
+  /** Arc diagram, Default: nodes on a line with bars under it, half circles above joining near and far nodes. */
+  arc: arcDiagram(
+    [4, 8, 11, 15, 18, 22, 26, 29, 33, 36],
+    [[0, 1], [1, 3], [2, 4], [3, 5], [4, 6], [5, 7], [6, 8], [0, 5], [3, 9], [1, 6], [7, 9]],
+    [[8, 2]],
+  ),
+
+  /** Arc diagram, Few: a handful of nodes and arcs that each read on their own. */
+  'arc-few': arcDiagram([6, 13, 20, 27, 34], [[0, 1], [1, 2], [0, 2], [2, 4], [1, 4]], [[3, 1]]),
+
+  /** Arc diagram, Many: a dense fan of faint arcs over many nodes. */
+  'arc-dense': arcDiagram(
+    Array.from({ length: 17 }, (_, i) => 4 + i * 2),
+    Array.from({ length: 22 }, (_, i) => [i % 13, Math.min(16, (i % 13) + 1 + ((i * 5) % 9))] as [number, number]),
+    [[14, 3]],
+    GUIDE,
+  ),
 
   /** Bipartite, Default: goals on the left, resource groups on the right, joined by ribbons. */
   bipartite: svg`${ribbon(11, 3, 31, 2, 3)}${ribbon(11, 6, 31, 12, 2, FILL * 0.6)}${ribbon(11, 10, 31, 7, 3)}${ribbon(11, 16, 31, 13, 2.5, FILL * 0.6)}${ribbon(

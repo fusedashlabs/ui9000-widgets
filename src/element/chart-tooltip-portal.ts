@@ -32,6 +32,8 @@ const LABEL_ATTR = 'data-ui9000-label-tooltip';
 const STYLE_ID = 'ui9000-chart-tooltip-style';
 
 let hoverOwner: HTMLElement | null = null;
+/** What the open hover card shows: a move over the same mark only places it again. */
+let hoverKey = '';
 let labelOwner: HTMLElement | null = null;
 
 const TOOLTIP_CSS = `
@@ -359,8 +361,14 @@ export function presentChartTooltip(
   if (!el) return;
   const opening = hoverOwner !== owner || !el.classList.contains('is-open');
   hoverOwner = owner;
-  syncTooltipMode(el, owner);
-  fillHover(el, content);
+  // Charts call this on every pointer move. Reading the theme vars and building the rows again each time cost a few
+  // milliseconds a move; the card only follows the pointer until what it shows changes.
+  const key = JSON.stringify(content);
+  if (opening || key !== hoverKey) {
+    hoverKey = key;
+    syncTooltipMode(el, owner);
+    fillHover(el, content);
+  }
   el.classList.add('is-open');
   placeHover(el, event);
   if (opening) {

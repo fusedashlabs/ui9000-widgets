@@ -17,15 +17,23 @@ import {
 import { renderDotStripChart } from '../render/draw.js';
 import { dotStripStyles } from './styles.js';
 
+/**
+ * `show-*` flags arrive as the string "false" from `ui9000-chart-renderer`; a plain `type: Boolean` would read any
+ * present attribute as true and the host could never turn one off.
+ */
+const flagConverter = {
+  fromAttribute: (value: string | null): boolean => value !== null && value !== 'false',
+};
+
 @customElement('ui9000-dot-strip-chart')
 export class Ui9000DotStripChart extends Ui9000ChartElement {
   static override styles = [dotStripStyles, chartShellStyles];
 
   /** The colour key at the top right (from 300px). */
-  @property({ type: Boolean, attribute: 'show-legend' })
+  @property({ converter: flagConverter, attribute: 'show-legend' })
   showLegend = true;
 
-  @property({ type: Boolean, attribute: 'show-tooltip' })
+  @property({ converter: flagConverter, attribute: 'show-tooltip' })
   showTooltip = true;
 
   @state()

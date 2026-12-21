@@ -17,7 +17,7 @@ export {
   heatStripShades,
   type HeatStripInk,
 } from './shades.js';
-export { DEFAULT_LABELS, normalizeHeatStripData } from './normalize.js';
+export { DEFAULT_LABELS, MAX_CELLS, binStep, normalizeHeatStripData } from './normalize.js';
 export {
   AXIS_H,
   MAX_ROW,

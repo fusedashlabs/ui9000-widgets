@@ -20,9 +20,18 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 /** Round values the shade can saturate at. */
 const NICE = [0.05, 0.1, 0.2, 0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 5, 7.5, 10, 15, 20, 25, 50, 75, 100];
 
-/** Epoch ms for a period that is a date: a timestamp, or text with a four-digit year that `Date` reads. */
+/** Below this a timestamp is in seconds: 1e11 ms is early 1973, 1e11 s the year 5138. */
+const SECONDS_BELOW = 1e11;
+
+/**
+ * Epoch ms for a period that is a date: a timestamp (milliseconds, or seconds from 3e8 s, 1979, up), or text with a
+ * four-digit year that `Date` reads. A smaller number is a label, such as a year or a week.
+ */
 export function periodDate(raw: unknown): number | null {
-  if (typeof raw === 'number') return raw > 3e8 ? raw : null;
+  if (typeof raw === 'number') {
+    if (raw >= SECONDS_BELOW) return raw;
+    return raw >= 3e8 ? raw * 1000 : null;
+  }
   const text = String(raw ?? '');
   if (!/\d{4}/.test(text)) return null;
   const t = new Date(text).getTime();

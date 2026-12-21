@@ -18,15 +18,23 @@ import {
 import { renderHeatStripChart } from '../render/draw.js';
 import { heatStripStyles } from './styles.js';
 
+/**
+ * `show-*` flags arrive as the string "false" from `ui9000-chart-renderer`; a plain `type: Boolean` would read any
+ * present attribute as true and the host could never turn one off.
+ */
+const flagConverter = {
+  fromAttribute: (value: string | null): boolean => value !== null && value !== 'false',
+};
+
 @customElement('ui9000-heat-strip-chart')
 export class Ui9000HeatStripChart extends Ui9000ChartElement {
   static override styles = [heatStripStyles, chartShellStyles];
 
   /** The colour key above the rows. */
-  @property({ type: Boolean, attribute: 'show-legend' })
+  @property({ converter: flagConverter, attribute: 'show-legend' })
   showLegend = true;
 
-  @property({ type: Boolean, attribute: 'show-tooltip' })
+  @property({ converter: flagConverter, attribute: 'show-tooltip' })
   showTooltip = true;
 
   @state()

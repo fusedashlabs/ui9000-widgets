@@ -17,6 +17,7 @@ export type ChartKind =
   | 'waterfall-chart'
   | 'sankey-chart'
   | 'flow-sankey-chart'
+  | 'advanced-sankey-chart'
   | 'chord-flow-chart'
   | 'chord-network-chart'
   | 'arc-diagram-chart'
@@ -140,6 +141,10 @@ const loaders: Record<ChartKind, () => Promise<LazyChartModule>> = {
   'sankey-chart': async () => {
     const mod = await import('../components/sankey-chart/index.js');
     return { register: mod.registerSankeyChart };
+  },
+  'advanced-sankey-chart': async () => {
+    const mod = await import('../components/advanced-sankey-chart/index.js');
+    return { register: mod.registerAdvancedSankeyChart };
   },
   'flow-sankey-chart': async () => {
     const mod = await import('../components/flow-sankey-chart/index.js');
@@ -426,6 +431,10 @@ export async function loadWaterfallChart(): Promise<LazyChartModule> {
 
 export async function loadSankeyChart(): Promise<LazyChartModule> {
   return loadChart('sankey-chart');
+}
+
+export async function loadAdvancedSankeyChart(): Promise<LazyChartModule> {
+  return loadChart('advanced-sankey-chart');
 }
 
 export async function loadFlowSankeyChart(): Promise<LazyChartModule> {

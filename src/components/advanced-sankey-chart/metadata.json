@@ -1,0 +1,195 @@
+{
+  "id": "advanced-sankey-chart",
+  "tag": "ui9000-advanced-sankey-chart",
+  "title": "Advanced Sankey Chart",
+  "description": "Column Sankey in D3 \u2014 N node columns, each headed by a dimension picker and an All filter, joined by translucent ribbons. Bars carry a gradient, captions show share and value, muted nodes draw grey. Add/remove/change events let the host edit the columns. Figma 15606:52881.",
+  "chartTypeKeys": [
+    "advancedSankeyChart",
+    "columnSankeyChart"
+  ],
+  "source": "figma:15606-52881",
+  "stack": "d3",
+  "lazyImport": "@ui9000/widgets/lazy/advanced-sankey-chart",
+  "entry": "@ui9000/widgets/advanced-sankey-chart",
+  "usageConditions": {
+    "host": "mcp-chat",
+    "mapsExcluded": true,
+    "minStages": 2,
+    "notFor_simpleComparison": "Use bar-chart or kpi-widget for independent values."
+  },
+  "allowedActions": [
+    "hover",
+    "select",
+    "resize"
+  ],
+  "propsSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "data": {
+        "oneOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "source",
+                "target",
+                "value"
+              ],
+              "properties": {
+                "source": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "number"
+                },
+                "muted": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "links"
+            ],
+            "properties": {
+              "columns": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "dimension": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "dimensions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "value"
+                  ],
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "nodes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "column": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "muted": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
+              "links": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "source",
+                    "target",
+                    "value"
+                  ],
+                  "properties": {
+                    "source": {
+                      "type": "string"
+                    },
+                    "target": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "number"
+                    },
+                    "muted": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
+              "valueLabel": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "data",
+              "arrangeBy",
+              "display"
+            ],
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "arrangeBy": {
+                "type": "array",
+                "minItems": 2,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "display": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "mutedValues": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "showTooltip": {
+        "type": "boolean"
+      },
+      "editable": {
+        "type": "boolean"
+      },
+      "selectedNode": {
+        "type": "string"
+      }
+    }
+  }
+}

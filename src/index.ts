@@ -20,6 +20,7 @@ export {
   loadWaterfallChart,
   loadSankeyChart,
   loadFlowSankeyChart,
+  loadAdvancedSankeyChart,
   loadChordFlowChart,
   loadChordNetworkChart,
   loadArcDiagramChart,
@@ -124,6 +125,10 @@ import {
   registerFlowSankeyChart,
   Ui9000FlowSankeyChart,
 } from './components/flow-sankey-chart/index.js';
+import {
+  registerAdvancedSankeyChart,
+  Ui9000AdvancedSankeyChart,
+} from './components/advanced-sankey-chart/index.js';
 import {
   registerChordFlowChart,
   Ui9000ChordFlowChart,
@@ -341,6 +346,8 @@ export {
   registerSankeyChart,
   Ui9000FlowSankeyChart,
   registerFlowSankeyChart,
+  Ui9000AdvancedSankeyChart,
+  registerAdvancedSankeyChart,
   Ui9000ChordFlowChart,
   registerChordFlowChart,
   Ui9000ChordNetworkChart,
@@ -463,6 +470,7 @@ export function registerAllCharts(): void {
   registerWaterfallChart();
   registerSankeyChart();
   registerFlowSankeyChart();
+  registerAdvancedSankeyChart();
   registerChordFlowChart();
   registerChordNetworkChart();
   registerArcDiagramChart();
@@ -698,6 +706,21 @@ export {
   type FlowSankeyModel,
   flowSankeyChartMetadata,
 } from './components/flow-sankey-chart/index.js';
+
+export {
+  normalizeAdvancedSankeyData,
+  renderAdvancedSankeyChart,
+  applyColumnFilters,
+  MAX_ADVANCED_SANKEY_LINKS,
+  type AdvancedSankeyColumn,
+  type AdvancedSankeyFusePayload,
+  type AdvancedSankeyGraphPayload,
+  type AdvancedSankeyInput,
+  type AdvancedSankeyLinkDatum,
+  type AdvancedSankeyModel,
+  type AdvancedSankeyNodeDatum,
+  advancedSankeyChartMetadata,
+} from './components/advanced-sankey-chart/index.js';
 
 export {
   normalizeChordFlowData,

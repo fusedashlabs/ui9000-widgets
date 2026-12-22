@@ -144,6 +144,7 @@ const CHART_CATEGORIES: Omit<CategoryEntry, 'section'>[] = [
     description: 'Visualize flow and quantities between categories or stages.',
     types: [
       type('Flow sankey', ['stages', 'funnel']),
+      type('Advanced sankey', ['columns', 'dimensions', 'funnel']),
       type('Sankey', ['alluvial', 'flow diagram']),
       type('Chord flow', ['chord', 'circular flow', 'ribbons']),
       type('Chord network', ['chord', 'circular', 'many names']),

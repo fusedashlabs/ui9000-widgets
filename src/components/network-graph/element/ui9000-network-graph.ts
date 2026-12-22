@@ -75,6 +75,7 @@ import { renderMetricChart } from '../render/metric-chart.js';
 import { networkPanelStyles } from './panel-styles.js';
 import {
   CARD_CHART_MONTHS,
+  markMoreBelow,
   renderCompactDetails,
   renderFocusHeader,
   renderNodeDetails,
@@ -83,7 +84,6 @@ import {
   renderTopicSidebar,
   renderTrends,
   topicsCrowdLegend,
-  type CardList,
   type CardTab,
   type MenuPickerSlot,
   type MetricChartSlot,
@@ -161,11 +161,6 @@ const METRIC_CHART_HEIGHT = 170;
 const FOLDED_CHART_ROOM = 40;
 const MIN_FOLDED_CHART_HEIGHT = 120;
 const DEFAULT_PERIOD = 6;
-const CLOSED_LISTS: Record<CardList, boolean> = {
-  topics: false,
-  connections: false,
-  ranking: false,
-};
 
 /** Nodes and links left by the legend (size window and node types) and the timeline. */
 interface ShownGraph {
@@ -321,6 +316,11 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
 
   @state()
   private _detailsOpen = false;
+  /**
+   * The focus view's first pick has opened the folded details: later picks leave them as the viewer
+   * set them. A new focus view starts over.
+   */
+  private _detailsShownForPick = false;
 
   @state()
   private _period = DEFAULT_PERIOD;
@@ -336,9 +336,6 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
 
   @state()
   private _cardMetricIndex = 0;
-
-  @state()
-  private _cardLists = { ...CLOSED_LISTS };
 
   @state()
   private _layoutWidth = 0;
@@ -465,13 +462,12 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
       this._focusId = null;
       this._detailId = null;
     }
-    // Another node starts on its first metric with the lists closed.
+    // Another node starts on its first metric.
     const cardNodeId = this._detailId ?? this._focusId;
     if (cardNodeId !== this._cardNodeId) {
       this._cardNodeId = cardNodeId;
       this._cardTab = 'statistics';
       this._cardMetricIndex = 0;
-      this._cardLists = { ...CLOSED_LISTS };
     }
   }
 
@@ -499,6 +495,8 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     this.observeOverlays();
     this.fitConnectionsToOverlays();
     this.markMoreConnections();
+    const details = this.shadowRoot?.querySelector<HTMLElement>('.compact-body');
+    if (details) markMoreBelow(details);
     // The panel may have moved: the curves follow once, not on every frame.
     this.scheduleFan();
     if (changed.has('_focusId') && this._focusId) {
@@ -956,6 +954,7 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
   private openFocus(id: string): void {
     this._focusId = id;
     this._detailId = null;
+    this._detailsShownForPick = false;
     this.closeAllTooltips();
     // A node that is a topic shows its own figures.
     if (getNetworkTopics(this.model()).some((topic) => topic.name === id)) this._topicName = id;
@@ -964,6 +963,7 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
   private closeFocus(): void {
     this._focusId = null;
     this._detailId = null;
+    this._detailsShownForPick = false;
     this.closeAllTooltips();
   }
 
@@ -1165,7 +1165,9 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     const mode = this.themeMode();
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
-    const key = [node.id, width, height, mode, this.styleId(), nodes.length, links.length].join('|');
+    // The details open under a narrow view leave it short: the arc headings go, not to be cut.
+    const arcTitles = !(this._layoutWidth > 0 && this._layoutWidth < COMPACT_WIDTH && this._detailsOpen);
+    const key = [node.id, width, height, mode, this.styleId(), nodes.length, links.length, arcTitles].join('|');
     if (canvas.dataset.drawn === key) {
       setFocusViewSelection(canvas, this._detailId);
       setFocusViewTopic(canvas, this.topicNodeIds());
@@ -1182,9 +1184,15 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
       themeMode: mode,
       selectedId: this._detailId,
       topicIds: this.topicNodeIds(),
+      arcTitles,
       measure: createTextMeasure(readThemeFromElement(this).fontFamily),
       onSelect: (id) => {
         this._detailId = id;
+        // The first pick unfolds the details under a narrow view, so its card shows; only once.
+        if (id && !this._detailsShownForPick) {
+          this._detailsShownForPick = true;
+          if (this._layoutWidth > 0 && this._layoutWidth < COMPACT_WIDTH) this._detailsOpen = true;
+        }
       },
       onOpen: (id) => {
         this.openFocus(id);
@@ -1771,7 +1779,9 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
 
     let body: TemplateResult;
     let title: string;
+    let subtitle: string | undefined;
     if (focusNode && detailNode) {
+      subtitle = detailNode.role ?? detailNode.type;
       const topicNames = topics.map((item) => item.name);
       const metrics = detailNode.metrics ?? [];
       const metric = metrics[Math.min(this._cardMetricIndex, metrics.length - 1)];
@@ -1787,7 +1797,6 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
         labels,
         tab: this._cardTab,
         metricIndex: this._cardMetricIndex,
-        open: this._cardLists,
         series: getPeriodSeries(metric?.series ?? [], CARD_CHART_MONTHS),
         chart: this.metricChart,
         onTab: (tab) => {
@@ -1795,9 +1804,6 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
         },
         onMetric: (index) => {
           this._cardMetricIndex = index;
-        },
-        onToggleList: (list) => {
-          this._cardLists = { ...this._cardLists, [list]: !this._cardLists[list] };
         },
         onTopicSelect: (name) => {
           this._topicName = name;
@@ -1838,6 +1844,8 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     if (!compact) return body;
     return renderCompactDetails({
       title,
+      subtitle,
+      fixedHeight: !!focusNode,
       metrics: focusNode ? [] : topic?.metrics,
       open: this._detailsOpen,
       bodyId: `${this._chartId}-details`,

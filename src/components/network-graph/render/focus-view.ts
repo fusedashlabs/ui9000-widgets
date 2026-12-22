@@ -49,6 +49,8 @@ export interface RenderFocusViewOptions {
   selectedId: string | null;
   /** Nodes of the selected topic: the linked nodes outside it dim. None: nothing dims. */
   topicIds?: ReadonlySet<string> | null;
+  /** The "Events:" and "Connections:" headings over the arcs; off, they are left out. Default on. */
+  arcTitles?: boolean;
   measure?: MeasureText;
   /** A linked node picked for the card, or `null`: the centre node's card again. */
   onSelect: (id: string | null) => void;
@@ -213,8 +215,10 @@ export function renderFocusView(container: HTMLElement, options: RenderFocusView
       .attr('fill', colors.title)
       .text(`${text}:`);
   };
-  if (left.length) arcTitle(node.eventsLabel ?? 'Events', cx - radius * 0.39);
-  if (right.length) arcTitle(node.linksLabel ?? 'Connections', cx + radius * 0.45);
+  if (options.arcTitles !== false) {
+    if (left.length) arcTitle(node.eventsLabel ?? 'Events', cx - radius * 0.39);
+    if (right.length) arcTitle(node.linksLabel ?? 'Connections', cx + radius * 0.45);
+  }
 
   // Links between the linked nodes: dotted curves on the right.
   const position = new Map(right.map((item) => [item.id, item]));

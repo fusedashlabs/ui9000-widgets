@@ -35,7 +35,6 @@ export const networkPanelStyles = css`
   .metric-tab,
   .card-tab,
   .card-tile,
-  .view-all,
   .compact-header {
     border: 0;
     padding: 0;
@@ -51,7 +50,6 @@ export const networkPanelStyles = css`
   .metric-tab:focus-visible,
   .card-tab:focus-visible,
   .card-tile:focus-visible,
-  .view-all:focus-visible,
   .compact-header:focus-visible,
   .timeline-track:focus-visible {
     outline: 2px solid var(--graph-accent);
@@ -93,6 +91,14 @@ export const networkPanelStyles = css`
     background: var(--panel-sidebar);
     color: var(--panel-text);
   }
+  /*
+   * A node's card open under the focus view: one height whichever node is picked, the room the view
+   * leaves (it keeps 380px), up to 280px. A short card leaves space under its rows.
+   */
+  .compact-panel[data-fixed] {
+    flex: 1 1 0;
+    max-height: 280px;
+  }
   .compact-header {
     display: flex;
     flex-wrap: wrap;
@@ -115,6 +121,13 @@ export const networkPanelStyles = css`
     white-space: nowrap;
     font-weight: 600;
   }
+  .compact-subtitle {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--panel-muted);
+  }
   .compact-metric {
     flex-shrink: 0;
     color: var(--panel-muted);
@@ -124,16 +137,63 @@ export const networkPanelStyles = css`
     font-weight: 600;
     color: var(--panel-text);
   }
+  /* A little room under the last row, so its end reads as the end of the list. */
   .compact-body {
     display: flex;
     min-height: 0;
+    padding-bottom: 12px;
     overflow-y: auto;
   }
+  /* More rows below the fold: the last 32px fade out, so the details read as scrollable. */
+  .compact-body[data-more] {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
+  }
+  /* As tall as its rows, not the body's height, so the padding comes after the last of them. */
   .compact-body > aside {
     flex: 1 1 auto;
+    align-self: flex-start;
     width: auto;
     min-width: 0;
     overflow: visible;
+  }
+  /*
+   * A node's card folded under a narrow view: its name and role are in the panel's header, so the
+   * card leaves out its own; the lists keep their column names for screen readers only, and their
+   * headings and rows sit closer, so the rows show in the little height there is.
+   */
+  .compact-body .node-card > .card-header {
+    display: none;
+  }
+  .compact-body .node-card > .card-columns,
+  .compact-body .node-card > .card-section:first-child {
+    border-top: 0;
+  }
+  .compact-body .card-section-title {
+    min-height: 32px;
+    padding: 0 14px;
+    font-size: var(--ui9000-font-size-label);
+    line-height: var(--ui9000-line-height-label);
+  }
+  .compact-body .card-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .compact-body .card-table {
+    font-size: var(--ui9000-font-size-label);
+  }
+  .compact-body .card-table td {
+    height: 28px;
+  }
+  .compact-body .card-table td:first-child {
+    width: 24px;
+    padding-left: 14px;
+  }
+  .compact-body .card-table td:last-child {
+    padding-right: 14px;
   }
 
   /* On a see-through background the chart under it shows dimmed and blurred. */
@@ -900,17 +960,6 @@ export const networkPanelStyles = css`
   }
   .card-section-title em {
     font-style: normal;
-    color: var(--graph-accent);
-  }
-  .view-all {
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    border-radius: 4px;
-    font-size: var(--ui9000-font-size-heading);
-    line-height: var(--ui9000-line-height-heading);
-    font-weight: 400;
     color: var(--graph-accent);
   }
   .card-table {

@@ -644,6 +644,27 @@ describe('ui9000-network-graph', () => {
       el.remove();
     });
 
+    it('lists every link on the card, with no button to show more', async () => {
+      const spokes = Array.from({ length: 8 }, (_, index) => ({ id: `s${index}`, label: `Spoke ${index}`, type: 'Office' }));
+      const el = await mount({
+        data: [
+          {
+            nodes: [{ id: 'hub', label: 'Hub', type: 'Office', selected: true }, ...spokes],
+            links: spokes.map((spoke) => ({ source: 'hub', target: spoke.id, type: 'primary' })),
+          },
+        ],
+      });
+      const hub = [...el.shadowRoot.querySelectorAll('g.node')].find((node) => node.textContent?.includes('Hub'));
+      hub?.querySelector('.node-plus')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await el.updateComplete;
+
+      expect(text(el, '.node-card .card-name strong')).toBe('Hub');
+      const rows = el.shadowRoot.querySelectorAll('.node-card section[aria-label="Connections"] tbody tr');
+      expect(rows).toHaveLength(8);
+      expect(el.shadowRoot.querySelector('.view-all')).toBeNull();
+      el.remove();
+    });
+
     it('opens a focus view from the node, with a card for its links', async () => {
       const el = await mount(panelsFixture);
       const plus = el.shadowRoot.querySelector('g.node .node-plus') as SVGElement;
@@ -712,6 +733,55 @@ describe('ui9000-network-graph', () => {
         (item) => `${item.textContent?.trim()}${item.hasAttribute('data-muted') ? ' (muted)' : ''}`,
       );
       expect(items).toEqual(['All topics', 'investment_bank', 'asset_management (muted)']);
+      el.remove();
+    });
+
+    it('unfolds the narrow details on the first pick of a focus view, and leaves them be after', async () => {
+      const el = await mount(panelsFixture);
+      const layout = el.shadowRoot.querySelector('.network-layout') as HTMLElement;
+      Object.defineProperty(layout, 'clientWidth', { value: 600, configurable: true });
+      for (const cb of observed) cb();
+      await flush();
+      await el.updateComplete;
+      const host = el as unknown as { _detailsOpen: boolean };
+      const openView = async (): Promise<void> => {
+        (el.shadowRoot.querySelector('g.node .node-plus') as SVGElement).dispatchEvent(
+          new MouseEvent('click', { bubbles: true }),
+        );
+        await el.updateComplete;
+        const canvas = el.shadowRoot.querySelector('.focus-canvas') as HTMLElement;
+        Object.defineProperty(canvas, 'clientWidth', { value: 600, configurable: true });
+        Object.defineProperty(canvas, 'clientHeight', { value: 480, configurable: true });
+        for (const cb of observed) cb();
+        await flush();
+        await el.updateComplete;
+      };
+      const pick = async (index: number): Promise<void> => {
+        el.shadowRoot.querySelectorAll('.focus-item')[index].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await el.updateComplete;
+      };
+      await openView();
+      expect(host._detailsOpen).toBe(false);
+      await pick(0);
+      expect(host._detailsOpen).toBe(true);
+      // The card's name and role are in the folded panel's header.
+      expect(el.shadowRoot.querySelector('.compact-subtitle')?.textContent?.trim()).toBeTruthy();
+
+      // Folded again by the viewer: the next pick leaves it folded.
+      (el.shadowRoot.querySelector('.compact-header') as HTMLElement).click();
+      await el.updateComplete;
+      expect(host._detailsOpen).toBe(false);
+      await pick(1);
+      expect(host._detailsOpen).toBe(false);
+
+      // A new focus view starts over.
+      (el.shadowRoot.querySelector('.focus-overlay') as HTMLElement).dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+      await el.updateComplete;
+      await openView();
+      await pick(0);
+      expect(host._detailsOpen).toBe(true);
       el.remove();
     });
 

@@ -22,7 +22,7 @@ import {
 import { normalizeNetworkGraphData } from '../lib/normalize.js';
 import { arcAngles, renderFocusView, setFocusViewSelection, setFocusViewTopic } from '../render/focus-view.js';
 import { valueAxis } from '../render/metric-chart.js';
-import { topicsCrowdLegend } from '../element/panels.js';
+import { markMoreBelow, topicsCrowdLegend } from '../element/panels.js';
 
 const graph = normalizeNetworkGraphData({
   nodes: [
@@ -293,6 +293,27 @@ describe('focus view picking', () => {
     expect([picks.length, closed]).toEqual([2, 1]);
   });
 
+  it('leaves out the arc headings when asked', () => {
+    const container = document.createElement('div');
+    const nodes = [
+      { id: 'hub', label: 'Hub', type: 'Bank' },
+      { id: 'in', label: 'In', type: 'Bank' },
+    ];
+    renderFocusView(container, {
+      node: nodes[0],
+      nodes,
+      links: [{ id: '1', source: 'hub', target: 'in', value: 1, type: 'primary' }],
+      width: 800,
+      height: 600,
+      selectedId: null,
+      arcTitles: false,
+      onSelect: () => {},
+      onOpen: () => {},
+      onClose: () => {},
+    });
+    expect(container.querySelector('.focus-arc-title')).toBeNull();
+    expect(container.querySelector('.focus-item')).not.toBeNull();
+  });
 });
 
 describe('topicsCrowdLegend', () => {
@@ -361,5 +382,18 @@ describe('getPeriodSeries at a month end', () => {
   it('keeps the same day when the month has it', () => {
     const series = getPeriodSeries(monthly(['2026-01-30', '2026-01-31', '2026-07-31']), 6);
     expect(series.map((point) => point.date)).toEqual(['2026-01-31', '2026-07-31']);
+  });
+});
+
+describe('markMoreBelow', () => {
+  it('marks a scroll box while rows are left below its fold', () => {
+    const box = document.createElement('div');
+    Object.defineProperty(box, 'clientHeight', { value: 146 });
+    Object.defineProperty(box, 'scrollHeight', { value: 189 });
+    markMoreBelow(box);
+    expect(box.hasAttribute('data-more')).toBe(true);
+    box.scrollTop = 43;
+    markMoreBelow(box);
+    expect(box.hasAttribute('data-more')).toBe(false);
   });
 });

@@ -677,13 +677,10 @@ export function renderTopicSidebar(options: TopicSidebarOptions): TemplateResult
   </aside>`;
 }
 
-/** Rows each list shows until "View all" opens it. */
-const LIST_ROWS = 5;
 export const CARD_CHART_MONTHS = 6;
 const CARD_CHART_HEIGHT = 240;
 const MAX_TILES = 5;
 
-export type CardList = 'topics' | 'connections' | 'ranking';
 export type CardTab = 'statistics' | 'bio';
 
 export interface NodeDetailsOptions {
@@ -700,30 +697,12 @@ export interface NodeDetailsOptions {
   labels?: NetworkLabels;
   tab: CardTab;
   metricIndex: number;
-  open: Record<CardList, boolean>;
   series: PeriodPoint[];
   chart: MetricChartSlot;
   onTab: (tab: CardTab) => void;
   onMetric: (index: number) => void;
-  onToggleList: (list: CardList) => void;
   onTopicSelect: (name: string) => void;
   onNodeSelect: (id: string) => void;
-}
-
-function viewAll(open: boolean, onToggle: () => void): TemplateResult {
-  return html`<button type="button" class="view-all" aria-expanded=${open} @click=${onToggle}>
-    ${open ? 'Show less' : 'View all'}
-    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-      <path
-        d=${open ? 'M12 7H2M6 3 2 7l4 4' : 'M2 7h10M8 3l4 4-4 4'}
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.3"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
-    </svg>
-  </button>`;
 }
 
 /** Enter or Space on a row does what a click does. */
@@ -745,16 +724,14 @@ const avatar = (name: string, large = false): TemplateResult =>
  */
 export function renderNodeDetails(options: NodeDetailsOptions): TemplateResult {
   const { node, connections, topics, topicName, ranking, connectionsOf, labels } = options;
-  const { tab, metricIndex, open, series, chart } = options;
-  const { onTab, onMetric, onToggleList, onTopicSelect, onNodeSelect } = options;
+  const { tab, metricIndex, series, chart } = options;
+  const { onTab, onMetric, onTopicSelect, onNodeSelect } = options;
   const name = node.label;
   const metrics = (node.metrics ?? []).slice(0, MAX_TILES);
   const hasBio = !!node.bio?.trim();
   const metric = metrics[Math.min(metricIndex, metrics.length - 1)];
   const showTabs = metrics.length > 0 || hasBio;
   const currentTab: CardTab = tab === 'bio' && hasBio ? 'bio' : 'statistics';
-  const visible = <T,>(rows: T[], list: CardList): T[] =>
-    open[list] ? rows : rows.slice(0, LIST_ROWS);
   const linksTitle = node.linksLabel ?? 'Connections';
   const rankingTitle = labels?.ranking
     ? topicName
@@ -837,9 +814,6 @@ export function renderNodeDetails(options: NodeDetailsOptions): TemplateResult {
             ? html`<section class="card-section" aria-label="Topics">
                 <h3 class="card-section-title">
                   <span>Topics</span>
-                  ${topics.length > LIST_ROWS
-                    ? viewAll(open.topics, () => onToggleList('topics'))
-                    : nothing}
                 </h3>
                 <table class="card-table">
                   <thead>
@@ -849,7 +823,7 @@ export function renderNodeDetails(options: NodeDetailsOptions): TemplateResult {
                     </tr>
                   </thead>
                   <tbody>
-                    ${visible(topics, 'topics').map((topic, index) => {
+                    ${topics.map((topic, index) => {
                       const active = topic === topicName;
                       return html`<tr
                         class="card-row"
@@ -873,9 +847,6 @@ export function renderNodeDetails(options: NodeDetailsOptions): TemplateResult {
             ? html`<section class="card-section" aria-label=${linksTitle}>
                 <h3 class="card-section-title">
                   <span>${linksTitle}</span>
-                  ${connections.length > LIST_ROWS
-                    ? viewAll(open.connections, () => onToggleList('connections'))
-                    : nothing}
                 </h3>
                 <table class="card-table">
                   <thead>
@@ -888,7 +859,7 @@ export function renderNodeDetails(options: NodeDetailsOptions): TemplateResult {
                     </tr>
                   </thead>
                   <tbody>
-                    ${visible(connections, 'connections').map(
+                    ${connections.map(
                       (item, index) => html`<tr
                         class="card-row"
                         tabindex="0"
@@ -925,9 +896,6 @@ export function renderNodeDetails(options: NodeDetailsOptions): TemplateResult {
                   ? html`Ranking on <em>${topicName}</em>`
                   : 'Ranking'}
             </span>
-            ${ranking.length > LIST_ROWS
-              ? viewAll(open.ranking, () => onToggleList('ranking'))
-              : nothing}
           </h3>
           <table class="card-table">
             <thead>
@@ -939,7 +907,7 @@ export function renderNodeDetails(options: NodeDetailsOptions): TemplateResult {
               </tr>
             </thead>
             <tbody>
-              ${visible(ranking, 'ranking').map(
+              ${ranking.map(
                 (row, index) => html`<tr>
                   <td>${index + 1}</td>
                   <td class="card-name-cell" title=${row.name}>
@@ -965,6 +933,10 @@ export function renderNodeDetails(options: NodeDetailsOptions): TemplateResult {
 export interface CompactDetailsOptions {
   /** Topic or node the details are about. */
   title: string;
+  /** Beside the title: a node's role or type, where its card leaves out its own name. */
+  subtitle?: string;
+  /** Open, it keeps one height whatever it holds (a node's card, picked after another). */
+  fixedHeight?: boolean;
   /** Shown next to the title while folded. */
   metrics?: TopicMetric[];
   open: boolean;
@@ -973,10 +945,15 @@ export interface CompactDetailsOptions {
   onToggle: () => void;
 }
 
+/** Marks a scroll box that has more below its fold, so its foot fades (see `.compact-body`). */
+export function markMoreBelow(box: HTMLElement): void {
+  box.toggleAttribute('data-more', box.scrollTop + box.clientHeight < box.scrollHeight - 1);
+}
+
 /** The details column of a narrow widget: under the graph, folded to one line until opened. */
 export function renderCompactDetails(options: CompactDetailsOptions): TemplateResult {
-  const { title, metrics = [], open, bodyId, body, onToggle } = options;
-  return html`<section class="compact-panel">
+  const { title, subtitle, metrics = [], open, bodyId, body, onToggle, fixedHeight } = options;
+  return html`<section class="compact-panel" ?data-fixed=${open && fixedHeight}>
     <button
       type="button"
       class="compact-header"
@@ -986,13 +963,20 @@ export function renderCompactDetails(options: CompactDetailsOptions): TemplateRe
     >
       ${chevron(!open)}
       <span class="compact-title" title=${title}>${title}</span>
+      ${subtitle ? html`<span class="compact-subtitle">${subtitle}</span>` : nothing}
       ${metrics.slice(0, 3).map(
         (metric) => html`<span class="compact-metric">
           ${metric.label} <b>${formatMetricValue(metric.value, metric.unit)}</b>
         </span>`,
       )}
     </button>
-    ${open ? html`<div class="compact-body" id=${bodyId}>${body}</div>` : nothing}
+    ${open ? html`<div
+          class="compact-body"
+          id=${bodyId}
+          @scroll=${(event: Event) => markMoreBelow(event.currentTarget as HTMLElement)}
+        >
+          ${body}
+        </div>` : nothing}
   </section>`;
 }
 

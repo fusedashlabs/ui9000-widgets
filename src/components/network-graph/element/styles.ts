@@ -2,6 +2,8 @@ import { css } from 'lit';
 
 export const networkGraphStyles = css`
   :host {
+    /* How far the controls, the legend, the trends and the connections list sit from the stage's edges. */
+    --graph-edge: 8px;
     display: block;
     position: relative;
     width: 100%;
@@ -50,8 +52,8 @@ export const networkGraphStyles = css`
   }
   .view-toggle {
     position: absolute;
-    top: 12px;
-    left: 12px;
+    top: var(--graph-edge);
+    left: var(--graph-edge);
     z-index: 3;
     display: inline-flex;
     gap: 2px;
@@ -87,8 +89,8 @@ export const networkGraphStyles = css`
   }
   .zoom-controls {
     position: absolute;
-    top: 12px;
-    right: 12px;
+    top: var(--graph-edge);
+    right: var(--graph-edge);
     z-index: 3;
     display: flex;
     align-items: center;
@@ -209,7 +211,7 @@ export const networkGraphStyles = css`
     position: absolute;
     top: 64px;
     bottom: 64px;
-    right: 24px;
+    right: var(--graph-edge);
     /* As wide as its widest row; longer names wrap at the cap. */
     width: max-content;
     max-width: 250px;
@@ -220,7 +222,7 @@ export const networkGraphStyles = css`
   }
   .connections-panel[data-side='left'] {
     right: auto;
-    left: 24px;
+    left: var(--graph-edge);
   }
   .connections-box {
     position: relative;
@@ -237,7 +239,7 @@ export const networkGraphStyles = css`
   .connections-box::before {
     content: '';
     position: absolute;
-    inset: -32px -24px -32px -96px;
+    inset: -32px calc(-1 * var(--graph-edge)) -32px -96px;
     z-index: 1;
     pointer-events: none;
     opacity: calc(2 / 3);
@@ -250,7 +252,7 @@ export const networkGraphStyles = css`
     opacity: 1;
   }
   [data-side='left'] .connections-box::before {
-    inset: -32px -96px -32px -24px;
+    inset: -32px -96px -32px calc(-1 * var(--graph-edge));
     background: linear-gradient(to left, transparent, var(--connections-fade) 96px);
   }
   .connections-title,
@@ -448,12 +450,12 @@ export const networkGraphStyles = css`
   /* Overlay — same layout as map-chart bubble legend. */
   .graph-legend {
     position: absolute;
-    right: 16px;
-    bottom: 16px;
+    right: var(--graph-edge);
+    bottom: var(--graph-edge);
     z-index: 10;
     width: max-content;
     min-width: 200px;
-    max-width: calc(100% - 32px);
+    max-width: calc(100% - 2 * var(--graph-edge));
     max-height: 50%;
     display: flex;
     flex-direction: column;

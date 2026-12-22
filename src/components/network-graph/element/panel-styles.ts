@@ -59,7 +59,7 @@ export const networkPanelStyles = css`
   }
   .data-control {
     position: absolute;
-    top: 12px;
+    top: var(--graph-edge);
     left: 50%;
     z-index: 4;
     display: flex;
@@ -139,12 +139,13 @@ export const networkPanelStyles = css`
   /* On a see-through background the chart under it shows dimmed and blurred. */
   .trends-dock {
     position: absolute;
-    left: 12px;
-    bottom: 12px;
+    left: var(--graph-edge);
+    bottom: var(--graph-edge);
     z-index: 4;
     width: 292px;
-    max-width: calc(100% - 24px);
-    max-height: calc(100% - 84px);
+    max-width: calc(100% - 2 * var(--graph-edge));
+    /* Clear of the controls along the top. */
+    max-height: calc(100% - 2 * var(--graph-edge) - 60px);
     display: flex;
     flex-direction: column;
     padding: 8px 4px 4px 10px;

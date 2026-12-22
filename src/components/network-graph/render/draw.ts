@@ -740,15 +740,51 @@ export function isResetViewEvent(event: { metaKey?: boolean; altKey?: boolean })
   return !!event.metaKey || !!event.altKey;
 }
 
-/** Zooms around the centre of the canvas; `factor` > 1 zooms in. */
-export function zoomNetworkGraph(container: HTMLElement, factor: number): void {
-  const state = GRAPHS.get(container);
-  if (state) select(state.svg).call(state.zoomBehavior.scaleBy, factor);
-}
-
 const PAN_MS = 320;
+const ZOOM_MS = 320;
 const RESET_VIEW_MS = 450;
 const PAN_FRAMES = new WeakMap<HTMLElement, number>();
+/** A zoom under way: its frame, and the share of its factor still to come. */
+const ZOOMS = new WeakMap<HTMLElement, { frame: number; left: number }>();
+
+/**
+ * Zooms around the centre of the canvas, eased as a reset is; `factor` > 1 zooms in. At once when
+ * motion is off. A zoom under way hands on what it had left, so quick clicks add up; a pan or reset
+ * that starts meanwhile drops it.
+ */
+export function zoomNetworkGraph(container: HTMLElement, factor: number): void {
+  const state = GRAPHS.get(container);
+  if (!state) return;
+  const by = (share: number): void => {
+    select(state.svg).call(state.zoomBehavior.scaleBy, share);
+  };
+  const running = ZOOMS.get(container);
+  const total = running && running.frame === PAN_FRAMES.get(container) ? factor * running.left : factor;
+  cancelAnimationFrame(PAN_FRAMES.get(container) ?? 0);
+  ZOOMS.delete(container);
+  const { enabled, speed } = motionSettings();
+  if (!enabled) {
+    by(total);
+    return;
+  }
+  const duration = ZOOM_MS / speed;
+  const start = performance.now();
+  let done = 0;
+  const step = (now: number): void => {
+    const t = Math.min(1, Math.max(0, now - start) / duration);
+    const eased = 1 - (1 - t) ** 3;
+    by(total ** (eased - done));
+    done = eased;
+    if (t < 1) {
+      const frame = requestAnimationFrame(step);
+      PAN_FRAMES.set(container, frame);
+      ZOOMS.set(container, { frame, left: total ** (1 - done) });
+    } else ZOOMS.delete(container);
+  };
+  const frame = requestAnimationFrame(step);
+  PAN_FRAMES.set(container, frame);
+  ZOOMS.set(container, { frame, left: total });
+}
 
 /**
  * Slides the graph by `dx`, `dy` screen pixels, eased, as a pan would (overlays follow
@@ -777,7 +813,7 @@ export function panNetworkGraph(container: HTMLElement, dx: number, dy: number, 
   const start = performance.now();
   let done = 0;
   const step = (now: number): void => {
-    const t = Math.min(1, (now - start) / duration);
+    const t = Math.min(1, Math.max(0, now - start) / duration);
     const eased = 1 - (1 - t) ** 3;
     by(eased - done);
     done = eased;
@@ -1123,17 +1159,17 @@ export function renderNetworkGraph(
       >;
       const badgeX = widest / 2 + EXPAND_BADGE.radius + 6;
       const badgeY = fontSize * CAP_MIDDLE;
-      // One box under the name, its value and the gap to the badge, so the pointer can cross the gaps
-      // between them without the badge fading.
+      // One box under the name, its value, the gap to the badge and the whole badge, so the pointer
+      // can cross the gaps between them without the badge fading.
       const halfWidth = Math.max(widest, value ? measure(value, valueFontSize) : 0) / 2;
       const top = Math.min(0, badgeY - EXPAND_BADGE.radius);
-      const bottom = lines.length * lineHeight + (value ? valueFontSize : 0);
+      const bottom = Math.max(lines.length * lineHeight + (value ? valueFontSize : 0), badgeY + EXPAND_BADGE.radius);
       label
         .insert('rect', ':first-child')
         .attr('class', 'node-label-hit')
         .attr('x', -halfWidth)
         .attr('y', top)
-        .attr('width', halfWidth + badgeX)
+        .attr('width', halfWidth + badgeX + EXPAND_BADGE.radius)
         .attr('height', bottom - top)
         .attr('fill', 'transparent')
         .style('pointer-events', 'all');
@@ -1588,7 +1624,7 @@ export function renderNetworkGraph(
     const duration = RESET_VIEW_MS / speed;
     const start = performance.now();
     const step = (now: number): void => {
-      const t = Math.min(1, (now - start) / duration);
+      const t = Math.min(1, Math.max(0, now - start) / duration);
       apply(1 - (1 - t) ** 3);
       if (t < 1) PAN_FRAMES.set(container, requestAnimationFrame(step));
       else finish();

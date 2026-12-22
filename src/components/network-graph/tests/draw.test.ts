@@ -311,8 +311,10 @@ describe('selection', () => {
     expect(expand.getAttribute('aria-label')).toBe('Expand label');
     // One box under the name, its value and the gap to the badge, so the pointer can cross to it.
     const hit = label().querySelector('.node-label-hit') as SVGRectElement;
+    // To the badge's far edge, not its middle.
     expect(Number(hit.getAttribute('x')) + Number(hit.getAttribute('width'))).toBeGreaterThanOrEqual(
-      Number(expand.getAttribute('transform')!.match(/translate\(([-\d.]+)/)![1]),
+      Number(expand.getAttribute('transform')!.match(/translate\(([-\d.]+)/)![1]) +
+        Number(expand.querySelector('circle')!.getAttribute('r')),
     );
     // Shown by the name and value, not the node.
     area.dispatchEvent(new MouseEvent('mouseenter'));

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **advanced-sankey-chart** (`ui9000-advanced-sankey-chart`, Figma 15606:52881): a column Sankey where each column has a dimension picker and an All filter, gradient node bars captioned with share and value, translucent ribbons, and grey "muted" nodes and flows. Takes a graph (`columns`, `dimensions`, `nodes`, `links`), a plain link list, or FuseDash rows (`arrangeBy` + `display`). With `editable` it emits `column-change`, `column-filter`, `column-add`, `column-remove` and `node-select`. Also at `@fusedashlabs/widgets/advanced-sankey-chart` and `/lazy/advanced-sankey-chart`.
+
 ## 0.13.0 — 2026-12-22
 
 ### Added

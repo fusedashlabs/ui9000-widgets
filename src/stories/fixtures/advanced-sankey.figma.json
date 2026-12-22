@@ -1,0 +1,533 @@
+{
+  "valueLabel": "Accounts",
+  "dimensions": [
+    {
+      "value": "source",
+      "label": "Source"
+    },
+    {
+      "value": "segment",
+      "label": "Segment"
+    },
+    {
+      "value": "product",
+      "label": "Product"
+    },
+    {
+      "value": "stage",
+      "label": "Stage"
+    },
+    {
+      "value": "outcome",
+      "label": "Outcome"
+    }
+  ],
+  "columns": [
+    {
+      "dimension": "source",
+      "label": "Source"
+    },
+    {
+      "dimension": "segment",
+      "label": "Segment"
+    },
+    {
+      "dimension": "product",
+      "label": "Product"
+    },
+    {
+      "dimension": "stage",
+      "label": "Stage"
+    },
+    {
+      "dimension": "outcome",
+      "label": "Outcome"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "c0-all-visitors",
+      "label": "All visitors",
+      "column": 0
+    },
+    {
+      "id": "c1-returning",
+      "label": "Returning",
+      "column": 1
+    },
+    {
+      "id": "c1-new",
+      "label": "New",
+      "column": 1
+    },
+    {
+      "id": "c2-core",
+      "label": "Core",
+      "column": 2
+    },
+    {
+      "id": "c2-analytics",
+      "label": "Analytics",
+      "column": 2
+    },
+    {
+      "id": "c2-automation",
+      "label": "Automation",
+      "column": 2
+    },
+    {
+      "id": "c2-billing",
+      "label": "Billing",
+      "column": 2
+    },
+    {
+      "id": "c2-support",
+      "label": "Support",
+      "column": 2
+    },
+    {
+      "id": "c2-legacy",
+      "label": "Legacy",
+      "column": 2,
+      "muted": true
+    },
+    {
+      "id": "c3-trial",
+      "label": "Trial",
+      "column": 3
+    },
+    {
+      "id": "c3-onboarding",
+      "label": "Onboarding",
+      "column": 3
+    },
+    {
+      "id": "c3-active",
+      "label": "Active",
+      "column": 3
+    },
+    {
+      "id": "c3-expansion",
+      "label": "Expansion",
+      "column": 3
+    },
+    {
+      "id": "c3-paused",
+      "label": "Paused",
+      "column": 3
+    },
+    {
+      "id": "c3-churn-risk",
+      "label": "Churn risk",
+      "column": 3,
+      "muted": true
+    },
+    {
+      "id": "c4-renewed",
+      "label": "Renewed",
+      "column": 4
+    },
+    {
+      "id": "c4-upgraded",
+      "label": "Upgraded",
+      "column": 4
+    },
+    {
+      "id": "c4-downgraded",
+      "label": "Downgraded",
+      "column": 4
+    },
+    {
+      "id": "c4-lost",
+      "label": "Lost",
+      "column": 4,
+      "muted": true
+    }
+  ],
+  "links": [
+    {
+      "source": "c0-all-visitors",
+      "target": "c1-returning",
+      "value": 151
+    },
+    {
+      "source": "c0-all-visitors",
+      "target": "c1-new",
+      "value": 133
+    },
+    {
+      "source": "c1-returning",
+      "target": "c2-core",
+      "value": 15
+    },
+    {
+      "source": "c1-returning",
+      "target": "c2-analytics",
+      "value": 58
+    },
+    {
+      "source": "c1-returning",
+      "target": "c2-automation",
+      "value": 9
+    },
+    {
+      "source": "c1-returning",
+      "target": "c2-billing",
+      "value": 32
+    },
+    {
+      "source": "c1-returning",
+      "target": "c2-support",
+      "value": 22
+    },
+    {
+      "source": "c1-returning",
+      "target": "c2-legacy",
+      "value": 15,
+      "muted": true
+    },
+    {
+      "source": "c1-new",
+      "target": "c2-core",
+      "value": 25
+    },
+    {
+      "source": "c1-new",
+      "target": "c2-analytics",
+      "value": 35
+    },
+    {
+      "source": "c1-new",
+      "target": "c2-automation",
+      "value": 13
+    },
+    {
+      "source": "c1-new",
+      "target": "c2-billing",
+      "value": 13
+    },
+    {
+      "source": "c1-new",
+      "target": "c2-support",
+      "value": 33
+    },
+    {
+      "source": "c1-new",
+      "target": "c2-legacy",
+      "value": 14,
+      "muted": true
+    },
+    {
+      "source": "c2-core",
+      "target": "c3-trial",
+      "value": 5
+    },
+    {
+      "source": "c2-core",
+      "target": "c3-onboarding",
+      "value": 8
+    },
+    {
+      "source": "c2-core",
+      "target": "c3-active",
+      "value": 5
+    },
+    {
+      "source": "c2-core",
+      "target": "c3-expansion",
+      "value": 12
+    },
+    {
+      "source": "c2-core",
+      "target": "c3-paused",
+      "value": 4
+    },
+    {
+      "source": "c2-core",
+      "target": "c3-churn-risk",
+      "value": 6,
+      "muted": true
+    },
+    {
+      "source": "c2-analytics",
+      "target": "c3-trial",
+      "value": 13
+    },
+    {
+      "source": "c2-analytics",
+      "target": "c3-onboarding",
+      "value": 16
+    },
+    {
+      "source": "c2-analytics",
+      "target": "c3-active",
+      "value": 15
+    },
+    {
+      "source": "c2-analytics",
+      "target": "c3-expansion",
+      "value": 26
+    },
+    {
+      "source": "c2-analytics",
+      "target": "c3-paused",
+      "value": 8
+    },
+    {
+      "source": "c2-analytics",
+      "target": "c3-churn-risk",
+      "value": 15,
+      "muted": true
+    },
+    {
+      "source": "c2-automation",
+      "target": "c3-trial",
+      "value": 2
+    },
+    {
+      "source": "c2-automation",
+      "target": "c3-onboarding",
+      "value": 5
+    },
+    {
+      "source": "c2-automation",
+      "target": "c3-active",
+      "value": 3
+    },
+    {
+      "source": "c2-automation",
+      "target": "c3-expansion",
+      "value": 8
+    },
+    {
+      "source": "c2-automation",
+      "target": "c3-paused",
+      "value": 2
+    },
+    {
+      "source": "c2-automation",
+      "target": "c3-churn-risk",
+      "value": 2,
+      "muted": true
+    },
+    {
+      "source": "c2-billing",
+      "target": "c3-trial",
+      "value": 5
+    },
+    {
+      "source": "c2-billing",
+      "target": "c3-onboarding",
+      "value": 9
+    },
+    {
+      "source": "c2-billing",
+      "target": "c3-active",
+      "value": 5
+    },
+    {
+      "source": "c2-billing",
+      "target": "c3-expansion",
+      "value": 17
+    },
+    {
+      "source": "c2-billing",
+      "target": "c3-paused",
+      "value": 5
+    },
+    {
+      "source": "c2-billing",
+      "target": "c3-churn-risk",
+      "value": 4,
+      "muted": true
+    },
+    {
+      "source": "c2-support",
+      "target": "c3-trial",
+      "value": 6
+    },
+    {
+      "source": "c2-support",
+      "target": "c3-onboarding",
+      "value": 12
+    },
+    {
+      "source": "c2-support",
+      "target": "c3-active",
+      "value": 6
+    },
+    {
+      "source": "c2-support",
+      "target": "c3-expansion",
+      "value": 20
+    },
+    {
+      "source": "c2-support",
+      "target": "c3-paused",
+      "value": 4
+    },
+    {
+      "source": "c2-support",
+      "target": "c3-churn-risk",
+      "value": 7,
+      "muted": true
+    },
+    {
+      "source": "c2-legacy",
+      "target": "c3-trial",
+      "value": 3
+    },
+    {
+      "source": "c2-legacy",
+      "target": "c3-onboarding",
+      "value": 5
+    },
+    {
+      "source": "c2-legacy",
+      "target": "c3-active",
+      "value": 4
+    },
+    {
+      "source": "c2-legacy",
+      "target": "c3-expansion",
+      "value": 10
+    },
+    {
+      "source": "c2-legacy",
+      "target": "c3-paused",
+      "value": 3
+    },
+    {
+      "source": "c2-legacy",
+      "target": "c3-churn-risk",
+      "value": 4,
+      "muted": true
+    },
+    {
+      "source": "c3-trial",
+      "target": "c4-renewed",
+      "value": 7
+    },
+    {
+      "source": "c3-trial",
+      "target": "c4-upgraded",
+      "value": 9
+    },
+    {
+      "source": "c3-trial",
+      "target": "c4-downgraded",
+      "value": 12
+    },
+    {
+      "source": "c3-trial",
+      "target": "c4-lost",
+      "value": 6,
+      "muted": true
+    },
+    {
+      "source": "c3-onboarding",
+      "target": "c4-renewed",
+      "value": 13
+    },
+    {
+      "source": "c3-onboarding",
+      "target": "c4-upgraded",
+      "value": 25
+    },
+    {
+      "source": "c3-onboarding",
+      "target": "c4-downgraded",
+      "value": 12
+    },
+    {
+      "source": "c3-onboarding",
+      "target": "c4-lost",
+      "value": 5,
+      "muted": true
+    },
+    {
+      "source": "c3-active",
+      "target": "c4-renewed",
+      "value": 6
+    },
+    {
+      "source": "c3-active",
+      "target": "c4-upgraded",
+      "value": 18
+    },
+    {
+      "source": "c3-active",
+      "target": "c4-downgraded",
+      "value": 10
+    },
+    {
+      "source": "c3-active",
+      "target": "c4-lost",
+      "value": 4,
+      "muted": true
+    },
+    {
+      "source": "c3-expansion",
+      "target": "c4-renewed",
+      "value": 28
+    },
+    {
+      "source": "c3-expansion",
+      "target": "c4-upgraded",
+      "value": 28
+    },
+    {
+      "source": "c3-expansion",
+      "target": "c4-downgraded",
+      "value": 28
+    },
+    {
+      "source": "c3-expansion",
+      "target": "c4-lost",
+      "value": 9,
+      "muted": true
+    },
+    {
+      "source": "c3-paused",
+      "target": "c4-renewed",
+      "value": 9
+    },
+    {
+      "source": "c3-paused",
+      "target": "c4-upgraded",
+      "value": 8
+    },
+    {
+      "source": "c3-paused",
+      "target": "c4-downgraded",
+      "value": 6
+    },
+    {
+      "source": "c3-paused",
+      "target": "c4-lost",
+      "value": 3,
+      "muted": true
+    },
+    {
+      "source": "c3-churn-risk",
+      "target": "c4-renewed",
+      "value": 14
+    },
+    {
+      "source": "c3-churn-risk",
+      "target": "c4-upgraded",
+      "value": 14
+    },
+    {
+      "source": "c3-churn-risk",
+      "target": "c4-downgraded",
+      "value": 6
+    },
+    {
+      "source": "c3-churn-risk",
+      "target": "c4-lost",
+      "value": 4,
+      "muted": true
+    }
+  ]
+}

@@ -61,6 +61,10 @@ const entries = {
     __dirname,
     'src/components/sankey-chart/index.ts',
   ),
+  'components/advanced-sankey-chart/index': resolve(
+    __dirname,
+    'src/components/advanced-sankey-chart/index.ts',
+  ),
   'components/flow-sankey-chart/index': resolve(
     __dirname,
     'src/components/flow-sankey-chart/index.ts',
@@ -218,6 +222,10 @@ const entries = {
   'lazy/violin-chart': resolve(__dirname, 'src/lazy/violin-chart.ts'),
   'lazy/waterfall-chart': resolve(__dirname, 'src/lazy/waterfall-chart.ts'),
   'lazy/sankey-chart': resolve(__dirname, 'src/lazy/sankey-chart.ts'),
+  'lazy/advanced-sankey-chart': resolve(
+    __dirname,
+    'src/lazy/advanced-sankey-chart.ts',
+  ),
   'lazy/flow-sankey-chart': resolve(
     __dirname,
     'src/lazy/flow-sankey-chart.ts',

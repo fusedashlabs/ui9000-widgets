@@ -651,6 +651,9 @@ export const networkPanelStyles = css`
   .picker-menu .menu-item {
     white-space: nowrap;
   }
+  .picker-menu .menu-item[data-muted] {
+    opacity: 0.45;
+  }
   .picker-menu .menu-item[aria-selected='true'] {
     font-weight: 600;
     background: var(--panel-tab);

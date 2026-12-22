@@ -65,7 +65,12 @@ import {
   updateNetworkGraphVisibility,
   zoomNetworkGraph,
 } from '../render/draw.js';
-import { renderFocusView, setFocusViewSelection } from '../render/focus-view.js';
+import {
+  focusLinkedNodes,
+  renderFocusView,
+  setFocusViewSelection,
+  setFocusViewTopic,
+} from '../render/focus-view.js';
 import { renderMetricChart } from '../render/metric-chart.js';
 import { networkPanelStyles } from './panel-styles.js';
 import {
@@ -1163,6 +1168,7 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     const key = [node.id, width, height, mode, this.styleId(), nodes.length, links.length].join('|');
     if (canvas.dataset.drawn === key) {
       setFocusViewSelection(canvas, this._detailId);
+      setFocusViewTopic(canvas, this.topicNodeIds());
       return;
     }
     canvas.dataset.drawn = key;
@@ -1175,6 +1181,7 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
       height,
       themeMode: mode,
       selectedId: this._detailId,
+      topicIds: this.topicNodeIds(),
       measure: createTextMeasure(readThemeFromElement(this).fontFamily),
       onSelect: (id) => {
         this._detailId = id;
@@ -1842,6 +1849,17 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
   }
 
   private renderFocus(model: NetworkGraphModel, topics: NetworkTopic[], node: NetworkNode) {
+    // Only the topics of the linked nodes in view: another would dim them all. The selected topic
+    // stays, faded when none of them is in it, so the picker still shows what is picked.
+    const { nodes, links } = this.shownGraph();
+    const linked = focusLinkedNodes(node, nodes, links);
+    const muted = new Set<string>();
+    const offered = topics.filter((topic) => {
+      if (linked.some((item) => inTopic(item, topic.name))) return true;
+      if (topic.name !== this._topicName) return false;
+      muted.add(topic.name);
+      return true;
+    });
     return html`<div
       class="focus-overlay"
       tabindex="-1"
@@ -1853,7 +1871,8 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
     >
       ${renderFocusHeader({
         node,
-        topicNames: topics.map((topic) => topic.name),
+        topicNames: offered.map((topic) => topic.name),
+        mutedTopics: muted,
         topicName: this._topicName,
         topicLabel: model.labels?.topic,
         picker: this.menuPicker,

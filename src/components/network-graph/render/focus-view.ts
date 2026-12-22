@@ -27,6 +27,8 @@ const ANCHOR_DOT = 2.5;
 /** The curve of a linked node ends left of its ring. */
 const ANCHOR_OFFSET = ITEM_DOT + 3;
 const HIT_HEIGHT = 22;
+/** A linked node outside the selected topic, with its curves, as the main graph dims what is not in it. */
+const OFF_TOPIC_OPACITY = 0.3;
 
 interface Item {
   id: string;
@@ -45,8 +47,11 @@ export interface RenderFocusViewOptions {
   themeMode?: 'light' | 'dark';
   /** Linked node shown in the card next to the view. */
   selectedId: string | null;
+  /** Nodes of the selected topic: the linked nodes outside it dim. None: nothing dims. */
+  topicIds?: ReadonlySet<string> | null;
   measure?: MeasureText;
-  onSelect: (id: string) => void;
+  /** A linked node picked for the card, or `null`: the centre node's card again. */
+  onSelect: (id: string | null) => void;
   /** Opens the focus view of another node. */
   onOpen: (id: string) => void;
   onClose: () => void;
@@ -56,12 +61,37 @@ export interface RenderFocusViewOptions {
 }
 
 const SELECTIONS = new WeakMap<HTMLElement, (id: string | null) => void>();
+const TOPICS = new WeakMap<HTMLElement, (ids: ReadonlySet<string> | null) => void>();
+
+/** A topic picked in place: the linked nodes outside it dim, the view stays. */
+export function setFocusViewTopic(container: HTMLElement, ids: ReadonlySet<string> | null): boolean {
+  const paint = TOPICS.get(container);
+  paint?.(ids);
+  return !!paint;
+}
 
 /** Picks a linked node in place: the view stays, with keyboard focus where it was. */
 export function setFocusViewSelection(container: HTMLElement, id: string | null): boolean {
   const paint = SELECTIONS.get(container);
   paint?.(id);
   return !!paint;
+}
+
+/** The linked nodes the focus view shows: the strongest links first, up to its limit, then in name order. */
+export function focusLinkedNodes(node: NetworkNode, nodes: NetworkNode[], links: NetworkLink[]): NetworkNode[] {
+  const byId = new Map(nodes.map((item) => [item.id, item]));
+  const weights = new Map<string, number>();
+  for (const { source, target, value } of links) {
+    const other = source === node.id ? target : target === node.id ? source : null;
+    if (other && other !== node.id && byId.has(other)) {
+      weights.set(other, (weights.get(other) ?? 0) + (Number(value) || 0));
+    }
+  }
+  return Array.from(weights)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, MAX_ITEMS)
+    .map(([id]) => byId.get(id) as NetworkNode)
+    .sort((a, b) => a.label.localeCompare(b.label));
 }
 
 export function arcAngles(count: number): number[] {
@@ -96,6 +126,7 @@ export function renderFocusView(container: HTMLElement, options: RenderFocusView
   const colors = graphFocusColors(themeMode);
   const accent = colors.accent;
   let selectedId = options.selectedId;
+  let topicIds = options.topicIds ?? null;
 
   container.replaceChildren();
   if (!width || !height) return;
@@ -107,20 +138,7 @@ export function renderFocusView(container: HTMLElement, options: RenderFocusView
   const cy = height / 2;
   const radius = Math.max(120, Math.min(height * 0.36, width / 2 - SIDE_ROOM));
 
-  // Linked nodes, strongest link first, then top to bottom in name order.
-  const byId = new Map(nodes.map((item) => [item.id, item]));
-  const weights = new Map<string, number>();
-  for (const { source, target, value } of links) {
-    const other = source === node.id ? target : target === node.id ? source : null;
-    if (other && other !== node.id && byId.has(other)) {
-      weights.set(other, (weights.get(other) ?? 0) + (Number(value) || 0));
-    }
-  }
-  const neighbours = Array.from(weights)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, MAX_ITEMS)
-    .map(([id]) => byId.get(id) as NetworkNode)
-    .sort((a, b) => a.label.localeCompare(b.label));
+  const neighbours = focusLinkedNodes(node, nodes, links);
 
   const place = (angle: number, side: 1 | -1): { x: number; y: number } => {
     const rad = (angle * Math.PI) / 180;
@@ -146,7 +164,11 @@ export function renderFocusView(container: HTMLElement, options: RenderFocusView
     .attr('height', height)
     .style('display', 'block')
     .style('position', 'absolute')
-    .style('inset', '0');
+    .style('inset', '0')
+    // A click on empty space lets go of the picked node: the card shows the centre node again.
+    .on('click', () => {
+      if (selectedId) onSelect(null);
+    });
 
   // Dashed ring the items sit on, with cross ticks, and the halo around the centre.
   svg
@@ -196,6 +218,7 @@ export function renderFocusView(container: HTMLElement, options: RenderFocusView
 
   // Links between the linked nodes: dotted curves on the right.
   const position = new Map(right.map((item) => [item.id, item]));
+  const between: { source: string; target: string; path: Selection<SVGPathElement, unknown, null, undefined> }[] = [];
   for (const { source, target } of links) {
     const a = position.get(source);
     const b = position.get(target);
@@ -203,14 +226,15 @@ export function renderFocusView(container: HTMLElement, options: RenderFocusView
     const ax = a.x - ANCHOR_OFFSET;
     const bx = b.x - ANCHOR_OFFSET;
     const bulge = 30 + Math.abs(a.y - b.y) * 0.35;
-    svg
+    const path = svg
       .append('path')
       .attr('class', 'focus-between')
       .attr('d', `M${ax} ${a.y} C${ax - bulge} ${a.y} ${bx - bulge} ${b.y} ${bx} ${b.y}`)
       .attr('fill', 'none')
       .attr('stroke', colors.dotted)
       .attr('stroke-width', 1)
-      .attr('stroke-dasharray', '2 3');
+      .attr('stroke-dasharray', '2 3') as unknown as Selection<SVGPathElement, unknown, null, undefined>;
+    between.push({ source, target, path });
   }
 
   const curveById = new Map<string, Selection<SVGPathElement, unknown, null, undefined>>();
@@ -332,20 +356,24 @@ export function renderFocusView(container: HTMLElement, options: RenderFocusView
   left.forEach((item) => drawItem(item, -1, true));
   right.forEach((item) => drawItem(item, 1, false));
 
+  // The centre node: with a linked node picked, back to its own card; otherwise back to the network.
+  const hasPick = (): boolean => right.some((item) => item.id === selectedId);
+  const pressCenter = (): void => (hasPick() ? onSelect(null) : onClose());
   const center = svg
     .append('g')
     .attr('class', 'focus-center')
     .attr('role', 'button')
     .attr('tabindex', 0)
-    .attr('aria-label', 'Back to the network')
     .style('cursor', 'pointer')
     .style('outline', 'none')
     .on('click', (event: MouseEvent) => {
       event.stopPropagation();
-      onClose();
+      pressCenter();
     })
     .on('keydown', (event: KeyboardEvent) => {
-      if (event.key === 'Enter' || event.key === ' ') onClose();
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      pressCenter();
     });
   center
     .append('circle')
@@ -401,8 +429,9 @@ export function renderFocusView(container: HTMLElement, options: RenderFocusView
 
   const paintSelection = (id: string | null): void => {
     selectedId = id;
-    const hasPick = right.some((item) => item.id === id);
-    if (centerAnchor) paintAnchor(centerAnchor, ANCHOR_DOT, hasPick, colors.curve);
+    const anyPicked = hasPick();
+    if (centerAnchor) paintAnchor(centerAnchor, ANCHOR_DOT, anyPicked, colors.curve);
+    center.attr('aria-label', anyPicked ? `Show ${node.label}` : 'Back to the network');
     for (const item of right) {
       const picked = item.id === id;
       paintCurve(item.id, picked);
@@ -419,6 +448,26 @@ export function renderFocusView(container: HTMLElement, options: RenderFocusView
         .attr('aria-label', picked ? `Open ${item.label}` : `Select ${item.label}`);
     }
   };
+  // The selected topic: the linked nodes outside it dim with their curves; the picked one stays clear.
+  const paintTopic = (ids: ReadonlySet<string> | null): void => {
+    topicIds = ids;
+    const off = (id: string): boolean => !!topicIds && !topicIds.has(id) && id !== selectedId;
+    for (const item of right) {
+      const opacity = off(item.id) ? OFF_TOPIC_OPACITY : 1;
+      itemGroups.get(item.id)?.style('opacity', opacity);
+      curveById.get(item.id)?.style('opacity', opacity);
+      itemAnchors.get(item.id)?.style('opacity', opacity);
+    }
+    for (const { source, target, path } of between) {
+      path.style('opacity', off(source) || off(target) ? OFF_TOPIC_OPACITY : 1);
+    }
+  };
+
   paintSelection(selectedId);
-  SELECTIONS.set(container, paintSelection);
+  paintTopic(topicIds);
+  SELECTIONS.set(container, (id) => {
+    paintSelection(id);
+    paintTopic(topicIds);
+  });
+  TOPICS.set(container, paintTopic);
 }

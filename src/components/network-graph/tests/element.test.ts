@@ -667,6 +667,54 @@ describe('ui9000-network-graph', () => {
       el.remove();
     });
 
+    it('keeps "All topics" in the focus view picker, and it clears the topic', async () => {
+      const el = await mount(panelsFixture);
+      (el.shadowRoot.querySelector('g.node .node-plus') as SVGElement).dispatchEvent(
+        new MouseEvent('click', { bubbles: true }),
+      );
+      await el.updateComplete;
+      const host = el as unknown as { _topicName: string | null };
+      const open = async (): Promise<HTMLElement[]> => {
+        (el.shadowRoot.querySelector('[data-picker="topic"] .picker-btn') as HTMLElement).click();
+        await el.updateComplete;
+        return [...el.shadowRoot.querySelectorAll<HTMLElement>('[data-picker="topic"] .menu-item')];
+      };
+      const picked = (await open()).find((item) => item.textContent?.trim() !== 'All topics')!;
+      const name = picked.textContent!.trim();
+      picked.click();
+      await el.updateComplete;
+      expect(host._topicName).toBe(name);
+
+      const all = (await open()).find((item) => item.textContent?.trim() === 'All topics');
+      expect(all).toBeDefined();
+      all!.click();
+      await el.updateComplete;
+      expect(host._topicName).toBeNull();
+      el.remove();
+    });
+
+    it('offers in the focus view only the topics of its linked nodes, and the picked one faded', async () => {
+      const data = structuredClone(networkFixture) as { data: Array<{ nodes: Array<Record<string, unknown>> }> };
+      // Fifth Third Bancorp is linked to Citigroup alone, an investment_bank.
+      data.data[0].nodes[1].selected = true;
+      const el = await mount(data);
+      const host = el as unknown as { _topicName: string | null; requestUpdate: () => void };
+      host._topicName = 'asset_management';
+      host.requestUpdate();
+      await el.updateComplete;
+      (el.shadowRoot.querySelector('.node-tag')!.closest('g.node')!.querySelector('.node-plus') as SVGElement).dispatchEvent(
+        new MouseEvent('click', { bubbles: true }),
+      );
+      await el.updateComplete;
+      (el.shadowRoot.querySelector('[data-picker="topic"] .picker-btn') as HTMLElement).click();
+      await el.updateComplete;
+      const items = [...el.shadowRoot.querySelectorAll<HTMLElement>('[data-picker="topic"] .menu-item')].map(
+        (item) => `${item.textContent?.trim()}${item.hasAttribute('data-muted') ? ' (muted)' : ''}`,
+      );
+      expect(items).toEqual(['All topics', 'investment_bank', 'asset_management (muted)']);
+      el.remove();
+    });
+
     it('keeps keyboard focus on the picked item, so Escape still closes', async () => {
       const el = await mount(panelsFixture);
       (el.shadowRoot.querySelector('g.node .node-plus') as SVGElement).dispatchEvent(

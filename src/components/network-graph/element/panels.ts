@@ -26,11 +26,18 @@ type Content = TemplateResult | typeof nothing;
 
 /** Draws the metric of a panel; the element fills the box it returns. */
 /** A picker in the style of the chart menu; the element keeps which one is open. */
+/** An entry of a picker's list; `muted` shows it faded (it applies to nothing in view). */
+export interface MenuPickerOption {
+  value: string;
+  label: string;
+  muted?: boolean;
+}
+
 export type MenuPickerSlot = (
   id: string,
   label: string,
   value: string,
-  options: Array<{ value: string; label: string }>,
+  options: MenuPickerOption[],
   onPick: (value: string) => void,
 ) => TemplateResult;
 
@@ -38,7 +45,7 @@ export interface MenuPickerOptions {
   id: string;
   label: string;
   value: string;
-  options: Array<{ value: string; label: string }>;
+  options: MenuPickerOption[];
   open: boolean;
   onToggle: () => void;
   onPick: (value: string) => void;
@@ -81,6 +88,7 @@ export function renderMenuPicker(options: MenuPickerOptions): TemplateResult {
                 type="button"
                 role="option"
                 class="menu-item"
+                ?data-muted=${option.muted}
                 aria-selected=${option.value === value}
                 @click=${() => onPick(option.value)}
               >
@@ -992,18 +1000,22 @@ const ALL_TOPICS = 'All topics';
 
 export interface FocusHeaderOptions {
   node: NetworkNode;
+  /** The topics to offer: those of the linked nodes in the view, and the selected one. */
   topicNames: string[];
   topicName: string | null;
+  /** Offered only because it is selected: none of the linked nodes in the view is in it. */
+  mutedTopics?: ReadonlySet<string>;
   /** What a topic is in the data ("Issue"); names the picker. */
   topicLabel?: string;
   picker: MenuPickerSlot;
   onClose: () => void;
-  onTopicChange: (name: string) => void;
+  /** A topic, or `null` for "All topics". */
+  onTopicChange: (name: string | null) => void;
 }
 
 /** Bar of the focus view: back, the node's name and the topic picker. */
 export function renderFocusHeader(options: FocusHeaderOptions): TemplateResult {
-  const { node, topicNames, topicName, topicLabel, picker, onClose, onTopicChange } = options;
+  const { node, topicNames, topicName, topicLabel, picker, onClose, onTopicChange, mutedTopics } = options;
   return html`<div class="focus-header">
     <button type="button" class="focus-back" aria-label="Back to the network" @click=${onClose}>
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
@@ -1024,13 +1036,13 @@ export function renderFocusHeader(options: FocusHeaderOptions): TemplateResult {
             'topic',
             topicLabel ?? 'Topic',
             topicName ?? ALL_TOPICS,
-            (topicName ? topicNames : [ALL_TOPICS, ...topicNames]).map((name) => ({
+            // "All topics" stays, so a picked topic can be cleared here too.
+            [ALL_TOPICS, ...topicNames].map((name) => ({
               value: name,
               label: name,
+              muted: mutedTopics?.has(name),
             })),
-            (name) => {
-              if (name !== ALL_TOPICS) onTopicChange(name);
-            },
+            (name) => onTopicChange(name === ALL_TOPICS ? null : name),
           )}
         </div>`
       : nothing}

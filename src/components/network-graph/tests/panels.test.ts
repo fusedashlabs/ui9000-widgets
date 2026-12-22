@@ -20,7 +20,7 @@ import {
   type NetworkLink,
 } from '../lib/index.js';
 import { normalizeNetworkGraphData } from '../lib/normalize.js';
-import { arcAngles } from '../render/focus-view.js';
+import { arcAngles, renderFocusView, setFocusViewSelection, setFocusViewTopic } from '../render/focus-view.js';
 import { valueAxis } from '../render/metric-chart.js';
 import { topicsCrowdLegend } from '../element/panels.js';
 
@@ -207,6 +207,92 @@ describe('arcAngles', () => {
     expect(arcAngles(1)).toEqual([0]);
     expect(arcAngles(3)).toEqual([-76, 0, 76]);
   });
+});
+
+describe('focus view', () => {
+  it('dims the linked nodes outside the selected topic, with their curves, and keeps the picked one clear', () => {
+    const container = document.createElement('div');
+    const nodes = [
+      { id: 'hub', label: 'Hub', type: 'Bank' },
+      { id: 'in', label: 'In', type: 'Bank' },
+      { id: 'out', label: 'Out', type: 'Fund' },
+    ];
+    renderFocusView(container, {
+      node: nodes[0],
+      nodes,
+      links: [
+        { id: '1', source: 'hub', target: 'in', value: 2, type: 'primary' },
+        { id: '2', source: 'hub', target: 'out', value: 1, type: 'primary' },
+      ],
+      width: 800,
+      height: 600,
+      selectedId: null,
+      topicIds: new Set(['in']),
+      onSelect: () => {},
+      onOpen: () => {},
+      onClose: () => {},
+    });
+    const opacity = (label: string): string => {
+      const item = [...container.querySelectorAll<SVGGElement>('.focus-item')].find(
+        (group) => group.textContent === label,
+      )!;
+      return item.style.opacity;
+    };
+    const curves = (): string[] => [...container.querySelectorAll<SVGPathElement>('.focus-curve')].map((path) => path.style.opacity);
+    expect([opacity('In'), opacity('Out')]).toEqual(['1', '0.3']);
+    expect(curves().sort()).toEqual(['0.3', '1']);
+
+    // The picked node stays clear, in the topic or not.
+    setFocusViewSelection(container, 'out');
+    expect(opacity('Out')).toBe('1');
+    setFocusViewSelection(container, null);
+
+    // Another topic, or none, repaints in place.
+    setFocusViewTopic(container, new Set(['out']));
+    expect([opacity('In'), opacity('Out')]).toEqual(['0.3', '1']);
+    setFocusViewTopic(container, null);
+    expect([opacity('In'), opacity('Out')]).toEqual(['1', '1']);
+  });
+});
+
+describe('focus view picking', () => {
+  it('lets go of a picked node on a click on empty space or on the centre, which goes back only with none', () => {
+    const container = document.createElement('div');
+    const nodes = [
+      { id: 'hub', label: 'Hub', type: 'Bank' },
+      { id: 'in', label: 'In', type: 'Bank' },
+    ];
+    const picks: Array<string | null> = [];
+    let closed = 0;
+    renderFocusView(container, {
+      node: nodes[0],
+      nodes,
+      links: [{ id: '1', source: 'hub', target: 'in', value: 1, type: 'primary' }],
+      width: 800,
+      height: 600,
+      selectedId: 'in',
+      onSelect: (id) => picks.push(id),
+      onOpen: () => {},
+      onClose: () => {
+        closed += 1;
+      },
+    });
+    const center = container.querySelector('.focus-center') as SVGGElement;
+    expect(center.getAttribute('aria-label')).toBe('Show Hub');
+    expect(container.querySelector('.focus-arc-title')?.textContent).toBe('Connections:');
+    container.querySelector('svg')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(picks).toEqual([null]);
+    center.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect([picks, closed]).toEqual([[null, null], 0]);
+
+    // Nothing picked: empty space does nothing, and the centre goes back to the network.
+    setFocusViewSelection(container, null);
+    expect(center.getAttribute('aria-label')).toBe('Back to the network');
+    container.querySelector('svg')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    center.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect([picks.length, closed]).toEqual([2, 1]);
+  });
+
 });
 
 describe('topicsCrowdLegend', () => {

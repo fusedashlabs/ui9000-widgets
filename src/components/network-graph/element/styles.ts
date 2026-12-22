@@ -119,15 +119,43 @@ export const networkGraphStyles = css`
     outline: 2px solid var(--graph-accent);
     outline-offset: 1px;
   }
-  .connections-toggle input {
-    width: 14px;
-    height: 14px;
-    margin: 0;
-    cursor: pointer;
-    accent-color: var(--graph-accent);
-  }
-  .connections-toggle input:focus-visible {
+  /* The box is the shared legend checkbox (legend-check-styles); the ring goes round the whole pill. */
+  .connections-toggle.legend-check input:focus-visible {
     outline: none;
+  }
+  /*
+   * With no room for its label, the toggle is a round button with a list icon, filled in the primary
+   * colour while the list is on, as the checkbox is. The checkbox stays over it, unseen, for the keyboard and screen readers, and
+   * so does the label's text.
+   */
+  .connections-toggle[data-icon] {
+    position: relative;
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+  }
+  .connections-toggle[data-icon] input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+  }
+  .connections-toggle[data-icon]:has(input:checked) {
+    background: var(--ui9000-color-primary, #473dd9);
+    color: #ffffff;
+  }
+  .connections-toggle[data-icon]:has(input:checked):hover {
+    filter: brightness(1.1);
+  }
+  .connections-toggle-text[data-hidden] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .zoom-button {
     width: 40px;
@@ -210,6 +238,7 @@ export const networkGraphStyles = css`
   .connections-panel {
     position: absolute;
     top: 64px;
+    /* Raised above the legend or the trends panel while one sits under the list (the element glides it). */
     bottom: 64px;
     right: var(--graph-edge);
     /* As wide as its widest row; longer names wrap at the cap. */
@@ -255,12 +284,24 @@ export const networkGraphStyles = css`
     inset: -32px -96px -32px calc(-1 * var(--graph-edge));
     background: linear-gradient(to left, transparent, var(--connections-fade) 96px);
   }
-  .connections-title,
-  .connections-list {
+  /*
+   * The title and the rows scroll as one, so a scrolled list shows a row more. The scroll area
+   * reaches 40px past the box (up, down and toward the graph) so the rings round the dots are not cut.
+   */
+  .connections-scroll {
     position: relative;
     z-index: 2;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: -40px 0 -40px -40px;
+    padding: 40px 0 40px 40px;
+    overflow-y: auto;
+    pointer-events: auto;
   }
   .connections-title {
+    flex: none;
     margin: 0 0 0 26px;
     font-size: var(--ui9000-font-size-heading);
     line-height: var(--ui9000-line-height-heading);
@@ -268,17 +309,33 @@ export const networkGraphStyles = css`
   }
   .connections-list {
     list-style: none;
-    margin: -40px 0 -40px -40px;
-    padding: 40px 0 40px 40px;
-    overflow-y: auto;
-    pointer-events: auto;
+    margin: 0;
+    padding: 0;
+  }
+  /*
+   * More rows below: the list fades out over its last 48px (most of it the 40px it reaches past its
+   * box), so it reads as scrollable. Scrolled down, it fades as rows leave the top of its box too; at
+   * the top nothing fades, so the first ring stays whole. A mask, not a colour laid over the list:
+   * nothing else is covered, and it suits any background.
+   */
+  .connections-scroll[data-more] {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+  }
+  .connections-scroll[data-scrolled] {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 8px, #000 40px);
+    mask-image: linear-gradient(to bottom, transparent 8px, #000 40px);
+  }
+  .connections-scroll[data-scrolled][data-more] {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 8px, #000 40px, #000 calc(100% - 48px), transparent);
+    mask-image: linear-gradient(to bottom, transparent 8px, #000 40px, #000 calc(100% - 48px), transparent);
   }
   /* On the left the list is mirrored: the dots face the graph, so the curves never cross the names. */
   [data-side='left'] .connections-title {
     margin: 0 26px 0 0;
     text-align: right;
   }
-  [data-side='left'] .connections-list {
+  [data-side='left'] .connections-scroll {
     margin: -40px -40px -40px 0;
     padding: 40px 40px 40px 0;
   }

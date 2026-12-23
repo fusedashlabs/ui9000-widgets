@@ -9,7 +9,7 @@ import { chartControls } from './controls.js';
 import { recentPaths } from './recent.js';
 import type { ThemeMode } from './theme.js';
 
-export type SearchGroupId = 'recent' | 'pages' | 'charts' | 'cards' | 'sections' | 'settings' | 'tokens';
+export type SearchGroupId = 'recent' | 'pages' | 'charts' | 'cards' | 'industry' | 'sections' | 'settings' | 'tokens';
 
 export interface SearchEntry {
   /** Unique within its group. */
@@ -47,13 +47,14 @@ const TITLES: Record<SearchGroupId, string> = {
   pages: 'Pages',
   charts: 'Charts',
   cards: 'Cards',
+  industry: 'Industry',
   sections: 'Sections',
   settings: 'Settings',
   tokens: 'Tokens',
 };
 
 /** At most this many per group, so a short query does not list two hundred tokens. */
-const LIMITS: Partial<Record<SearchGroupId, number>> = { charts: 12, cards: 12, sections: 8, settings: 8, tokens: 8 };
+const LIMITS: Partial<Record<SearchGroupId, number>> = { charts: 12, cards: 12, industry: 12, sections: 8, settings: 8, tokens: 8 };
 
 export function buildSearchIndex(_theme: ThemeMode): SearchEntry[] {
   const entries: SearchEntry[] = [];
@@ -177,7 +178,7 @@ export function scoreEntry(entry: SearchEntry, query: string): number {
   return min - 1;
 }
 
-/** Results for a query, grouped in the order Pages, Charts, Cards, Sections, Settings, Tokens. Empty groups are left out. */
+/** Results for a query, grouped in the order Pages, Charts, Cards, Industry, Sections, Settings, Tokens. Empty groups are left out. */
 export function search(entries: SearchEntry[], rawQuery: string): SearchGroup[] {
   const query = normalizeQuery(rawQuery);
   if (!query) return suggestions(entries);
@@ -185,13 +186,13 @@ export function search(entries: SearchEntry[], rawQuery: string): SearchGroup[] 
     .map((entry) => ({ entry, score: scoreEntry(entry, query) }))
     .filter((r) => r.score > 0);
   const groups: SearchGroup[] = [];
-  for (const id of ['pages', 'charts', 'cards', 'sections', 'settings', 'tokens'] as const) {
+  for (const id of ['pages', 'charts', 'cards', 'industry', 'sections', 'settings', 'tokens'] as const) {
     const ranked = scored
       .filter((r) => r.entry.group === id)
       .sort(
         (a, b) =>
-          // Charts and Cards: built pages first, then the best match.
-          (id === 'charts' || id === 'cards' ? Number(!!b.entry.path) - Number(!!a.entry.path) : 0) ||
+          // Charts, Cards and Industry: built pages first, then the best match.
+          (id === 'charts' || id === 'cards' || id === 'industry' ? Number(!!b.entry.path) - Number(!!a.entry.path) : 0) ||
           b.score - a.score ||
           a.entry.order - b.entry.order,
       )

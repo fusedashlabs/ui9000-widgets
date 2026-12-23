@@ -1,7 +1,7 @@
 /**
  * Site map: the sidebar and the Introduction cards read from here.
- * Two sections list the elements: Charts (drawn data) and Cards (a few headline values in a card: KPIs, gauges, the
- * asset and incident cards). Categories and types follow the Storybook sidebar order and naming
+ * Three sections list the elements: Charts (drawn data), Cards (a few headline values in a card: KPIs, gauges, the
+ * asset and incident cards) and Industry (visuals that make sense in one field only, a category per field). Categories and types follow the Storybook sidebar order and naming
  * (.storybook/preview.ts storySort), except that Storybook's Headline and Widgets groups make up Cards.
  */
 import { asStoryModule, type StoryModule } from './lib/stories.js';
@@ -22,7 +22,7 @@ export interface CategoryPreview {
 }
 
 /** The sidebar section a category is listed in, and the first segment of its pages' routes (`#/cards/kpis`). */
-export type SectionId = 'charts' | 'cards';
+export type SectionId = 'charts' | 'cards' | 'industry';
 
 export interface SectionEntry {
   id: SectionId;
@@ -269,6 +269,16 @@ const CARD_CATEGORIES: Omit<CategoryEntry, 'section'>[] = [
   },
 ];
 
+const INDUSTRY_CATEGORIES: Omit<CategoryEntry, 'section'>[] = [
+  {
+    id: 'aviation',
+    label: 'Aviation',
+    description: 'Lay out a plane’s cabin from its rows and show which seats are taken.',
+    types: [type('Seat map', ['airplane', 'aircraft', 'cabin', 'flight', 'seating'])],
+    preview: { typeId: 'seat-map', load: () => asStoryModule(import('./cards/seat-map-preview.js')), story: 'Default' },
+  },
+];
+
 const inSection = (section: SectionId, categories: Omit<CategoryEntry, 'section'>[]): CategoryEntry[] =>
   categories.map((category) => ({ ...category, section }));
 
@@ -284,6 +294,12 @@ export const SECTIONS: SectionEntry[] = [
     label: 'Cards',
     lead: 'Cards lead with a few values, each in a card of its own: KPIs, gauges, and cards about one asset or site.',
     categories: inSection('cards', CARD_CATEGORIES),
+  },
+  {
+    id: 'industry',
+    label: 'Industry',
+    lead: 'Industry visuals are each built for one field, such as a plane’s cabin for aviation.',
+    categories: inSection('industry', INDUSTRY_CATEGORIES),
   },
 ];
 

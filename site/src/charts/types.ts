@@ -39,6 +39,8 @@ export interface ChartConfig {
   presets: PresetConfig[];
   /** In panel order. A control's `group` starts a titled group; controls without one come first, untitled. */
   controls: ControlConfig[];
+  /** A notice beside a group's heading while the settings call for one, by group title; empty shows none. */
+  groupNotice?: Record<string, (values: ControlValues) => string>;
   /**
    * Element properties that exist but are left out of the panel because they change nothing on this chart in
    * any state. Kept here so they can come back once the bug in src/ is fixed.
@@ -94,6 +96,11 @@ export interface ControlConfig {
   options?: string[];
   /** Labels for options whose value reads badly in words (`disabled` → "None"). Others: the value in words. */
   optionLabels?: Record<string, string>;
+  /** Limits of a number: a value outside them is not applied. */
+  min?: number;
+  max?: number;
+  /** A limit that depends on the other settings, at or below `max`: the panel offers no more than this. */
+  maxFor?: (values: ControlValues) => number;
   /** The element's own default, so the code block can leave it out. */
   default: ControlValue;
   /** Defaults to the property name in words: `showGrid` → "Show grid". */

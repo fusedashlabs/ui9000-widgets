@@ -131,7 +131,9 @@
 
 /* A titled group of settings, such as "Header": a rule above, then its name. */
 .settings-group {
-  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   padding-top: var(--site-space-4);
   border-top: 1px solid var(--site-border-subtle);
   color: var(--site-text-subtle);
@@ -139,8 +141,21 @@
   font-size: var(--site-type-caption-size);
   line-height: var(--site-type-caption-line);
   font-weight: var(--site-type-caption-weight);
+}
+
+.settings-group-title {
+  margin: 0;
+  color: inherit;
+  font: inherit;
   text-transform: uppercase;
   letter-spacing: 0.06em;
+}
+
+/* As tall as the heading's line, so the settings below don't move when the notice comes and goes. */
+.settings-group-notice {
+  display: flex;
+  align-items: center;
+  height: var(--site-type-caption-line);
 }
 
 /* The track is a .surface-inset; the selected segment is drawn as a primary button (painted by surfaces.css). */

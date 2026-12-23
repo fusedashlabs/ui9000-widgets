@@ -38,6 +38,8 @@ export class SiteSettingsPanel extends LightElement {
   @property({ attribute: false }) values: ControlValues = {};
   /** Controls that have no effect in the current state. Not rendered. */
   @property({ attribute: false }) hiddenSettings: string[] = [];
+  /** A notice beside a group's heading, by group title (see ChartConfig). */
+  @property({ attribute: false }) groupNotice: Partial<Record<string, (values: ControlValues) => string>> = {};
   /** Prefix for input ids, unique per page. */
   @property() idPrefix = 'setting';
   /** Sample data to start from; the first setting. */
@@ -215,12 +217,20 @@ export class SiteSettingsPanel extends LightElement {
             type="number"
             inputmode="decimal"
             min=${control.min ?? nothing}
-            max=${control.max ?? nothing}
+            max=${control.maxFor?.(this.values) ?? control.max ?? nothing}
             step=${control.step ?? 'any'}
             .value=${String(value ?? '')}
             @input=${(e: Event) => {
               const input = e.target as HTMLInputElement;
               if (input.value !== '' && input.validity.valid) this.emit(control.name, Number(input.value));
+            }}
+            @change=${(e: Event) => {
+              // Typed past a limit: take the limit, so the box never shows a number the chart does not have.
+              const input = e.target as HTMLInputElement;
+              const { rangeOverflow, rangeUnderflow } = input.validity;
+              if (!rangeOverflow && !rangeUnderflow) return;
+              input.value = rangeOverflow ? input.max : input.min;
+              this.emit(control.name, Number(input.value));
             }}
           />
         </div>`;
@@ -243,6 +253,18 @@ export class SiteSettingsPanel extends LightElement {
     }
   }
 
+  /** The status element is there before its text, so a screen reader reads the notice out when it appears. */
+  private renderGroupHeading(group: string) {
+    const notice = this.groupNotice[group];
+    const text = notice?.(this.values);
+    return html`<div class="settings-group">
+      <h3 class="settings-group-title">${group}</h3>
+      ${notice
+        ? html`<span class="settings-group-notice" role="status">${text ? html`<span class="badge badge-accent">${text}</span>` : nothing}</span>`
+        : nothing}
+    </div>`;
+  }
+
   protected override render() {
     const titleId = `${this.idPrefix}-title`;
     const shown = this.controls.filter((c) => !this.hiddenSettings.includes(c.name));
@@ -258,7 +280,7 @@ export class SiteSettingsPanel extends LightElement {
           ${this.renderPresets()} ${shown.map((control, i) => [
             // A group's heading comes before its first shown control, so a group with every control hidden has none.
             control.group && control.group !== shown[i - 1]?.group
-              ? html`<h3 class="settings-group">${control.group}</h3>`
+              ? this.renderGroupHeading(control.group)
               : nothing,
             this.renderControl(control),
           ])}

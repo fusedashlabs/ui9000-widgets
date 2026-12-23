@@ -52,9 +52,12 @@ export class SiteChartPage extends LightElement {
   /** Set once the element and every preset's data have loaded. */
   @state() private runtime: ChartRuntime | null = null;
 
+  /** The viewer changed the selection inside the chart (seat map): Reset puts it back too. */
+  @state() private selectionChanged = false;
+
   private controls: ControlSpec[] = [];
   private presets: ChartPreset[] = [];
-  private chart?: HTMLElement;
+  private chart?: HTMLElement & { selectionChanged?: boolean; resetSelection?: () => void };
   /** Presets shown during this visit: the first time one is picked, the chart replays its entrance with it. */
   private readonly seenPresets = new Set<string>();
   /** Query string this page last wrote, so its own URL updates are not read back as navigation. */
@@ -90,9 +93,9 @@ export class SiteChartPage extends LightElement {
     this.runtime = runtime ?? {};
   }
 
-  /** "chart" or "card", from the section the page is in. */
+  /** "chart", "card" or "visual", from the section the page is in. */
   private get noun(): string {
-    return this.category?.section === 'cards' ? 'card' : 'chart';
+    return { charts: 'chart', cards: 'card', industry: 'visual' }[this.category?.section ?? 'charts'];
   }
 
   /**
@@ -164,6 +167,8 @@ export class SiteChartPage extends LightElement {
   }
 
   private choosePreset(preset: ChartPreset): void {
+    this.chart?.resetSelection?.();
+    this.selectionChanged = false;
     this.commit({ presetId: preset.id, values: presetValues(this.controls, preset) });
   }
 
@@ -198,6 +203,7 @@ export class SiteChartPage extends LightElement {
     if (!this.chart) {
       this.chart = document.createElement(this.config.tag);
       this.chart.setAttribute('aria-label', label);
+      this.chart.addEventListener('ui9000-select', () => (this.selectionChanged = this.chart?.selectionChanged ?? false));
       for (const s of this.config.setup ?? []) this.chart.setAttribute(s.attribute, s.value());
       stage.append(this.chart);
       // the first draw plays the entrance anyway
@@ -379,15 +385,16 @@ export class SiteChartPage extends LightElement {
           <div class="chart-stage-area"><div class=${this.stage.className} style=${this.stage.style}></div></div>
         </div>
 
-        <aside class="chart-aside" aria-label=${this.noun === 'card' ? 'Card settings and code' : 'Chart settings and code'}>
+        <aside class="chart-aside" aria-label=${`${this.noun[0].toUpperCase()}${this.noun.slice(1)} settings and code`}>
           <site-settings-panel
             .controls=${this.controls}
             .values=${values}
             .hiddenSettings=${this.hiddenSettings}
+            .groupNotice=${config.groupNotice ?? {}}
             .presets=${config.presets}
             .presetId=${preset.id}
             .idPrefix=${`${config.id}-setting`}
-            ?dirty=${differsFromPreset(this.controls, preset, values, this.hiddenSettings)}
+            ?dirty=${this.selectionChanged || differsFromPreset(this.controls, preset, values, this.hiddenSettings)}
             @preset-change=${this.onPresetChange}
             @preset-replay=${this.onPresetReplay}
             @setting-change=${this.onSettingChange}

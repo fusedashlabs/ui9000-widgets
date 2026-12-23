@@ -4,8 +4,8 @@ import type { SeatClass, SeatMapLayout, SeatMapModel, SeatMapPayload, SeatMapSea
 
 /** Above this, both cabins together, a single-aisle plane stops looking like one. The header says what is left out. */
 export const MAX_ROWS = 50;
-/** About the shortest real plane with six seats a row (the Airbus A318). The header says when rows are added. */
-export const MIN_ECONOMY_ROWS = 15;
+/** Below this, both cabins together, the plane looks too short to fly. Economy rows make up the difference. */
+export const MIN_ROWS = 15;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
@@ -38,8 +38,9 @@ export function normalizeSeatMap(input: unknown, picked?: ReadonlySet<string>): 
     business: count(payload.businessRows, aircraft.cabins.business.rows),
     economy: count(payload.economyRows, aircraft.cabins.economy.rows),
   };
-  const business = Math.min(asked.business, MAX_ROWS - MIN_ECONOMY_ROWS);
-  const economy = Math.min(Math.max(asked.economy, MIN_ECONOMY_ROWS), MAX_ROWS - business);
+  const business = Math.min(asked.business, MAX_ROWS);
+  const wanted = Math.max(asked.economy, MIN_ROWS - business);
+  const economy = Math.min(wanted, MAX_ROWS - business);
 
   const booked = seatIds(payload.booked);
   const given = seatIds(payload.selected);
@@ -67,7 +68,7 @@ export function normalizeSeatMap(input: unknown, picked?: ReadonlySet<string>): 
       unavailable: withStatus('unavailable'),
     },
     maxSelected: count(payload.maxSelected, 0),
-    requestedRows: asked.business + Math.max(asked.economy, MIN_ECONOMY_ROWS),
+    requestedRows: asked.business + wanted,
     raised: asked.economy < economy,
   };
 }

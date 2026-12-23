@@ -144,6 +144,12 @@ export class SiteChartPage extends LightElement {
     return effectiveValues(this.controls, this.chartState.values, this.hiddenSettings);
   }
 
+  /** The preset's data, for the settings where the chart has a field that follows them. */
+  private get sample(): unknown {
+    const { data } = this.preset;
+    return this.runtime?.sampleData?.(data, this.applied) ?? data;
+  }
+
   /** Writes the settings into the link; a `?section=` there stays, as long as its section is open. */
   private commit(next: ChartState): void {
     this.chartState = next;
@@ -213,7 +219,7 @@ export class SiteChartPage extends LightElement {
       this.seenPresets.add(this.preset.id);
       this.replayEntrance();
     }
-    applyState(this.chart, this.controls, this.applied, this.preset.data);
+    applyState(this.chart, this.controls, this.applied, this.sample);
     this.chart.setAttribute('aria-label', label);
     const section = this.linkedSection;
     if (!section) this.openedSection = null;
@@ -251,7 +257,7 @@ export class SiteChartPage extends LightElement {
 
   private dataFormatSection(): AccordionSection {
     const { config, preset } = this;
-    const format = describeData(dataWithControls(this.controls, this.applied, preset.data), config.dataFields, config.dataShape);
+    const format = describeData(dataWithControls(this.controls, this.applied, this.sample), config.dataFields, config.dataShape);
     return {
       id: 'data-format',
       headingId: `${config.id}-data-format`,
@@ -376,7 +382,7 @@ export class SiteChartPage extends LightElement {
     }
     const { preset } = this;
     const values = this.chartState.values;
-    const snippet = embedSnippet(config.tag, this.controls, this.applied, preset.data, config.setup);
+    const snippet = embedSnippet(config.tag, this.controls, this.applied, this.sample, config.setup);
     return html`
       <article class="page chart-layout">
         <div class="chart-main">

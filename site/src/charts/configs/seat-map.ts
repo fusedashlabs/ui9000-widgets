@@ -1,10 +1,17 @@
+import type { SeatMapPayload } from '../../../../src/components/seat-map/index.js';
 import { HEADER_CONTROLS } from '../shared.js';
 import type { ChartConfig } from '../types.js';
 
 const sample = (name: 'boeing' | 'airbus' | 'leftOut' | 'fewerRows') => () => import('../data/seat-map.js').then((m) => m[name]);
 
-/** The map draws this many rows in all, so each cabin can have what the other leaves. */
+/** The map draws this many rows, both cabins together, so each cabin's limits depend on the other's rows. */
+const MIN_ROWS = 15;
 const MAX_ROWS = 50;
+
+function rowNotice(business: number, economy: number): string {
+  if (business + economy >= MAX_ROWS) return 'Row limit reached';
+  return business + economy <= MIN_ROWS ? 'Minimum rows reached' : '';
+}
 
 const seatMap: ChartConfig = {
   id: 'seat-map',
@@ -15,8 +22,14 @@ const seatMap: ChartConfig = {
   keywords: ['airplane', 'aircraft', 'plane', 'cabin', 'flight', 'boeing', 'airbus', 'seating'],
   stageHeight: 'auto',
   load: async () => {
-    const { registerSeatMap } = await import('../../../../src/components/seat-map/element/ui9000-seat-map.js');
+    const [{ registerSeatMap }, { withRows }] = await Promise.all([
+      import('../../../../src/components/seat-map/element/ui9000-seat-map.js'),
+      import('../data/seat-map.js'),
+    ]);
     registerSeatMap();
+    return {
+      sampleData: (data, { businessRows, economyRows }) => withRows(data as SeatMapPayload, Number(businessRows), Number(economyRows)),
+    };
   },
   presets: [
     { id: '737-max-10', label: 'Boeing 737 MAX 10', icon: 'seat-map-boeing', data: sample('boeing') },
@@ -37,7 +50,7 @@ const seatMap: ChartConfig = {
     },
   ],
   groupNotice: {
-    Cabin: ({ businessRows, economyRows }) => (Number(businessRows) + Number(economyRows) >= MAX_ROWS ? 'Row limit reached' : ''),
+    Cabin: ({ businessRows, economyRows }) => rowNotice(Number(businessRows), Number(economyRows)),
   },
   controls: [
     {
@@ -46,21 +59,23 @@ const seatMap: ChartConfig = {
       type: 'number',
       default: 4,
       min: 0,
-      max: 35,
+      max: MAX_ROWS,
+      minFor: (values) => Math.max(0, MIN_ROWS - Number(values.economyRows)),
       maxFor: (values) => Math.max(0, MAX_ROWS - Number(values.economyRows)),
       group: 'Cabin',
-      description: 'Rows in business, 4 seats each. 0 leaves the business cabin out. Both cabins together have up to 50.',
+      description: 'Rows in business, 4 seats each. 0 leaves the business cabin out. Both cabins together have 15 to 50.',
     },
     {
       property: 'economyRows',
       target: 'data.economyRows',
       type: 'number',
       default: 27,
-      min: 15,
+      min: 0,
       max: MAX_ROWS,
-      maxFor: (values) => Math.max(15, MAX_ROWS - Number(values.businessRows)),
+      minFor: (values) => Math.max(0, MIN_ROWS - Number(values.businessRows)),
+      maxFor: (values) => Math.max(0, MAX_ROWS - Number(values.businessRows)),
       group: 'Cabin',
-      description: 'Rows in economy, 6 seats each, at least 15, and up to 50 with business. The plane gets longer or shorter to fit them, with smaller wings and tail when it is shorter.',
+      description: 'Rows in economy, 6 seats each. 0 leaves the economy cabin out. Both cabins together have 15 to 50. The plane gets longer or shorter to fit them, with smaller wings and tail when it is shorter.',
     },
     { property: 'selectable', type: 'boolean', default: true, group: 'Display', description: 'Clicking a free seat selects it, clicking it again lets it go. Each click sends a ui9000-select event with the seat and all selected seats.', falseAttribute: true },
     {
@@ -83,12 +98,12 @@ const seatMap: ChartConfig = {
     name: 'Title in the header when chart-title is not set. Neither: the aircraft’s name.',
     aircraft: '737-max-10 or a320.',
     businessRows: 'Rows in business, 4 seats each. Absent: 4.',
-    economyRows: 'Rows in economy, 6 seats each, at least 15; the A320’s last row has only D, E and F. Absent: the aircraft’s usual 27 or 25.',
+    economyRows: 'Rows in economy, 6 seats each; 15 to 50 with business. Absent: the aircraft’s usual 27 or 25.',
     booked: 'Booked seats by number, such as 7A.',
     selected: 'Seats selected to begin with, by number. The viewer can change them unless selectable is off.',
     maxSelected: 'The most seats that can be selected at once. 0 or absent: no limit. Once reached, one has to be let go before another can be picked.',
     unavailable: 'Seats never for sale, such as crew seats: grey with a cross, in the total but not booked.',
-    removed: 'Seats the plane does not have: a gap, left out of every count.',
+    removed: 'Seats the plane does not have: a gap, left out of every count. The Airbus A320 samples list A, B and C of the last row, because the layout they are drawn from has no seats at the back left; take them out of the list to add those seats.',
   },
   dataShape: {
     summary: 'One cabin as an object: the aircraft, how many rows each class has, and which seats are booked or selected.',

@@ -58,6 +58,8 @@ export interface ChartConfig {
 export interface ChartRuntime {
   /** Series in a preset's data, counted by the chart's own normalizer (for hiddenWhen and inertWhen). */
   countSeries?: (data: unknown) => number;
+  /** A preset's data for the settings, for a field that has to follow one of them (seat numbers in the last row). */
+  sampleData?: (data: unknown, values: ControlValues) => unknown;
   /**
    * Data roles from the chart's metadata.json, listed under When to use. Loaded here, not imported by the config:
    * a static import would put the whole metadata file in the site shell.
@@ -101,6 +103,8 @@ export interface ControlConfig {
   max?: number;
   /** A limit that depends on the other settings, at or below `max`: the panel offers no more than this. */
   maxFor?: (values: ControlValues) => number;
+  /** The same for the lowest value, at or above `min`. */
+  minFor?: (values: ControlValues) => number;
   /** The element's own default, so the code block can leave it out. */
   default: ControlValue;
   /** Defaults to the property name in words: `showGrid` → "Show grid". */

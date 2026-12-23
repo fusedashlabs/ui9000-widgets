@@ -12,7 +12,7 @@ import { parseJsonAttr } from '../../../utils/chart-helpers.js';
 import {
   GALLEY_ICON,
   LAVATORY_ICON,
-  MIN_ECONOMY_ROWS,
+  MIN_ROWS,
   normalizeSeatMap,
   seatBeside,
   seatIds,
@@ -194,7 +194,7 @@ export class Ui9000SeatMap extends Ui9000ChartElement {
       withAircraft ? aircraft.label : '',
       plural(counts.total, 'seat'),
       requestedRows > layout.rows.length ? `showing ${layout.rows.length} of ${requestedRows} rows` : '',
-      raised ? `economy starts at ${MIN_ECONOMY_ROWS} rows` : '',
+      raised ? `at least ${MIN_ROWS} rows` : '',
       counts.booked ? `${counts.booked} booked` : '',
       this.selectable && maxSelected
         ? `${counts.selected} of ${maxSelected} selected`

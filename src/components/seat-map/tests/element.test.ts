@@ -16,7 +16,7 @@ async function mount(data: unknown, attrs: Record<string, string> = {}): Promise
 
 describe('ui9000-seat-map', () => {
   it('draws every seat with its status and sums them up', async () => {
-    const root = await mount({ name: 'Flight 1204', aircraft: 'a320', booked: ['12A', '12B'], selected: ['15B'] });
+    const root = await mount({ name: 'Flight 1204', aircraft: 'a320', booked: ['12A', '12B'], selected: ['15B'], removed: ['34A', '34B', '34C'] });
     expect(root.querySelectorAll('.plane .seat')).toHaveLength(163);
     expect(root.querySelectorAll('.plane .booked')).toHaveLength(2);
     expect(root.querySelector('[data-seat="15B"]')?.classList.contains('selected')).toBe(true);

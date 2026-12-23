@@ -39,6 +39,7 @@ export interface ControlSpec {
   min?: number;
   max?: number;
   maxFor?: (values: ControlValues) => number;
+  minFor?: (values: ControlValues) => number;
   step?: number;
 }
 
@@ -98,7 +99,7 @@ function specFromConfig(control: ControlConfig): ControlSpec {
     case 'boolean':
       return { ...base, kind: 'switch' };
     case 'number':
-      return { ...base, kind: 'number', min: control.min, max: control.max, maxFor: control.maxFor };
+      return { ...base, kind: 'number', min: control.min, max: control.max, maxFor: control.maxFor, minFor: control.minFor };
     case 'string':
       return { ...base, kind: 'text' };
   }

@@ -31,8 +31,8 @@
           },
           "economyRows": {
             "type": "integer",
-            "minimum": 15,
-            "description": "Rows in economy, 6 seats each, at least 15. The last row of the A320 has only D, E and F. Left out: 27 on the 737 MAX 10, 25 on the A320. The map draws up to 50 rows in all."
+            "minimum": 0,
+            "description": "Rows in economy, 6 seats each. 0: no economy cabin. Left out: 27 on the 737 MAX 10, 25 on the A320. The map draws 15 to 50 rows in all, both cabins together."
           },
           "booked": {
             "type": "array",

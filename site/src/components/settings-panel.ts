@@ -216,7 +216,7 @@ export class SiteSettingsPanel extends LightElement {
             class="input surface-inset"
             type="number"
             inputmode="decimal"
-            min=${control.min ?? nothing}
+            min=${control.minFor?.(this.values) ?? control.min ?? nothing}
             max=${control.maxFor?.(this.values) ?? control.max ?? nothing}
             step=${control.step ?? 'any'}
             .value=${String(value ?? '')}

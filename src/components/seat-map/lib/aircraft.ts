@@ -41,8 +41,6 @@ export const SEAT_MAP_AIRCRAFT: Record<SeatMapAircraftId, SeatMapAircraft> = {
         x: [547.33, 561.32, 575.31, 608.9, 622.89, 636.88],
         pitch: 20.229,
         firstRow: 10,
-        // the rear galley takes the left side
-        lastRow: ['D', 'E', 'F'],
       },
     },
     exits: { x: [546.7, 639.74], size: 13.92, gap: 11.38, center: 1.94, share: 9 / 29, between: 1 },

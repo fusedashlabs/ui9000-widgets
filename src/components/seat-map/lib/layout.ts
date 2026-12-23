@@ -26,22 +26,15 @@ const round = (n: number) => Math.round(n * 100) / 100;
 interface PlannedRow {
   seatClass: SeatClass;
   number: number;
-  /** Seat indexes in the row, in letter order. */
-  filled: number[];
 }
 
-/** Rows from nose to tail. A cabin with a short last row keeps it at the back, whatever its length. */
+/** Rows from nose to tail. */
 function planRows(aircraft: SeatMapAircraft, rowCounts: Record<SeatClass, number>): PlannedRow[] {
   const rows: PlannedRow[] = [];
   let next = 1;
   for (const seatClass of ['business', 'economy'] as const) {
-    const { letters, firstRow = 0, lastRow = letters } = aircraft.cabins[seatClass];
-    const count = rowCounts[seatClass];
-    if (rows.length) next = Math.max(next, firstRow);
-    for (let i = 1; i <= count; i += 1) {
-      const filled = (i === count ? lastRow : letters).map((letter) => letters.indexOf(letter));
-      rows.push({ seatClass, number: next++, filled });
-    }
+    if (rows.length) next = Math.max(next, aircraft.cabins[seatClass].firstRow ?? 0);
+    for (let i = 0; i < rowCounts[seatClass]; i += 1) rows.push({ seatClass, number: next++ });
   }
   return rows;
 }
@@ -109,18 +102,18 @@ export function layoutSeatMap(
   marks: Partial<SeatMapMarks> = {},
 ): SeatMapLayout {
   const design = designOf(aircraft);
-  const isIn = (list: keyof SeatMapMarks, id: string) => marks[list]?.has(id) ?? false;
   const planned = planRows(aircraft, rowCounts);
+  const isIn = (list: keyof SeatMapMarks, id: string) => marks[list]?.has(id) ?? false;
   const placed = placeRows(aircraft, planned);
 
-  const rows: SeatMapRow[] = planned.map(({ seatClass, number, filled }, i) => {
+  const rows: SeatMapRow[] = planned.map(({ seatClass, number }, i) => {
     const { letters, x } = aircraft.cabins[seatClass];
     const y = round(placed.rowY[i]);
     return {
       number,
       y,
-      seats: filled.flatMap((at) => {
-        const id = `${number}${letters[at]}`;
+      seats: letters.flatMap((letter, at) => {
+        const id = `${number}${letter}`;
         if (isIn('removed', id)) return [];
         const booked = isIn('booked', id);
         let status: SeatStatus = booked ? 'booked' : 'available';

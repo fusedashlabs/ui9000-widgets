@@ -11,7 +11,7 @@ export interface SeatMapPayload {
   aircraft?: string;
   /** Rows in business, 4 seats each. Left out: the aircraft's usual 4. 0: no business cabin. */
   businessRows?: number | string;
-  /** Rows in economy, 6 seats each, at least 15. Left out: the aircraft's usual number. */
+  /** Rows in economy, 6 seats each; at least 15 with business. Left out: the aircraft's usual number. */
   economyRows?: number | string;
   /** Booked seats by number, e.g. `["4C", "7A"]`. */
   booked?: string[];
@@ -61,8 +61,6 @@ export interface SeatMapCabinPreset {
   pitch: number;
   /** Row number the cabin starts at, when it skips some. Otherwise it follows the cabin in front. */
   firstRow?: number;
-  /** Letters of the last row, when it is shorter than the others. */
-  lastRow?: string[];
 }
 
 export interface SeatMapAircraft {

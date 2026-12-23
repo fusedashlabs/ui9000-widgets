@@ -213,6 +213,20 @@ const spark = (x: number, w: number, ys: number[], opacity = 1) =>
 const seatPlane = (y: number, h: number, wing: number) =>
   svg`<path d="M18.5 ${wing}L6 ${wing + 5}v1.5l12.5-2zM21.5 ${wing}L34 ${wing + 5}v1.5l-12.5-2z" fill="currentColor" stroke="none" opacity=${SECOND} /><path d="M18.5 ${y + h - 2.5}l-4 2v1l4-.8zM21.5 ${y + h - 2.5}l4 2v1l-4-.8z" fill="currentColor" stroke="none" opacity=${SECOND} /><rect x="18" y=${y} width="4" height=${h} rx="2" fill="currentColor" stroke="none" />`;
 
+/**
+ * A seat as the seat map draws it (seatShape in its render/draw.ts, 12 x 13.5), in one colour: the base with gaps where
+ * its armrests and backrest are, or its outline when `base` is 0.
+ */
+const planeSeat = (x: number, base: number, rest: number, mark: SVGTemplateResult | null = null) => svg`<g transform="translate(${x} 5.25)">
+  ${
+    base
+      ? svg`<path d="M3 .25h6a2 2 0 0 1 1.87 1.3H9.5v8.45H11v1.25a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V10h1.5V1.55H1.13A2 2 0 0 1 3 .25zM2.25 10.5v.75a1 1 0 0 0 1 1h5.5a1 1 0 0 0 1-1v-.75z" fill="currentColor" fill-rule="evenodd" stroke="none" opacity=${base} />`
+      : svg`<rect x="1" y=".6" width="10" height="12.3" rx="2" stroke-width=".7" opacity=".8" />`
+  }
+  <path d="M.5 1.75h1a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-7a.5.5 0 0 1 .5-.5zM10.5 1.75h1a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-7a.5.5 0 0 1 .5-.5zM2.25 10.5h7.5v.75a1 1 0 0 1-1 1h-5.5a1 1 0 0 1-1-1z" fill="currentColor" stroke="none" opacity=${rest} />
+  ${mark}
+</g>`;
+
 /** A row of threshold ticks with a marker on the value (Loss indicator): `at` of `n` ticks lit. */
 const ticks = (y: number, n: number, at: number) =>
   svg`${Array.from({ length: n }, (_, i) => tile(5 + i * (30 / (n - 1)) - 0.5, y, 1, 4, i < at ? 1 : TRACK))}${shape([[5 + at * (30 / (n - 1)) - 1.6, y - 2.6], [5 + at * (30 / (n - 1)) + 1.6, y - 2.6], [5 + at * (30 / (n - 1)), y - 0.6]])}`;
@@ -760,11 +774,11 @@ const ICONS = {
   /** Power path, Thresholds, no score: the rows, each with its status dot. */
   'power-rows': svg`${card()}${text(6, 4.5, 14, 1)}${[9, 12.5, 16, 19.5].map((y) => svg`${text(6, y, 12)}${text(24, y, 6, 1)}${dot(33, y + 0.8, 1)}`)}`,
 
-  /** Seat map: a plane from above, nose up; the A320 has fewer, shorter rows, the short one less fuselage. */
+  /** Seat map: a plane from above, nose up; the A320 has fewer, shorter rows, the short one less fuselage. Seat types: a free, a restricted and an empty seat. */
   'aircraft-seat-map-boeing': seatPlane(2, 20, 10),
   'aircraft-seat-map-airbus': seatPlane(4, 16, 9),
   'aircraft-seat-map-short': seatPlane(7, 10, 11),
-  'aircraft-seat-map-gaps': svg`${seatPlane(4, 16, 9)}<path d="M29.5 5.5h4" stroke-width="1.25" />`,
+  'aircraft-seat-map-seats': svg`${planeSeat(1, 1, SECOND)}${planeSeat(14, FILL, SECOND, svg`<path d="M3.75 5.5h4.5" stroke-width="1.5" />`)}${planeSeat(27, 0, GUIDE)}`,
 
   /** Custom widget, Chart and table: a line chart pane beside a table pane. */
   'widget-chart-table': svg`${text(4, 2, 12, 1)}${card(4, 6, 15, 16, SECOND)}${spark(6, 11, [18, 15, 16, 11, 12, 9])}${card(21, 6, 15, 16, SECOND)}${[9, 12.5, 16, 19.5].map((y) => text(23, y, 11))}`,

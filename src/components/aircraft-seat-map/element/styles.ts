@@ -83,6 +83,9 @@ export const seatMapStyles = css`
   .keptEmpty .seat-back,
   .keptEmpty .seat-arm { fill: var(--sm-arm); opacity: 0.5; }
   .seat-dash { fill: none; stroke: var(--sm-ink); stroke-width: 1.5; stroke-linecap: round; }
+  .seat-mark { fill: none; stroke: var(--sm-ink); stroke-width: 0.9; stroke-linecap: round; stroke-linejoin: round; }
+  .available .seat-mark { stroke: var(--sm-available-back); }
+  .selected .seat-mark { stroke: var(--sm-selected-back); }
   .selected .seat-base { fill: var(--sm-selected); }
   .selected .seat-back { fill: var(--sm-selected-back); }
   .plane .seat:hover .seat-base { stroke: var(--sm-line); stroke-width: 1; }

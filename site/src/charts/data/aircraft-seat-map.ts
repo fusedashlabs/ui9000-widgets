@@ -21,10 +21,11 @@ export const airbus: AircraftSeatMapPayload = {
   removed: ['34A', '34B', '34C'],
 };
 
-export const leftOut: AircraftSeatMapPayload = {
+export const seatTypes: AircraftSeatMapPayload = {
   ...airbus,
   restricted: ['10A', '10B', '10C', '34F'],
   keptEmpty: ['10E', '11B', '11E'],
+  accessible: ['10C', '10D'],
   removed: ['14A', '14F', '16A', '16F', '34A', '34B', '34C'],
 };
 

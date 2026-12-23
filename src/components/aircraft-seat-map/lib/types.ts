@@ -37,12 +37,17 @@ export interface AircraftSeatMapPayload {
   restricted?: string[];
   /** Seats nobody will sit in, such as a middle seat sold as extra room or a broken one: drawn as an outline. */
   keptEmpty?: string[];
+  /**
+   * Seats suited to passengers with reduced mobility, marked with a wheelchair symbol. A mark, not a status: they can be
+   * free, booked or, when only those passengers may have them, in `restricted` as well.
+   */
+  accessible?: string[];
   /** Seats the plane does not have: a gap, left out of every count. The other seats keep their numbers. */
   removed?: string[];
 }
 
 /** Seat numbers in each of the payload's lists, and the seats kept empty. */
-export type SeatMapMarks = Record<'booked' | 'selected' | 'restricted' | 'keptEmpty' | 'removed', ReadonlySet<string>>;
+export type SeatMapMarks = Record<'booked' | 'selected' | 'restricted' | 'keptEmpty' | 'accessible' | 'removed', ReadonlySet<string>>;
 
 export interface SeatMapShape {
   className: string;
@@ -116,6 +121,7 @@ export interface SeatMapSeat {
   status: SeatStatus;
   /** In the booked list: what the seat goes back to when a selection from the data is taken off it. */
   booked: boolean;
+  accessible: boolean;
   x: number;
   y: number;
 }
@@ -158,7 +164,7 @@ export interface AircraftSeatMapModel {
   aircraft: SeatMapAircraft;
   layout: SeatMapLayout;
   /** Seats in each class, and by status. */
-  counts: Record<SeatClass, number> & { total: number; booked: number; selected: number; restricted: number; keptEmpty: number };
+  counts: Record<SeatClass, number> & { total: number; booked: number; selected: number; restricted: number; keptEmpty: number; accessible: number };
   /** The most seats that can be selected at once; 0: no limit. */
   maxSelected: number;
   /** Rows asked for; more than the layout has when the map leaves some out. */

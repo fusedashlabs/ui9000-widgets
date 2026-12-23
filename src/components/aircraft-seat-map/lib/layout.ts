@@ -120,7 +120,7 @@ export function layoutSeatMap(
         if (isIn('selected', id)) status = 'selected';
         if (isIn('keptEmpty', id)) status = 'keptEmpty';
         if (isIn('restricted', id)) status = 'restricted';
-        return [{ id, seatClass, status, booked, x: x[at], y }];
+        return [{ id, seatClass, status, booked, accessible: isIn('accessible', id), x: x[at], y }];
       }),
     };
   });

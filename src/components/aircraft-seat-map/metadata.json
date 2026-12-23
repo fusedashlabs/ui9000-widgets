@@ -73,6 +73,11 @@
             "items": { "type": "string" },
             "description": "Seats nobody will sit in, such as a middle seat sold as extra room or a broken one: drawn as an outline, counted in the total. Added to the ones blockMiddleBusinessSeats keeps empty."
           },
+          "accessible": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Seats suited to passengers with reduced mobility, marked with a wheelchair symbol. A mark, not a status: they can be free or booked. List them in restricted as well when only those passengers may have them."
+          },
           "removed": {
             "type": "array",
             "items": { "type": "string" },

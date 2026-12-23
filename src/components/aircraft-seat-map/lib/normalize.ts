@@ -75,8 +75,9 @@ export function normalizeAircraftSeatMap(input: unknown, picked?: ReadonlySet<st
   if (letters.length === 6 && text(payload.blockMiddleBusinessSeats) !== 'false' && payload.blockMiddleBusinessSeats !== false) {
     for (let row = 1; row <= business; row += 1) keptEmpty.add(`${row}${letters[1]}`).add(`${row}${letters[4]}`);
   }
+  const accessible = seatIds(payload.accessible);
   const removed = seatIds(payload.removed);
-  const layout = layoutSeatMap(aircraft, { business, economy }, { booked, selected, restricted, keptEmpty, removed });
+  const layout = layoutSeatMap(aircraft, { business, economy }, { booked, selected, restricted, keptEmpty, accessible, removed });
   const seats = layout.rows.flatMap((row) => row.seats);
 
   const inClass = (seatClass: SeatClass) => seats.filter((seat) => seat.seatClass === seatClass).length;
@@ -100,6 +101,7 @@ export function normalizeAircraftSeatMap(input: unknown, picked?: ReadonlySet<st
       selected: withStatus('selected'),
       restricted: withStatus('restricted'),
       keptEmpty: withStatus('keptEmpty'),
+      accessible: seats.filter((seat) => seat.accessible).length,
     },
     // Never below what the data selects: a seat the viewer lets go could not be replaced.
     maxSelected: limit && Math.max(limit, givenCount),

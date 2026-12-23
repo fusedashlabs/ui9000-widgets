@@ -22,6 +22,7 @@ import {
   type SeatStatus,
 } from '../lib/index.js';
 import {
+  accessibleMark,
   canPick,
   createSeatMapView,
   drawSeatMap,
@@ -311,6 +312,7 @@ export class Ui9000AircraftSeatMap extends Ui9000ChartElement {
       rows: [
         { label: 'Class', value: CLASS_LABEL[seat.seatClass] },
         { label: 'Status', value: STATUS_LABEL[seat.status] },
+        ...(seat.accessible ? [{ label: 'Type', value: 'Accessible' }] : []),
         ...(this.full && seat.status === 'available'
           ? [{ label: 'Limit reached', value: `${counts.selected} of ${maxSelected} selected` }]
           : []),
@@ -347,6 +349,7 @@ export class Ui9000AircraftSeatMap extends Ui9000ChartElement {
         ${statuses.map((status) =>
           item(STATUS_LABEL[status], '-1 -0.25 14 14', svg`<g class=${seatClass(status)}>${seatShape(status)}</g>`),
         )}
+        ${this._model.counts.accessible ? item('Accessible', '0.9 0.65 10 10', accessibleMark) : nothing}
       </ul>` : nothing}
     </div>`;
   }
@@ -375,7 +378,7 @@ export class Ui9000AircraftSeatMap extends Ui9000ChartElement {
                       tabStop: this._tabStop,
                       full: this.full,
                       describe: (seat) =>
-                        `Seat ${seat.id}, ${CLASS_LABEL[seat.seatClass]}, ${STATUS_LABEL[seat.status]}${this.full && seat.status === 'available' ? ', limit reached' : ''}`,
+                        `Seat ${seat.id}, ${CLASS_LABEL[seat.seatClass]}, ${seat.accessible ? 'Accessible, ' : ''}${STATUS_LABEL[seat.status]}${this.full && seat.status === 'available' ? ', limit reached' : ''}`,
                     }
                   : null,
               )}

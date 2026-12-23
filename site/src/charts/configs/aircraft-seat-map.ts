@@ -2,7 +2,7 @@ import type { AircraftSeatMapPayload } from '../../../../src/components/aircraft
 import { HEADER_CONTROLS } from '../shared.js';
 import type { ChartConfig } from '../types.js';
 
-const sample = (name: 'boeing' | 'airbus' | 'leftOut' | 'fewerRows') => () => import('../data/aircraft-seat-map.js').then((m) => m[name]);
+const sample = (name: 'boeing' | 'airbus' | 'seatTypes' | 'fewerRows') => () => import('../data/aircraft-seat-map.js').then((m) => m[name]);
 
 /** The map draws this many rows, both cabins together, so each cabin's limits depend on the other's rows. */
 const MIN_ROWS = 15;
@@ -40,10 +40,10 @@ const aircraftSeatMap: ChartConfig = {
     { id: '737-max-10', label: 'Boeing 737 MAX 10', icon: 'aircraft-seat-map-boeing', data: sample('boeing') },
     { id: 'a320', label: 'Airbus A320', icon: 'aircraft-seat-map-airbus', data: sample('airbus'), values: { economyRows: 25 } },
     {
-      id: 'left-out',
-      label: 'Restricted, removed',
-      icon: 'aircraft-seat-map-gaps',
-      data: sample('leftOut'),
+      id: 'seat-types',
+      label: 'Seat types',
+      icon: 'aircraft-seat-map-seats',
+      data: sample('seatTypes'),
       values: { economyRows: 25 },
     },
     {
@@ -135,6 +135,7 @@ const aircraftSeatMap: ChartConfig = {
     maxSelected: 'The most seats that can be selected at once. Absent: 1. 0: no limit. When selected lists more seats than this, the limit is that many. With 1, picking another seat moves the selection to it; with more, once reached, one has to be let go before another can be picked.',
     restricted: 'Seats only some people can have, such as crew, passengers with a disability or frequent flyers, so the viewer can’t pick them: grey with a dash, in the total but not booked.',
     keptEmpty: 'Seats nobody will sit in, such as a middle seat sold as extra room or a broken one: an outline, in the total.',
+    accessible: 'Seats suited to passengers with reduced mobility, marked with a wheelchair symbol. They can be free or booked; list them in restricted as well when only those passengers may have them.',
     removed: 'Seats the plane does not have: a gap, left out of every count. The Airbus A320 samples list A, B and C of the last row, because the layout they are drawn from has no seats at the back left; take them out of the list to add those seats.',
   },
   dataShape: {

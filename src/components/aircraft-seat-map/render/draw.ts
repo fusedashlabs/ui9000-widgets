@@ -8,13 +8,16 @@ const shapes = (list: SeatMapShape[], place: (d: string) => string = (d) => d) =
 
 const down = (y: number) => (y ? `translate(0 ${y})` : nothing);
 
+/** A person in a wheelchair, in one stroke, as wide as the seat between its armrests. */
+export const accessibleMark = svg`<path class="seat-mark" d="M4.4 1.95a.45.45 0 1 0 .9 0a.45.45 0 1 0-.9 0M4.85 3.6v2.75h2.5l1.15 2.3M4.85 4.7h2.1M3.65 5.15a2.15 2.15 0 1 0 2.9 2.75"></path>`;
+
 /** One seat, 12 x 13.5: the seat, its backrest and two armrests. Also drawn in the legend. */
-export const seatShape = (status: SeatStatus) => svg`
+export const seatShape = (status: SeatStatus, accessible = false) => svg`
   <rect class="seat-base" x="1" y="0.25" width="10" height="13" rx="2"></rect>
   <path class="seat-back" d="M2 10.25h8v1a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"></path>
   <rect class="seat-arm" x="0" y="1.75" width="2" height="8" rx="0.5"></rect>
   <rect class="seat-arm" x="10" y="1.75" width="2" height="8" rx="0.5"></rect>
-  ${status === 'restricted' ? svg`<path class="seat-dash" d="M3.75 5.5h4.5"></path>` : nothing}`;
+  ${accessible ? accessibleMark : status === 'restricted' ? svg`<path class="seat-dash" d="M3.75 5.5h4.5"></path>` : nothing}`;
 
 /** Picked already, or free with room left under the limit: a click changes it. */
 export const canPick = (seat: SeatMapSeat, full: boolean) => seat.status === 'selected' || (seat.status === 'available' && !full);
@@ -66,7 +69,7 @@ function seatRow(row: SeatMapRow, index: number, centerX: number, controls: Seat
         aria-disabled=${controls && !canPick(seat, controls.full) ? 'true' : nothing}
         tabindex=${controls ? (seat.id === controls.tabStop ? '0' : '-1') : nothing}
       >
-        ${seatShape(seat.status)}
+        ${seatShape(seat.status, seat.accessible)}
       </g>`,
     )}
   </g>`;

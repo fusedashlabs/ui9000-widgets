@@ -229,6 +229,21 @@ describe('ui9000-aircraft-seat-map', () => {
     expect(root.querySelector('.legend')?.textContent).not.toContain('Restricted');
   });
 
+  it('marks accessible seats whatever their status, and in the legend only when there are some', async () => {
+    const root = await mount({ accessible: ['7c', '7D', '8C', '9C'], booked: ['7D'], restricted: ['8C'], removed: ['9C'] });
+    const seat = (id: string) => root.querySelector(`[data-seat="${id}"]`);
+    expect([...root.querySelectorAll('.plane .seat-mark')].map((m) => m.closest('.seat')!.getAttribute('data-seat'))).toEqual(['7C', '7D', '8C']);
+    expect(seat('8C')?.querySelector('.seat-dash')).toBeNull();
+    expect(seat('7C')?.getAttribute('aria-label')).toBe('Seat 7C, Economy, Accessible, Available');
+    seat('7C')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    seat('8C')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await (root.host as Ui9000AircraftSeatMap).updateComplete;
+    expect([...root.querySelectorAll('.plane .selected')].map((s) => s.getAttribute('data-seat'))).toEqual(['7C']);
+    expect(seat('7C')?.querySelector('.seat-mark')).not.toBeNull();
+    expect(root.querySelector('.legend')?.textContent).toContain('Accessible');
+    expect((await mount({ accessible: ['99Z'] })).querySelector('.legend')?.textContent).not.toContain('Accessible');
+  });
+
   it('is a picture with selectable="false"', async () => {
     const root = await mount({}, { selectable: 'false' });
     root.querySelector('[data-seat="7A"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));

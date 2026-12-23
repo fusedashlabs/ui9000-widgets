@@ -22,13 +22,18 @@ const aircraftSeatMap: ChartConfig = {
   keywords: ['airplane', 'aircraft', 'plane', 'cabin', 'flight', 'boeing', 'airbus', 'seating'],
   stageHeight: 'auto',
   load: async () => {
-    const [{ registerAircraftSeatMap }, { withRows }] = await Promise.all([
+    const [{ registerAircraftSeatMap }, { withLetters, withRows }] = await Promise.all([
       import('../../../../src/components/aircraft-seat-map/element/ui9000-aircraft-seat-map.js'),
       import('../data/aircraft-seat-map.js'),
     ]);
     registerAircraftSeatMap();
     return {
-      sampleData: (data, { businessRows, economyRows }) => withRows(data as AircraftSeatMapPayload, Number(businessRows), Number(economyRows)),
+      sampleData: (data, { businessRows, economyRows, businessLetters }) =>
+        withLetters(
+          withRows(data as AircraftSeatMapPayload, Number(businessRows), Number(economyRows)),
+          Number(businessRows),
+          String(businessLetters),
+        ),
     };
   },
   presets: [
@@ -36,7 +41,7 @@ const aircraftSeatMap: ChartConfig = {
     { id: 'a320', label: 'Airbus A320', icon: 'aircraft-seat-map-airbus', data: sample('airbus'), values: { economyRows: 25 } },
     {
       id: 'left-out',
-      label: 'Unavailable, removed',
+      label: 'Restricted, removed',
       icon: 'aircraft-seat-map-gaps',
       data: sample('leftOut'),
       values: { economyRows: 25 },
@@ -63,7 +68,31 @@ const aircraftSeatMap: ChartConfig = {
       minFor: (values) => Math.max(0, MIN_ROWS - Number(values.economyRows)),
       maxFor: (values) => Math.max(0, MAX_ROWS - Number(values.economyRows)),
       group: 'Cabin',
-      description: 'Rows in business, 4 seats each. 0 leaves the business cabin out. Both cabins together have 15 to 50.',
+      description: 'Rows in business. 0 leaves the business cabin out. Both cabins together have 15 to 50.',
+    },
+    {
+      property: 'businessLetters',
+      target: 'data.businessLetters',
+      type: 'enum',
+      options: ['ACDF', 'ABEF', 'ABCD', 'ABCDEF'],
+      optionLabels: { ACDF: 'A C – D F', ABEF: 'A B – E F', ABCD: 'A B – C D', ABCDEF: 'A B C – D E F' },
+      dataValues: { ACDF: [...'ACDF'], ABEF: [...'ABEF'], ABCD: [...'ABCD'], ABCDEF: [...'ABCDEF'] },
+      default: 'ACDF',
+      label: 'Business seats',
+      group: 'Cabin',
+      description: 'The seat letters in business, left to right. Four name the same seats differently; six draw six seats a row, as in economy.',
+      inertWhen: ({ values }) => Number(values.businessRows) === 0,
+    },
+    {
+      property: 'blockMiddleBusinessSeats',
+      target: 'data.blockMiddleBusinessSeats',
+      type: 'boolean',
+      // On is the chart's own default, so only off goes into the data.
+      dataValues: { false: false },
+      default: true,
+      group: 'Cabin',
+      description: 'With six business seats a row, the middle ones are kept empty, as airlines do: drawn as an outline, and never selected.',
+      inertWhen: ({ values }) => Number(values.businessRows) === 0 || values.businessLetters !== 'ABCDEF',
     },
     {
       property: 'economyRows',
@@ -97,12 +126,15 @@ const aircraftSeatMap: ChartConfig = {
   dataFields: {
     name: 'Title in the header when chart-title is not set. Neither: the aircraft’s name.',
     aircraft: '737-max-10 or a320.',
-    businessRows: 'Rows in business, 4 seats each. Absent: 4.',
+    businessRows: 'Rows in business, 4 seats each, or 6 with six businessLetters. Absent: 4.',
+    businessLetters: 'The seat letters in business, left to right, used in the lists of seats too. Four, such as A, B, E, F, rename the usual seats; six draw six seats a row, as in economy. Absent: A, C, D, F.',
+    blockMiddleBusinessSeats: 'With six businessLetters, the middle seats in business are kept empty: an outline, apart from the restricted ones. Absent: true. false opens them for sale.',
     economyRows: 'Rows in economy, 6 seats each; 15 to 50 with business. Absent: the aircraft’s usual 27 or 25.',
     booked: 'Booked seats by number, such as 7A.',
     selected: 'Seats selected to begin with, by number. The viewer can change them unless selectable is off.',
     maxSelected: 'The most seats that can be selected at once. Absent: 1. 0: no limit. When selected lists more seats than this, the limit is that many. With 1, picking another seat moves the selection to it; with more, once reached, one has to be let go before another can be picked.',
-    unavailable: 'Seats never for sale, such as crew seats: grey with a cross, in the total but not booked.',
+    restricted: 'Seats only some people can have, such as crew, passengers with a disability or frequent flyers, so the viewer can’t pick them: grey with a dash, in the total but not booked.',
+    keptEmpty: 'Seats nobody will sit in, such as a middle seat sold as extra room or a broken one: an outline, in the total.',
     removed: 'Seats the plane does not have: a gap, left out of every count. The Airbus A320 samples list A, B and C of the last row, because the layout they are drawn from has no seats at the back left; take them out of the list to add those seats.',
   },
   dataShape: {

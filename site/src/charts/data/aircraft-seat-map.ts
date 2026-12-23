@@ -23,7 +23,8 @@ export const airbus: AircraftSeatMapPayload = {
 
 export const leftOut: AircraftSeatMapPayload = {
   ...airbus,
-  unavailable: ['10A', '10B', '10C', '34F'],
+  restricted: ['10A', '10B', '10C', '34F'],
+  keptEmpty: ['10E', '11B', '11E'],
   removed: ['14A', '14F', '16A', '16F', '34A', '34B', '34C'],
 };
 
@@ -45,4 +46,12 @@ export function withRows(data: AircraftSeatMapPayload, businessRows: number, eco
   const from = lastRow(data);
   const to = lastRow({ ...data, businessRows, economyRows });
   return { ...data, removed: data.removed.map((id) => (Number.parseInt(id, 10) === from ? id.replace(/^\d+/, String(to)) : id)) };
+}
+
+/** A sample for the business letters picked in the settings: its booked business seats stay the same seats. */
+export function withLetters(data: AircraftSeatMapPayload, businessRows: number, letters: string): AircraftSeatMapPayload {
+  if (letters.length !== 4 || !data.booked) return data;
+  const rename = (id: string) =>
+    Number.parseInt(id, 10) <= businessRows ? id.replace(/[ACDF]$/, (letter) => letters['ACDF'.indexOf(letter)]) : id;
+  return { ...data, booked: data.booked.map(rename) };
 }

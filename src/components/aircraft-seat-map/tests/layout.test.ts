@@ -106,18 +106,18 @@ describe('normalizeAircraftSeatMap', () => {
     expect(model.counts).toMatchObject({ booked: 1, selected: 1 });
   });
 
-  it('crosses out unavailable seats and leaves removed ones out, without renumbering', () => {
+  it('marks restricted seats and leaves removed ones out, without renumbering', () => {
     const model = normalizeAircraftSeatMap({
       aircraft: 'a320',
       booked: ['12A', '12B'],
       selected: ['12B', '12C'],
-      unavailable: ['12B', '10A'],
+      restricted: ['12B', '10A'],
       removed: ['12c', '14A', '14F', '99Z'],
     });
     const seats = model.layout.rows.flatMap((r) => r.seats);
     const status = (id: string) => seats.find((s) => s.id === id)?.status;
-    expect(['12A', '12B', '12C', '12D', '10A'].map(status)).toEqual(['booked', 'unavailable', undefined, 'available', 'unavailable']);
-    expect(model.counts).toMatchObject({ total: 163, economy: 147, booked: 1, selected: 0, unavailable: 2 });
+    expect(['12A', '12B', '12C', '12D', '10A'].map(status)).toEqual(['booked', 'restricted', undefined, 'available', 'restricted']);
+    expect(model.counts).toMatchObject({ total: 163, economy: 147, booked: 1, selected: 0, restricted: 2 });
     expect(model.layout.rows.find((r) => r.number === 14)!.seats.map((s) => s.id)).toEqual(['14B', '14C', '14D', '14E']);
     expect(model.layout.height).toBe(1200);
   });
@@ -125,11 +125,66 @@ describe('normalizeAircraftSeatMap', () => {
   it('lets one seat be selected unless the data sets a limit, and never fewer than the data selects', () => {
     const limit = (payload: object) => normalizeAircraftSeatMap(payload).maxSelected;
     expect([limit({}), limit({ selected: ['7A'] }), limit({ maxSelected: 'x' })]).toEqual([1, 1, 1]);
-    expect(limit({ selected: ['7A', '7B', '7C', '99Z'], unavailable: ['7C'] })).toBe(2);
+    expect(limit({ selected: ['7A', '7B', '7C', '99Z'], restricted: ['7C'] })).toBe(2);
     expect([limit({ maxSelected: 0 }), limit({ maxSelected: 0, selected: ['7A'] }), limit({ maxSelected: 3, selected: ['7A'] })]).toEqual([0, 0, 3]);
     expect(limit({ maxSelected: 2, selected: ['7A', '7B', '7C'] })).toBe(3);
     // the viewer's own picks do not change it
     expect(normalizeAircraftSeatMap({ selected: ['7A', '7B'] }, new Set()).maxSelected).toBe(2);
+  });
+
+  it('names the business seats by businessLetters, in place, and keeps A, C, D, F when they are unusable', () => {
+    const usual = normalizeAircraftSeatMap({});
+    const model = normalizeAircraftSeatMap({ businessLetters: ['a', 'B', ' E', 'F'], booked: ['1B', '1C'], selected: ['5C'] });
+    const row = (m: typeof model, i: number) => m.layout.rows[i].seats;
+    expect(row(model, 0).map((s) => s.id)).toEqual(['1A', '1B', '1E', '1F']);
+    expect(row(model, 0).map((s) => s.x)).toEqual(row(usual, 0).map((s) => s.x));
+    expect(model.layout.letters.map((l) => l.text).join('')).toBe('ABEFABCDEF');
+    expect(model.counts).toMatchObject({ booked: 1, selected: 1 });
+    expect(row(model, 4)[2]).toMatchObject({ id: '5C', status: 'selected' });
+    for (const businessLetters of [['A', 'B', 'E'], ['A', 'B', 'B', 'F'], ['A', 'B', 'E', '1'], ['A', 'B', 'C', 'D', 'E'], ['A', 'B', 'C', 'D', 'E', 'E'], 'ABEF', []]) {
+      expect(row(normalizeAircraftSeatMap({ businessLetters }), 0).map((s) => s.id)).toEqual(['1A', '1C', '1D', '1F']);
+    }
+    expect(row(normalizeAircraftSeatMap({}), 0)[1].id).toBe('1C');
+  });
+
+  it.each(['737-max-10', 'a320'])('draws six seats a row in business with six letters, where economy has them (%s)', (aircraft) => {
+    const { layout, counts } = normalizeAircraftSeatMap({ aircraft, businessLetters: [...'ABCDEF'], blockMiddleBusinessSeats: false });
+    const [front, , , , economy] = layout.rows;
+    expect(front.seats.map((s) => s.id)).toEqual(['1A', '1B', '1C', '1D', '1E', '1F']);
+    expect(front.seats.map((s) => s.x)).toEqual(economy.seats.map((s) => s.x));
+    expect(front.seats[1]).toMatchObject({ seatClass: 'business', status: 'available' });
+    expect(counts).toMatchObject({ business: 24, keptEmpty: 0 });
+    expect(layout.height).toBe(1200);
+  });
+
+  it('blocks the middle business seats with six letters, unless told not to', () => {
+    const blocked = (payload: object) =>
+      normalizeAircraftSeatMap({ businessRows: 2, ...payload })
+        .layout.rows.flatMap((r) => r.seats)
+        .filter((s) => s.status === 'keptEmpty')
+        .map((s) => s.id);
+    const six = { businessLetters: [...'ABCDEF'] };
+    expect(blocked({ ...six, booked: ['1B'], selected: ['2B'], restricted: ['1E', '5A'] })).toEqual(['1B', '2B', '2E']);
+    expect(blocked({ businessLetters: [...'ACDFGH'] })).toEqual(['1C', '1G', '2C', '2G']);
+    expect([blocked({ ...six, blockMiddleBusinessSeats: false }), blocked({ ...six, blockMiddleBusinessSeats: 'false' })]).toEqual([[], []]);
+    expect([blocked({}), blocked({ blockMiddleBusinessSeats: true }), blocked({ ...six, businessRows: 0 })]).toEqual([[], [], []]);
+  });
+
+  it('keeps any listed seat empty, after removed and restricted, before selected and booked', () => {
+    const { layout, counts, maxSelected } = normalizeAircraftSeatMap({
+      businessRows: 1,
+      businessLetters: [...'ABCDEF'],
+      keptEmpty: ['7b', '7C', '7D', '7E', '7F', '99A'],
+      booked: ['7B'],
+      selected: ['7C', '7A'],
+      restricted: ['7D'],
+      removed: ['7E'],
+    });
+    const status = (id: string) => layout.rows.flatMap((r) => r.seats).find((s) => s.id === id)?.status;
+    expect(['7A', '7B', '7C', '7D', '7E', '7F'].map(status)).toEqual(['selected', 'keptEmpty', 'keptEmpty', 'restricted', undefined, 'keptEmpty']);
+    // with the two middle seats in business
+    expect(counts).toMatchObject({ keptEmpty: 5, booked: 0, selected: 1, restricted: 1 });
+    expect(maxSelected).toBe(1);
   });
 
   it('steps over removed seats and rows with the arrow keys', () => {

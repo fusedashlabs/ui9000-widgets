@@ -11,6 +11,7 @@ import { renderZoomButtons, zoomControlsStyles } from '../../../element/zoom-con
 import { parseJsonAttr } from '../../../utils/chart-helpers.js';
 import {
   GALLEY_ICON,
+  isForSale,
   LAVATORY_ICON,
   MIN_ROWS,
   normalizeAircraftSeatMap,
@@ -37,7 +38,13 @@ const flagConverter = {
 };
 
 const CLASS_LABEL = { business: 'Business', economy: 'Economy' } as const;
-const STATUS_LABEL: Record<SeatStatus, string> = { available: 'Available', booked: 'Booked', selected: 'Selected', unavailable: 'Unavailable' };
+const STATUS_LABEL: Record<SeatStatus, string> = {
+  available: 'Available',
+  booked: 'Booked',
+  selected: 'Selected',
+  restricted: 'Restricted',
+  keptEmpty: 'Kept empty',
+};
 
 /** Space kept between the legend and the wing above it, in pixels. */
 const LEGEND_GAP = 8;
@@ -258,7 +265,7 @@ export class Ui9000AircraftSeatMap extends Ui9000ChartElement {
     }
     this.mark(seat, selected);
     const all = [...this._seats.values()].filter((s) => s.status === 'selected').map((s) => s.id);
-    const given = this._given.split(' ').filter((id) => this._seats.has(id) && this._seats.get(id)!.status !== 'unavailable');
+    const given = this._given.split(' ').filter((id) => this._seats.has(id) && isForSale(this._seats.get(id)!));
     // Clicked back to what the data selects: nothing of the viewer's own is left to keep.
     this._picked = given.length === all.length && given.every((id) => all.includes(id)) ? null : new Set(all);
     this.requestUpdate();
@@ -315,7 +322,8 @@ export class Ui9000AircraftSeatMap extends Ui9000ChartElement {
     const item = (label: string, viewBox: string, mark: unknown) =>
       html`<li><svg viewBox=${viewBox} aria-hidden="true">${mark}</svg>${label}</li>`;
     const statuses: SeatStatus[] = ['available', 'booked', 'selected'];
-    if (this._model.counts.unavailable) statuses.push('unavailable');
+    if (this._model.counts.restricted) statuses.push('restricted');
+    if (this._model.counts.keptEmpty) statuses.push('keptEmpty');
     return html`<div class="legend ${this._legendBeside ? 'beside' : ''} ${this._legendOpen ? '' : 'folded'}">
       <button
         id="legend-plane"

@@ -1,7 +1,7 @@
 import { AIRBUS_A320_ART, BOEING_737_MAX_10_ART } from './artwork.js';
 import type { SeatMapAircraft, AircraftId } from './types.js';
 
-/** Business letters skip B and E, so the window seats are A and F in every row. */
+/** Usual business letters: they skip B and E, so the window seats are A and F in every row. */
 const BUSINESS = ['A', 'C', 'D', 'F'];
 const ECONOMY = ['A', 'B', 'C', 'D', 'E', 'F'];
 

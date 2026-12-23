@@ -14,7 +14,7 @@ export const seatShape = (status: SeatStatus) => svg`
   <path class="seat-back" d="M2 10.25h8v1a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"></path>
   <rect class="seat-arm" x="0" y="1.75" width="2" height="8" rx="0.5"></rect>
   <rect class="seat-arm" x="10" y="1.75" width="2" height="8" rx="0.5"></rect>
-  ${status === 'unavailable' ? svg`<path class="seat-cross" d="M3.5 2.75l5 5m0-5l-5 5"></path>` : nothing}`;
+  ${status === 'restricted' ? svg`<path class="seat-dash" d="M3.75 5.5h4.5"></path>` : nothing}`;
 
 /** Picked already, or free with room left under the limit: a click changes it. */
 export const canPick = (seat: SeatMapSeat, full: boolean) => seat.status === 'selected' || (seat.status === 'available' && !full);

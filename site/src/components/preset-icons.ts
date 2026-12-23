@@ -764,7 +764,7 @@ const ICONS = {
   'aircraft-seat-map-boeing': seatPlane(2, 20, 10),
   'aircraft-seat-map-airbus': seatPlane(4, 16, 9),
   'aircraft-seat-map-short': seatPlane(7, 10, 11),
-  'aircraft-seat-map-gaps': svg`${seatPlane(4, 16, 9)}<path d="M30 4l3 3m0-3l-3 3" stroke-width="1.25" />`,
+  'aircraft-seat-map-gaps': svg`${seatPlane(4, 16, 9)}<path d="M29.5 5.5h4" stroke-width="1.25" />`,
 
   /** Custom widget, Chart and table: a line chart pane beside a table pane. */
   'widget-chart-table': svg`${text(4, 2, 12, 1)}${card(4, 6, 15, 16, SECOND)}${spark(6, 11, [18, 15, 16, 11, 12, 9])}${card(21, 6, 15, 16, SECOND)}${[9, 12.5, 16, 19.5].map((y) => text(23, y, 11))}`,

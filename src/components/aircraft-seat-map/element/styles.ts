@@ -75,16 +75,21 @@ export const seatMapStyles = css`
   .available .seat-base { fill: var(--sm-available); }
   .available .seat-back { fill: var(--sm-available-back); }
   .booked .seat-base,
-  .unavailable .seat-base { fill: var(--sm-booked); }
+  .restricted .seat-base { fill: var(--sm-booked); }
   .booked .seat-back,
-  .unavailable .seat-back { fill: var(--sm-booked-back); }
-  .seat-cross { fill: none; stroke: var(--sm-ink); stroke-width: 1.25; stroke-linecap: round; }
+  .restricted .seat-back { fill: var(--sm-booked-back); }
+  /* Kept empty: the outline of a seat. Transparent, not none, so the pointer finds the middle of it too. */
+  .keptEmpty .seat-base { fill: transparent; stroke: var(--sm-arm); }
+  .keptEmpty .seat-back,
+  .keptEmpty .seat-arm { fill: var(--sm-arm); opacity: 0.5; }
+  .seat-dash { fill: none; stroke: var(--sm-ink); stroke-width: 1.5; stroke-linecap: round; }
   .selected .seat-base { fill: var(--sm-selected); }
   .selected .seat-back { fill: var(--sm-selected-back); }
   .plane .seat:hover .seat-base { stroke: var(--sm-line); stroke-width: 1; }
   .selectable .plane .seat { cursor: pointer; }
   .selectable .plane .booked,
-  .selectable .plane .unavailable,
+  .selectable .plane .restricted,
+  .selectable .plane .keptEmpty,
   .full .plane .available { cursor: not-allowed; }
   .plane .seat:focus { outline: none; }
   .plane .seat:focus-visible .seat-base { stroke: var(--sm-focus); stroke-width: 1.5; }

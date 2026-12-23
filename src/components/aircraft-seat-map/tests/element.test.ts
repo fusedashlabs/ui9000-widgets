@@ -206,15 +206,27 @@ describe('ui9000-aircraft-seat-map', () => {
     expect(root.querySelector('.widget-subtitle')?.textContent).toContain('0 of 1 selected');
   });
 
-  it('never selects an unavailable seat, and explains it in the legend only when there is one', async () => {
-    const root = await mount({ unavailable: ['7A'], removed: ['7B'] });
+  it('never selects a restricted seat, and explains it in the legend only when there is one', async () => {
+    const root = await mount({ restricted: ['7A'], removed: ['7B'] });
     root.querySelector('[data-seat="7A"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await (root.host as Ui9000AircraftSeatMap).updateComplete;
     expect(root.querySelector('.plane .selected')).toBeNull();
-    expect(root.querySelector('[data-seat="7A"] .seat-cross')).not.toBeNull();
+    expect(root.querySelector('[data-seat="7A"] .seat-dash')).not.toBeNull();
     expect(root.querySelector('[data-seat="7B"]')).toBeNull();
-    expect(root.querySelector('.legend')?.textContent).toContain('Unavailable');
-    expect((await mount({})).querySelector('.legend')?.textContent).not.toContain('Unavailable');
+    expect(root.querySelector('.legend')?.textContent).toContain('Restricted');
+    expect((await mount({})).querySelector('.legend')?.textContent).not.toContain('Restricted');
+  });
+
+  it('keeps the middle business seats of six empty, apart from restricted ones', async () => {
+    const root = await mount({ businessLetters: [...'ABCDEF'] });
+    root.querySelector('[data-seat="1B"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await (root.host as Ui9000AircraftSeatMap).updateComplete;
+    expect(root.querySelector('.plane .selected')).toBeNull();
+    expect(root.querySelectorAll('.plane .keptEmpty')).toHaveLength(8);
+    expect(root.querySelector('.seat-dash')).toBeNull();
+    expect(root.querySelector('[data-seat="1B"]')?.getAttribute('aria-label')).toBe('Seat 1B, Business, Kept empty');
+    expect(root.querySelector('.legend')?.textContent).toContain('Kept empty');
+    expect(root.querySelector('.legend')?.textContent).not.toContain('Restricted');
   });
 
   it('is a picture with selectable="false"', async () => {

@@ -1,6 +1,7 @@
 export type AircraftId = '737-max-10' | 'a320';
 export type SeatClass = 'business' | 'economy';
-export type SeatStatus = 'available' | 'booked' | 'selected' | 'unavailable';
+/** `restricted`: only some people can have it, so it can't be picked. `keptEmpty`: nobody will sit there. */
+export type SeatStatus = 'available' | 'booked' | 'selected' | 'restricted' | 'keptEmpty';
 
 /** What the element takes in `data`. Everything is optional: a bare aircraft draws its usual cabin. */
 export interface AircraftSeatMapPayload {
@@ -9,8 +10,15 @@ export interface AircraftSeatMapPayload {
   name?: string;
   /** `737-max-10` (default) or `a320`; names such as "Airbus A320" work too. */
   aircraft?: string;
-  /** Rows in business, 4 seats each. Left out: the aircraft's usual 4. 0: no business cabin. */
+  /** Rows in business, 4 seats each (6 with six `businessLetters`). Left out: the aircraft's usual 4. 0: no business cabin. */
   businessRows?: number | string;
+  /**
+   * The seat letters in business, left to right. Four name the usual seats, e.g. `["A", "B", "E", "F"]`; six draw
+   * economy's six seats a row. Left out: A, C, D, F.
+   */
+  businessLetters?: string[];
+  /** With six `businessLetters`: the middle seats are kept empty, with a look of their own. `false` opens them for sale. */
+  blockMiddleBusinessSeats?: boolean;
   /** Rows in economy, 6 seats each; at least 15 with business. Left out: the aircraft's usual number. */
   economyRows?: number | string;
   /** Booked seats by number, e.g. `["4C", "7A"]`. */
@@ -22,14 +30,19 @@ export interface AircraftSeatMapPayload {
    * the place of the last. Left out: 1. 0: no limit. Never fewer than `selected` lists, so a seat let go can be replaced.
    */
   maxSelected?: number;
-  /** Seats that are there but never for sale, such as crew seats. They win over the other lists. */
-  unavailable?: string[];
+  /**
+   * Seats only some people can have, such as crew, passengers with a disability or frequent flyers: the viewer can't
+   * pick them. They win over the other lists but `removed`.
+   */
+  restricted?: string[];
+  /** Seats nobody will sit in, such as a middle seat sold as extra room or a broken one: drawn as an outline. */
+  keptEmpty?: string[];
   /** Seats the plane does not have: a gap, left out of every count. The other seats keep their numbers. */
   removed?: string[];
 }
 
-/** Seat numbers in each of the payload's lists. */
-export type SeatMapMarks = Record<'booked' | 'selected' | 'unavailable' | 'removed', ReadonlySet<string>>;
+/** Seat numbers in each of the payload's lists, and the seats kept empty. */
+export type SeatMapMarks = Record<'booked' | 'selected' | 'restricted' | 'keptEmpty' | 'removed', ReadonlySet<string>>;
 
 export interface SeatMapShape {
   className: string;
@@ -145,7 +158,7 @@ export interface AircraftSeatMapModel {
   aircraft: SeatMapAircraft;
   layout: SeatMapLayout;
   /** Seats in each class, and by status. */
-  counts: Record<SeatClass, number> & { total: number; booked: number; selected: number; unavailable: number };
+  counts: Record<SeatClass, number> & { total: number; booked: number; selected: number; restricted: number; keptEmpty: number };
   /** The most seats that can be selected at once; 0: no limit. */
   maxSelected: number;
   /** Rows asked for; more than the layout has when the map leaves some out. */

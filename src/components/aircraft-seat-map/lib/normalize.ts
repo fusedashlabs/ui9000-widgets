@@ -1,6 +1,14 @@
 import { resolveAircraft } from './aircraft.js';
 import { layoutSeatMap } from './layout.js';
-import type { SeatClass, SeatMapLayout, AircraftSeatMapModel, AircraftSeatMapPayload, SeatMapSeat, SeatStatus } from './types.js';
+import type {
+  AircraftSeatMapModel,
+  AircraftSeatMapPayload,
+  SeatClass,
+  SeatMapAircraft,
+  SeatMapLayout,
+  SeatMapSeat,
+  SeatStatus,
+} from './types.js';
 
 /** Above this, both cabins together, a single-aisle plane stops looking like one. The header says what is left out. */
 export const MAX_ROWS = 50;
@@ -27,13 +35,29 @@ export function seatIds(value: unknown): Set<string> {
   return new Set(Array.isArray(value) ? value.map((id) => text(id).toUpperCase().replace(/\s+/g, '')) : []);
 }
 
+/** False for seats that can't be selected whatever the lists say. */
+export const isForSale = (seat: SeatMapSeat) => seat.status !== 'restricted' && seat.status !== 'keptEmpty';
+
+/**
+ * Airlines letter the four business seats differently, or put economy's six seats a row there. Anything but four or six
+ * different letters keeps the usual ones.
+ */
+function withBusinessLetters(aircraft: SeatMapAircraft, value: unknown): SeatMapAircraft {
+  const letters = Array.isArray(value) ? value.map((letter) => text(letter).toUpperCase()) : [];
+  const { business, economy } = aircraft.cabins;
+  const usable = letters.every((letter) => /^[A-Z]$/.test(letter)) && new Set(letters).size === letters.length;
+  const seats = [business, economy].find((cabin) => cabin.letters.length === letters.length);
+  if (!usable || !seats) return aircraft;
+  return { ...aircraft, cabins: { business: { ...business, letters, x: seats.x }, economy } };
+}
+
 /**
  * Payload → what the map draws. Invalid input yields an empty model, never a throw. `picked` stands in for the
  * payload's own selection once the viewer has changed it; booked seats drop out of it.
  */
 export function normalizeAircraftSeatMap(input: unknown, picked?: ReadonlySet<string>): AircraftSeatMapModel {
   const payload: AircraftSeatMapPayload = isRecord(input) ? input : {};
-  const aircraft = resolveAircraft(payload.aircraft);
+  const aircraft = withBusinessLetters(resolveAircraft(payload.aircraft), payload.businessLetters);
   const asked: Record<SeatClass, number> = {
     business: count(payload.businessRows, aircraft.cabins.business.rows),
     economy: count(payload.economyRows, aircraft.cabins.economy.rows),
@@ -45,16 +69,21 @@ export function normalizeAircraftSeatMap(input: unknown, picked?: ReadonlySet<st
   const booked = seatIds(payload.booked);
   const given = seatIds(payload.selected);
   const selected = picked ? new Set([...picked].filter((id) => given.has(id) || !booked.has(id))) : given;
-  const unavailable = seatIds(payload.unavailable);
+  const restricted = seatIds(payload.restricted);
+  const keptEmpty = seatIds(payload.keptEmpty);
+  const { letters } = aircraft.cabins.business;
+  if (letters.length === 6 && text(payload.blockMiddleBusinessSeats) !== 'false' && payload.blockMiddleBusinessSeats !== false) {
+    for (let row = 1; row <= business; row += 1) keptEmpty.add(`${row}${letters[1]}`).add(`${row}${letters[4]}`);
+  }
   const removed = seatIds(payload.removed);
-  const layout = layoutSeatMap(aircraft, { business, economy }, { booked, selected, unavailable, removed });
+  const layout = layoutSeatMap(aircraft, { business, economy }, { booked, selected, restricted, keptEmpty, removed });
   const seats = layout.rows.flatMap((row) => row.seats);
 
   const inClass = (seatClass: SeatClass) => seats.filter((seat) => seat.seatClass === seatClass).length;
 
   /** One passenger picks one seat, unless the data says otherwise. */
   const limit = count(payload.maxSelected, 1);
-  const givenCount = seats.filter((seat) => given.has(seat.id) && seat.status !== 'unavailable').length;
+  const givenCount = seats.filter((seat) => given.has(seat.id) && isForSale(seat)).length;
 
   const withStatus = (status: SeatStatus) => seats.filter((seat) => seat.status === status).length;
 
@@ -69,7 +98,8 @@ export function normalizeAircraftSeatMap(input: unknown, picked?: ReadonlySet<st
       total: seats.length,
       booked: withStatus('booked'),
       selected: withStatus('selected'),
-      unavailable: withStatus('unavailable'),
+      restricted: withStatus('restricted'),
+      keptEmpty: withStatus('keptEmpty'),
     },
     // Never below what the data selects: a seat the viewer lets go could not be replaced.
     maxSelected: limit && Math.max(limit, givenCount),

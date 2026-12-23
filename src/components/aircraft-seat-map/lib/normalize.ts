@@ -1,6 +1,6 @@
 import { resolveAircraft } from './aircraft.js';
 import { layoutSeatMap } from './layout.js';
-import type { SeatClass, SeatMapLayout, SeatMapModel, SeatMapPayload, SeatMapSeat, SeatStatus } from './types.js';
+import type { SeatClass, SeatMapLayout, AircraftSeatMapModel, AircraftSeatMapPayload, SeatMapSeat, SeatStatus } from './types.js';
 
 /** Above this, both cabins together, a single-aisle plane stops looking like one. The header says what is left out. */
 export const MAX_ROWS = 50;
@@ -31,8 +31,8 @@ export function seatIds(value: unknown): Set<string> {
  * Payload → what the map draws. Invalid input yields an empty model, never a throw. `picked` stands in for the
  * payload's own selection once the viewer has changed it; booked seats drop out of it.
  */
-export function normalizeSeatMap(input: unknown, picked?: ReadonlySet<string>): SeatMapModel {
-  const payload: SeatMapPayload = isRecord(input) ? input : {};
+export function normalizeAircraftSeatMap(input: unknown, picked?: ReadonlySet<string>): AircraftSeatMapModel {
+  const payload: AircraftSeatMapPayload = isRecord(input) ? input : {};
   const aircraft = resolveAircraft(payload.aircraft);
   const asked: Record<SeatClass, number> = {
     business: count(payload.businessRows, aircraft.cabins.business.rows),

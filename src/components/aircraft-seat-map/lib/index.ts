@@ -1,14 +1,14 @@
 export { DEFAULT_AIRCRAFT, resolveAircraft, SEAT_MAP_AIRCRAFT } from './aircraft.js';
 export { GALLEY_ICON, LAVATORY_ICON } from './artwork.js';
 export { layoutSeatMap, mapPath, placeParts, SEAT_WIDTH } from './layout.js';
-export { MAX_ROWS, MIN_ROWS, normalizeSeatMap, seatBeside, seatIds } from './normalize.js';
+export { MAX_ROWS, MIN_ROWS, normalizeAircraftSeatMap, seatBeside, seatIds } from './normalize.js';
 export type {
   SeatClass,
   SeatMapAircraft,
-  SeatMapAircraftId,
+  AircraftId,
   SeatMapLayout,
-  SeatMapModel,
-  SeatMapPayload,
+  AircraftSeatMapModel,
+  AircraftSeatMapPayload,
   SeatMapRow,
   SeatMapSeat,
   SeatStatus,

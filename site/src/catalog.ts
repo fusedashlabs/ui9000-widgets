@@ -274,8 +274,8 @@ const INDUSTRY_CATEGORIES: Omit<CategoryEntry, 'section'>[] = [
     id: 'aviation',
     label: 'Aviation',
     description: 'Lay out a plane’s cabin from its rows and show which seats are taken.',
-    types: [type('Seat map', ['airplane', 'aircraft', 'cabin', 'flight', 'seating'])],
-    preview: { typeId: 'seat-map', load: () => asStoryModule(import('./cards/seat-map-preview.js')), story: 'Default' },
+    types: [type('Aircraft seat map', ['airplane', 'plane', 'cabin', 'flight', 'seating'])],
+    preview: { typeId: 'aircraft-seat-map', load: () => asStoryModule(import('./cards/aircraft-seat-map-preview.js')), story: 'Default' },
   },
 ];
 

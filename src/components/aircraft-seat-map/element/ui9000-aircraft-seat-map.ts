@@ -13,10 +13,10 @@ import {
   GALLEY_ICON,
   LAVATORY_ICON,
   MIN_ROWS,
-  normalizeSeatMap,
+  normalizeAircraftSeatMap,
   seatBeside,
   seatIds,
-  type SeatMapModel,
+  type AircraftSeatMapModel,
   type SeatMapSeat,
   type SeatStatus,
 } from '../lib/index.js';
@@ -47,8 +47,8 @@ const LEGEND_MARGIN = 12;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** A single-aisle plane from above, laid out from its rows, with each seat available, booked or selected. */
-@customElement('ui9000-seat-map')
-export class Ui9000SeatMap extends Ui9000ChartElement {
+@customElement('ui9000-aircraft-seat-map')
+export class Ui9000AircraftSeatMap extends Ui9000ChartElement {
   static override styles = [chartShellStyles, zoomControlsStyles, seatMapStyles];
 
   @property({ converter: flagConverter, attribute: 'show-legend' })
@@ -81,7 +81,7 @@ export class Ui9000SeatMap extends Ui9000ChartElement {
   private _legendHeight = 0;
 
   @state()
-  private _model: SeatMapModel = normalizeSeatMap(null);
+  private _model: AircraftSeatMapModel = normalizeAircraftSeatMap(null);
 
   private _seats = new Map<string, SeatMapSeat>();
   /** The viewer's selection, once it differs from the data's; the data's own list replaces it when that changes. */
@@ -125,7 +125,7 @@ export class Ui9000SeatMap extends Ui9000ChartElement {
   }
 
   private buildModel(data: unknown): void {
-    this._model = normalizeSeatMap(data, this._picked ?? undefined);
+    this._model = normalizeAircraftSeatMap(data, this._picked ?? undefined);
     const seats = this._model.layout.rows.flatMap((row) => row.seats);
     this._seats = new Map(seats.map((seat) => [seat.id, seat]));
     if (!this._seats.has(this._tabStop)) this._tabStop = seats[0]?.id ?? '';
@@ -376,12 +376,12 @@ export class Ui9000SeatMap extends Ui9000ChartElement {
 
 declare global {
   interface HTMLElementTagNameMap {
-    'ui9000-seat-map': Ui9000SeatMap;
+    'ui9000-aircraft-seat-map': Ui9000AircraftSeatMap;
   }
 }
 
-export function registerSeatMap(): void {
-  if (!customElements.get('ui9000-seat-map')) {
-    customElements.define('ui9000-seat-map', Ui9000SeatMap);
+export function registerAircraftSeatMap(): void {
+  if (!customElements.get('ui9000-aircraft-seat-map')) {
+    customElements.define('ui9000-aircraft-seat-map', Ui9000AircraftSeatMap);
   }
 }

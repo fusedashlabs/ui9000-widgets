@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 
-import type { Ui9000SeatMap } from '../index.js';
+import type { Ui9000AircraftSeatMap } from '../index.js';
 import '../index.js';
 import { allowViewEvent, createSeatMapView } from '../render/view.js';
 
 async function mount(data: unknown, attrs: Record<string, string> = {}): Promise<ShadowRoot> {
-  const el = document.createElement('ui9000-seat-map');
+  const el = document.createElement('ui9000-aircraft-seat-map');
   for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
   el.setAttribute('data', JSON.stringify(data));
   document.body.appendChild(el);
@@ -14,7 +14,7 @@ async function mount(data: unknown, attrs: Record<string, string> = {}): Promise
   return el.shadowRoot!;
 }
 
-describe('ui9000-seat-map', () => {
+describe('ui9000-aircraft-seat-map', () => {
   it('draws every seat with its status and sums them up', async () => {
     const root = await mount({ name: 'Flight 1204', aircraft: 'a320', booked: ['12A', '12B'], selected: ['15B'], removed: ['34A', '34B', '34C'] });
     expect(root.querySelectorAll('.plane .seat')).toHaveLength(163);
@@ -40,7 +40,7 @@ describe('ui9000-seat-map', () => {
 
   it('folds the legend to its title and opens it again', async () => {
     const root = await mount({});
-    const el = root.host as Ui9000SeatMap;
+    const el = root.host as Ui9000AircraftSeatMap;
     const title = root.querySelector<HTMLButtonElement>('#legend-plane')!;
     expect(title.getAttribute('aria-expanded')).toBe('true');
     title.click();
@@ -107,7 +107,7 @@ describe('ui9000-seat-map', () => {
 
   it('selects free seats by click and key, tells the host, and leaves booked ones', async () => {
     const root = await mount({ aircraft: 'a320', booked: ['12A'], selected: ['15B'] });
-    const el = root.host as Ui9000SeatMap;
+    const el = root.host as Ui9000AircraftSeatMap;
     const seat = (id: string) => root.querySelector<SVGGElement>(`[data-seat="${id}"]`)!;
     const click = (id: string) => seat(id).dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
     const key = (id: string, k: string) => seat(id).dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
@@ -146,7 +146,7 @@ describe('ui9000-seat-map', () => {
 
   it('goes back to the seats in the data with resetSelection()', async () => {
     const root = await mount({ selected: ['7A'] });
-    const el = root.host as Ui9000SeatMap;
+    const el = root.host as Ui9000AircraftSeatMap;
     const click = (id: string) => root.querySelector(`[data-seat="${id}"]`)!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     const picked = () => [...root.querySelectorAll('.plane .selected')].map((s) => s.getAttribute('data-seat'));
     click('7B');
@@ -164,7 +164,7 @@ describe('ui9000-seat-map', () => {
 
   it('stops at maxSelected until a seat is let go', async () => {
     const root = await mount({ selected: ['7A'], maxSelected: 2 });
-    const el = root.host as Ui9000SeatMap;
+    const el = root.host as Ui9000AircraftSeatMap;
     const sent: string[][] = [];
     el.addEventListener('ui9000-select', (event) => sent.push((event as CustomEvent).detail.seats));
     const click = async (id: string) => {
@@ -189,7 +189,7 @@ describe('ui9000-seat-map', () => {
   it('never selects an unavailable seat, and explains it in the legend only when there is one', async () => {
     const root = await mount({ unavailable: ['7A'], removed: ['7B'] });
     root.querySelector('[data-seat="7A"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    await (root.host as Ui9000SeatMap).updateComplete;
+    await (root.host as Ui9000AircraftSeatMap).updateComplete;
     expect(root.querySelector('.plane .selected')).toBeNull();
     expect(root.querySelector('[data-seat="7A"] .seat-cross')).not.toBeNull();
     expect(root.querySelector('[data-seat="7B"]')).toBeNull();

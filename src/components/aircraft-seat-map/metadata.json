@@ -1,12 +1,12 @@
 {
-  "id": "seat-map",
-  "tag": "ui9000-seat-map",
-  "title": "Seat Map",
+  "id": "aircraft-seat-map",
+  "tag": "ui9000-aircraft-seat-map",
+  "title": "Aircraft Seat Map",
   "description": "A single-aisle plane from above (Boeing 737 MAX 10 or Airbus A320), laid out from its rows, which set the fuselage length: the wings follow the overwing exits, and wings and tail shrink with a shorter plane. Seats are available, booked or selected.",
-  "chartTypeKeys": ["seatMap"],
+  "chartTypeKeys": ["aircraftSeatMap"],
   "stack": "lit",
-  "lazyImport": "@ui9000/widgets/lazy/seat-map",
-  "entry": "@ui9000/widgets/seat-map",
+  "lazyImport": "@ui9000/widgets/lazy/aircraft-seat-map",
+  "entry": "@ui9000/widgets/aircraft-seat-map",
   "usageConditions": {
     "host": "mcp-chat",
     "notFor": "fusedash-editor",
@@ -21,7 +21,7 @@
       "data": {
         "type": "object",
         "properties": {
-          "chartType": { "const": "seatMap" },
+          "chartType": { "const": "aircraftSeatMap" },
           "name": { "type": "string", "description": "Title in the header. Left out: the aircraft's name." },
           "aircraft": { "enum": ["737-max-10", "a320"], "default": "737-max-10" },
           "businessRows": {

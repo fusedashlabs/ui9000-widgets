@@ -1,12 +1,12 @@
 import { AIRBUS_A320_ART, BOEING_737_MAX_10_ART } from './artwork.js';
-import type { SeatMapAircraft, SeatMapAircraftId } from './types.js';
+import type { SeatMapAircraft, AircraftId } from './types.js';
 
 /** Business letters skip B and E, so the window seats are A and F in every row. */
 const BUSINESS = ['A', 'C', 'D', 'F'];
 const ECONOMY = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 /** The two planes, measured from the design: with these rows the layout lands exactly on it. */
-export const SEAT_MAP_AIRCRAFT: Record<SeatMapAircraftId, SeatMapAircraft> = {
+export const SEAT_MAP_AIRCRAFT: Record<AircraftId, SeatMapAircraft> = {
   '737-max-10': {
     id: '737-max-10',
     label: 'Boeing 737 MAX 10',
@@ -51,7 +51,7 @@ export const SEAT_MAP_AIRCRAFT: Record<SeatMapAircraftId, SeatMapAircraft> = {
   },
 };
 
-export const DEFAULT_AIRCRAFT: SeatMapAircraftId = '737-max-10';
+export const DEFAULT_AIRCRAFT: AircraftId = '737-max-10';
 
 /** `a320`, "Airbus A320-200", "Boeing 737 MAX 10" → the preset. Anything else draws the 737 MAX 10. */
 export function resolveAircraft(value: unknown): SeatMapAircraft {

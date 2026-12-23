@@ -196,9 +196,9 @@
       "types": "./dist/components/power-path-card/index.d.ts",
       "import": "./dist/components/power-path-card/index.js"
     },
-    "./seat-map": {
-      "types": "./dist/components/seat-map/index.d.ts",
-      "import": "./dist/components/seat-map/index.js"
+    "./aircraft-seat-map": {
+      "types": "./dist/components/aircraft-seat-map/index.d.ts",
+      "import": "./dist/components/aircraft-seat-map/index.js"
     },
     "./component-asset-card": {
       "types": "./dist/components/component-asset-card/index.d.ts",
@@ -420,9 +420,9 @@
       "types": "./dist/lazy/power-path-card.d.ts",
       "import": "./dist/lazy/power-path-card.js"
     },
-    "./lazy/seat-map": {
-      "types": "./dist/lazy/seat-map.d.ts",
-      "import": "./dist/lazy/seat-map.js"
+    "./lazy/aircraft-seat-map": {
+      "types": "./dist/lazy/aircraft-seat-map.d.ts",
+      "import": "./dist/lazy/aircraft-seat-map.js"
     },
     "./lazy/component-asset-card": {
       "types": "./dist/lazy/component-asset-card.d.ts",

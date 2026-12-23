@@ -1,8 +1,8 @@
-import type { SeatMapPayload } from '../../../../src/components/seat-map/index.js';
+import type { AircraftSeatMapPayload } from '../../../../src/components/aircraft-seat-map/index.js';
 import { HEADER_CONTROLS } from '../shared.js';
 import type { ChartConfig } from '../types.js';
 
-const sample = (name: 'boeing' | 'airbus' | 'leftOut' | 'fewerRows') => () => import('../data/seat-map.js').then((m) => m[name]);
+const sample = (name: 'boeing' | 'airbus' | 'leftOut' | 'fewerRows') => () => import('../data/aircraft-seat-map.js').then((m) => m[name]);
 
 /** The map draws this many rows, both cabins together, so each cabin's limits depend on the other's rows. */
 const MIN_ROWS = 15;
@@ -13,38 +13,38 @@ function rowNotice(business: number, economy: number): string {
   return business + economy <= MIN_ROWS ? 'Minimum rows reached' : '';
 }
 
-const seatMap: ChartConfig = {
-  id: 'seat-map',
-  title: 'Seat map',
+const aircraftSeatMap: ChartConfig = {
+  id: 'aircraft-seat-map',
+  title: 'Aircraft seat map',
   category: 'aviation',
   description: 'A plane’s cabin from above, laid out from its rows, with each seat available, booked or selected.',
-  tag: 'ui9000-seat-map',
+  tag: 'ui9000-aircraft-seat-map',
   keywords: ['airplane', 'aircraft', 'plane', 'cabin', 'flight', 'boeing', 'airbus', 'seating'],
   stageHeight: 'auto',
   load: async () => {
-    const [{ registerSeatMap }, { withRows }] = await Promise.all([
-      import('../../../../src/components/seat-map/element/ui9000-seat-map.js'),
-      import('../data/seat-map.js'),
+    const [{ registerAircraftSeatMap }, { withRows }] = await Promise.all([
+      import('../../../../src/components/aircraft-seat-map/element/ui9000-aircraft-seat-map.js'),
+      import('../data/aircraft-seat-map.js'),
     ]);
-    registerSeatMap();
+    registerAircraftSeatMap();
     return {
-      sampleData: (data, { businessRows, economyRows }) => withRows(data as SeatMapPayload, Number(businessRows), Number(economyRows)),
+      sampleData: (data, { businessRows, economyRows }) => withRows(data as AircraftSeatMapPayload, Number(businessRows), Number(economyRows)),
     };
   },
   presets: [
-    { id: '737-max-10', label: 'Boeing 737 MAX 10', icon: 'seat-map-boeing', data: sample('boeing') },
-    { id: 'a320', label: 'Airbus A320', icon: 'seat-map-airbus', data: sample('airbus'), values: { economyRows: 25 } },
+    { id: '737-max-10', label: 'Boeing 737 MAX 10', icon: 'aircraft-seat-map-boeing', data: sample('boeing') },
+    { id: 'a320', label: 'Airbus A320', icon: 'aircraft-seat-map-airbus', data: sample('airbus'), values: { economyRows: 25 } },
     {
       id: 'left-out',
       label: 'Unavailable, removed',
-      icon: 'seat-map-gaps',
+      icon: 'aircraft-seat-map-gaps',
       data: sample('leftOut'),
       values: { economyRows: 25 },
     },
     {
       id: 'fewer',
       label: 'Fewer rows',
-      icon: 'seat-map-short',
+      icon: 'aircraft-seat-map-short',
       data: sample('fewerRows'),
       values: { businessRows: 2, economyRows: 15 },
     },
@@ -114,4 +114,4 @@ const seatMap: ChartConfig = {
   },
 };
 
-export default seatMap;
+export default aircraftSeatMap;

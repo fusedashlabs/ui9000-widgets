@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { applyWidgetContext } from '../../../context/widget-context.js';
 import { DARK_THEME, DEFAULT_THEME } from '../../../types/index.js';
 import { SEQUENTIAL } from '../../../utils/chart-theme.js';
-import type { Ui9000SeatMap } from '../index.js';
+import type { Ui9000AircraftSeatMap } from '../index.js';
 import '../index.js';
 import { seatMapPalette } from '../render/index.js';
 
@@ -40,7 +40,7 @@ describe('seatMapPalette', () => {
   });
 
   it('repaints when the host changes only its colours', async () => {
-    const el = document.createElement('ui9000-seat-map') as Ui9000SeatMap;
+    const el = document.createElement('ui9000-aircraft-seat-map') as Ui9000AircraftSeatMap;
     el.setAttribute('data', '{}');
     document.body.append(el);
     await el.updateComplete;

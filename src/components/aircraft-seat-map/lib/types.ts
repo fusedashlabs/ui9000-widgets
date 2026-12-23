@@ -1,9 +1,9 @@
-export type SeatMapAircraftId = '737-max-10' | 'a320';
+export type AircraftId = '737-max-10' | 'a320';
 export type SeatClass = 'business' | 'economy';
 export type SeatStatus = 'available' | 'booked' | 'selected' | 'unavailable';
 
 /** What the element takes in `data`. Everything is optional: a bare aircraft draws its usual cabin. */
-export interface SeatMapPayload {
+export interface AircraftSeatMapPayload {
   chartType?: string;
   /** Title in the header. */
   name?: string;
@@ -64,7 +64,7 @@ export interface SeatMapCabinPreset {
 }
 
 export interface SeatMapAircraft {
-  id: SeatMapAircraftId;
+  id: AircraftId;
   label: string;
   art: SeatMapArtwork;
   centerX: number;
@@ -136,7 +136,7 @@ export interface SeatMapLayout {
   height: number;
 }
 
-export interface SeatMapModel {
+export interface AircraftSeatMapModel {
   empty: boolean;
   title: string;
   aircraft: SeatMapAircraft;

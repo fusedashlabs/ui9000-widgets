@@ -761,10 +761,10 @@ const ICONS = {
   'power-rows': svg`${card()}${text(6, 4.5, 14, 1)}${[9, 12.5, 16, 19.5].map((y) => svg`${text(6, y, 12)}${text(24, y, 6, 1)}${dot(33, y + 0.8, 1)}`)}`,
 
   /** Seat map: a plane from above, nose up; the A320 has fewer, shorter rows, the short one less fuselage. */
-  'seat-map-boeing': seatPlane(2, 20, 10),
-  'seat-map-airbus': seatPlane(4, 16, 9),
-  'seat-map-short': seatPlane(7, 10, 11),
-  'seat-map-gaps': svg`${seatPlane(4, 16, 9)}<path d="M30 4l3 3m0-3l-3 3" stroke-width="1.25" />`,
+  'aircraft-seat-map-boeing': seatPlane(2, 20, 10),
+  'aircraft-seat-map-airbus': seatPlane(4, 16, 9),
+  'aircraft-seat-map-short': seatPlane(7, 10, 11),
+  'aircraft-seat-map-gaps': svg`${seatPlane(4, 16, 9)}<path d="M30 4l3 3m0-3l-3 3" stroke-width="1.25" />`,
 
   /** Custom widget, Chart and table: a line chart pane beside a table pane. */
   'widget-chart-table': svg`${text(4, 2, 12, 1)}${card(4, 6, 15, 16, SECOND)}${spark(6, 11, [18, 15, 16, 11, 12, 9])}${card(21, 6, 15, 16, SECOND)}${[9, 12.5, 16, 19.5].map((y) => text(23, y, 11))}`,

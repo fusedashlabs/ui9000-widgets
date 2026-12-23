@@ -1,6 +1,6 @@
 import { nothing, svg } from 'lit';
 
-import { placeParts, SEAT_WIDTH, type SeatMapModel, type SeatMapRow, type SeatMapSeat, type SeatStatus } from '../lib/index.js';
+import { placeParts, SEAT_WIDTH, type AircraftSeatMapModel, type SeatMapRow, type SeatMapSeat, type SeatStatus } from '../lib/index.js';
 import type { SeatMapCabinEnd, SeatMapShape } from '../lib/types.js';
 
 const shapes = (list: SeatMapShape[], place: (d: string) => string = (d) => d) =>
@@ -28,7 +28,7 @@ function cabinEnd(end: SeatMapCabinEnd) {
 }
 
 /** An exit over the wing: a marker on each side, its arrow pointing out, and a dashed line across the aisle. */
-function overwingExit(model: SeatMapModel, y: number) {
+function overwingExit(model: AircraftSeatMapModel, y: number) {
   const { x, size } = model.aircraft.exits;
   const marker = (left: number, out: -1 | 1) => {
     const middle = left + size / 2;
@@ -72,7 +72,7 @@ function seatRow(row: SeatMapRow, index: number, centerX: number, controls: Seat
   </g>`;
 }
 
-function divider(model: SeatMapModel) {
+function divider(model: AircraftSeatMapModel) {
   const y = model.layout.divider;
   if (y === null) return nothing;
   const [left, right] = model.aircraft.floorX;
@@ -84,7 +84,7 @@ function divider(model: SeatMapModel) {
 }
 
 /** The plane from above, nose up. The straight fuselage changes length; wings and tail change size with it. */
-export function drawSeatMap(model: SeatMapModel, label: string, controls: SeatControls | null) {
+export function drawSeatMap(model: AircraftSeatMapModel, label: string, controls: SeatControls | null) {
   const { aircraft, layout } = model;
   const { art } = aircraft;
   const place = placeParts(aircraft, layout);

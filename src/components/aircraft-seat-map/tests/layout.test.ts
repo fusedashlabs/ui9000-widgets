@@ -5,7 +5,7 @@ import {
   mapPath,
   MAX_ROWS,
   MIN_ROWS,
-  normalizeSeatMap,
+  normalizeAircraftSeatMap,
   placeParts,
   resolveAircraft,
   seatBeside,
@@ -42,7 +42,7 @@ describe('seat map layout', () => {
   });
 
   it('fills every row, with either cabin alone too, until the data removes seats', () => {
-    const last = (payload: object) => normalizeSeatMap({ aircraft: 'a320', ...payload }).layout.rows.at(-1)!.seats.map((s) => s.id);
+    const last = (payload: object) => normalizeAircraftSeatMap({ aircraft: 'a320', ...payload }).layout.rows.at(-1)!.seats.map((s) => s.id);
     expect(last({})).toEqual(['34A', '34B', '34C', '34D', '34E', '34F']);
     expect(last({ removed: ['34A', '34B', '34C'] })).toEqual(['34D', '34E', '34F']);
     expect(last({ businessRows: 15, economyRows: 0 })).toEqual(['15A', '15C', '15D', '15F']);
@@ -90,24 +90,24 @@ describe('seat map layout', () => {
   });
 });
 
-describe('normalizeSeatMap', () => {
+describe('normalizeAircraftSeatMap', () => {
   it('uses the usual rows when none are given, and takes them as text', () => {
-    expect(normalizeSeatMap({ aircraft: 'a320' }).counts).toMatchObject({ business: 16, economy: 150, total: 166 });
-    expect(normalizeSeatMap({}).counts).toMatchObject({ business: 16, economy: 162, total: 178 });
-    expect(normalizeSeatMap({ businessRows: '2', economyRows: '20' }).counts.total).toBe(128);
-    expect(normalizeSeatMap({ businessRows: 0, economyRows: 30 }).counts).toMatchObject({ business: 0, total: 180 });
-    expect(normalizeSeatMap({ businessRows: -4, economyRows: 'x' }).counts).toMatchObject({ business: 0, economy: 162 });
+    expect(normalizeAircraftSeatMap({ aircraft: 'a320' }).counts).toMatchObject({ business: 16, economy: 150, total: 166 });
+    expect(normalizeAircraftSeatMap({}).counts).toMatchObject({ business: 16, economy: 162, total: 178 });
+    expect(normalizeAircraftSeatMap({ businessRows: '2', economyRows: '20' }).counts.total).toBe(128);
+    expect(normalizeAircraftSeatMap({ businessRows: 0, economyRows: 30 }).counts).toMatchObject({ business: 0, total: 180 });
+    expect(normalizeAircraftSeatMap({ businessRows: -4, economyRows: 'x' }).counts).toMatchObject({ business: 0, economy: 162 });
   });
 
   it('marks booked and selected seats, selected first, and ignores seats that are not there', () => {
-    const model = normalizeSeatMap({ booked: ['7a', ' 7B', '99Z'], selected: ['7B'] });
+    const model = normalizeAircraftSeatMap({ booked: ['7a', ' 7B', '99Z'], selected: ['7B'] });
     const status = (id: string) => model.layout.rows.flatMap((r) => r.seats).find((s) => s.id === id)?.status;
     expect([status('7A'), status('7B'), status('7C')]).toEqual(['booked', 'selected', 'available']);
     expect(model.counts).toMatchObject({ booked: 1, selected: 1 });
   });
 
   it('crosses out unavailable seats and leaves removed ones out, without renumbering', () => {
-    const model = normalizeSeatMap({
+    const model = normalizeAircraftSeatMap({
       aircraft: 'a320',
       booked: ['12A', '12B'],
       selected: ['12B', '12C'],
@@ -124,7 +124,7 @@ describe('normalizeSeatMap', () => {
 
   it('steps over removed seats and rows with the arrow keys', () => {
     const removed = ['12C', ...['A', 'B', 'C', 'D', 'E', 'F'].map((letter) => `13${letter}`)];
-    const { layout } = normalizeSeatMap({ aircraft: 'a320', removed });
+    const { layout } = normalizeAircraftSeatMap({ aircraft: 'a320', removed });
     expect(seatBeside(layout, '12B', 'ArrowRight')?.id).toBe('12D');
     expect(seatBeside(layout, '12B', 'ArrowDown')?.id).toBe('14B');
     expect(seatBeside(layout, '14B', 'ArrowUp')?.id).toBe('12B');
@@ -132,15 +132,15 @@ describe('normalizeSeatMap', () => {
   });
 
   it('draws at most 50 rows and keeps the number asked for', () => {
-    const both = normalizeSeatMap({ businessRows: 60, economyRows: 3 });
+    const both = normalizeAircraftSeatMap({ businessRows: 60, economyRows: 3 });
     expect([both.layout.rows.length, both.requestedRows, both.raised]).toEqual([50, 63, false]);
-    const model = normalizeSeatMap({ businessRows: 4, economyRows: 5000 });
+    const model = normalizeAircraftSeatMap({ businessRows: 4, economyRows: 5000 });
     expect([model.layout.rows.length, model.requestedRows, model.raised]).toEqual([50, 5004, false]);
   });
 
   it('draws at least 15 rows in all and says when it added some', () => {
     const rows = (businessRows: number, economyRows: number) => {
-      const { layout, raised } = normalizeSeatMap({ businessRows, economyRows });
+      const { layout, raised } = normalizeAircraftSeatMap({ businessRows, economyRows });
       const business = layout.rows.filter((row) => row.seats[0]?.seatClass === 'business').length;
       return [business, layout.rows.length - business, raised];
     };
@@ -154,7 +154,7 @@ describe('normalizeSeatMap', () => {
 
   it('is empty without a payload', () => {
     for (const input of [null, [], 'x']) {
-      expect(normalizeSeatMap(input).empty).toBe(true);
+      expect(normalizeAircraftSeatMap(input).empty).toBe(true);
     }
   });
 

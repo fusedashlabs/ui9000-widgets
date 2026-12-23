@@ -20,15 +20,23 @@ export const seatMapStyles = css`
     flex: 1 1 auto;
     flex-direction: column;
     min-height: 0;
+    /* The zoomed plane fills the whole body; clip, as focusing a seat could scroll a hidden overflow. */
+    overflow: clip;
+    /* Quick taps on the buttons or the legend are taps, not a phone's double tap that zooms the page. */
+    touch-action: manipulation;
     container-type: inline-size;
   }
 
   .plane {
     display: block;
     flex: 0 1 auto;
+    box-sizing: border-box;
     width: 100%;
     max-height: 100%;
     min-height: 0;
+    /* Room for a legend underneath: the whole plane stays above it, a zoomed one runs on behind it. */
+    padding-bottom: var(--legend-space, 0px);
+    overflow: visible;
     font-family: inherit;
     /* Dragging would otherwise select the row numbers it passes over. */
     -webkit-user-select: none;
@@ -83,12 +91,14 @@ export const seatMapStyles = css`
 
   /* In the corner beside the tail; under the plane when it would cover the wing there. */
   .legend {
+    position: relative;
     box-sizing: border-box;
     flex: none;
     align-self: flex-start;
-    margin-top: 12px;
+    margin-top: calc(12px - var(--legend-space, 0px));
     /* Wider on the right as the widget gets wider. */
-    padding: 12px clamp(20px, 5cqi, 56px) 12px 12px;
+    --legend-end: clamp(20px, 5cqi, 56px);
+    padding: 12px var(--legend-end) 12px 12px;
     border: 1px solid var(--ui9000-color-border, #e5e7eb);
     border-radius: 8px;
     background: var(--ui9000-color-surface, #ffffff);
@@ -99,8 +109,52 @@ export const seatMapStyles = css`
 
   .legend.beside { position: absolute; bottom: 0; left: 0; margin: 0; }
   .legend ul { margin: 0; padding: 0; list-style: none; }
-  /* Titles the whole box, so it stands further off than "Seats" does from its list. */
-  #legend-plane { margin-bottom: 8px; }
+  /* Titles the whole box, so it stands further off than "Seats" does from its list. The whole top row folds the box. */
+  #legend-plane {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    box-sizing: border-box;
+    width: calc(100% + 12px + var(--legend-end));
+    margin: -12px calc(-1 * var(--legend-end)) 0 -12px;
+    /* The arrow has 4px of its own space, so it ends as far in as the title starts. */
+    padding: 12px 8px 4px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  #legend-plane:hover { color: var(--ui9000-color-text, #111827); }
+  #legend-plane:focus-visible { outline: 1.5px solid var(--sm-focus); outline-offset: -3px; }
+  .legend.folded { padding: 0; }
+  /* Under the plane, at the end of the open legend's room: up by its own height, a 16px line, padding and border. */
+  .legend.folded:not(.beside) { margin-top: -34px; }
+  .folded #legend-plane { width: auto; margin: 0; padding: 8px 8px 8px 12px; }
+
+  /* Shows while the pointer is over the legend; always once folded, on a touch screen and in a narrow card. */
+  .fold-arrow {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.25;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .legend:hover .fold-arrow,
+  #legend-plane:focus-visible .fold-arrow,
+  .folded .fold-arrow { opacity: 1; }
+  .folded .fold-arrow { transform: rotate(180deg); }
+  @media (hover: none), (any-pointer: coarse) {
+    .fold-arrow { opacity: 1; }
+  }
+  @container (max-width: 480px) {
+    .fold-arrow { opacity: 1; }
+  }
   .legend ul + div { margin-top: 10px; }
   .legend li { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
   .legend li svg { width: 16px; height: 16px; flex: none; }

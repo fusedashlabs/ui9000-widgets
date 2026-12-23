@@ -41,6 +41,8 @@ const STATUS_LABEL: Record<SeatStatus, string> = { available: 'Available', booke
 
 /** Space kept between the legend and the wing above it, in pixels. */
 const LEGEND_GAP = 8;
+/** Space between the plane and a legend under it, as the legend's margin in the styles. */
+const LEGEND_MARGIN = 12;
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -66,9 +68,17 @@ export class Ui9000SeatMap extends Ui9000ChartElement {
   @state()
   private _zoomed = false;
 
+  /** A click on its title folds the legend to that title, and opens it again. */
+  @state()
+  private _legendOpen = true;
+
   /** The legend fits in the corner beside the tail; otherwise it goes under the plane. */
   @state()
   private _legendBeside = true;
+
+  /** Height of the open legend, in pixels: what the plane leaves free when the legend is under it. */
+  @state()
+  private _legendHeight = 0;
 
   @state()
   private _model: SeatMapModel = normalizeSeatMap(null);
@@ -142,18 +152,26 @@ export class Ui9000SeatMap extends Ui9000ChartElement {
 
   /** Beside the tail when the space under the wing, at the size the plane is drawn, is taller than the legend. */
   private placeLegend(): void {
-    const body = this.renderRoot.querySelector('.widget-body');
+    const body = this.renderRoot.querySelector<HTMLElement>('.widget-body');
     if (body !== this._observed) {
       this._resize?.disconnect();
       if (body) this._resize?.observe(body);
       this._observed = body;
     }
-    const legend = this.renderRoot.querySelector('.legend');
-    if (!body || !legend) return;
-    const { width, height } = body.getBoundingClientRect();
+    const legend = this.renderRoot.querySelector<HTMLElement>('.legend');
+    if (!body || !legend) {
+      this._view?.setRoom(0);
+      return;
+    }
     const { layout } = this._model;
-    const scale = Math.min(width / 1200, height / layout.height);
-    this._legendBeside = (layout.height - layout.wingBottom) * scale >= legend.getBoundingClientRect().height + LEGEND_GAP;
+    const scale = Math.min(body.offsetWidth / 1200, body.offsetHeight / layout.height);
+    // Layout sizes: the card may still be scaling in.
+    // Folded, it keeps the room it takes when open: the zoomed plane has use for it, and the card does not jump.
+    if (this._legendOpen) this._legendHeight = legend.offsetHeight;
+    this._legendBeside = (layout.height - layout.wingBottom) * scale >= this._legendHeight + LEGEND_GAP;
+    const free = this._legendOpen || this._legendBeside ? 0 : this._legendHeight + LEGEND_MARGIN;
+    const pixels = this.renderRoot.querySelector<SVGSVGElement>('.plane')?.getScreenCTM?.()?.a;
+    this._view?.setRoom(pixels ? free / pixels : 0);
   }
 
   private dropView(): void {
@@ -285,9 +303,16 @@ export class Ui9000SeatMap extends Ui9000ChartElement {
       html`<li><svg viewBox=${viewBox} aria-hidden="true">${mark}</svg>${label}</li>`;
     const statuses: SeatStatus[] = ['available', 'booked', 'selected'];
     if (this._model.counts.unavailable) statuses.push('unavailable');
-    return html`<div class="legend ${this._legendBeside ? 'beside' : ''}">
-      <div id="legend-plane">Legend</div>
-      <ul aria-labelledby="legend-plane">
+    return html`<div class="legend ${this._legendBeside ? 'beside' : ''} ${this._legendOpen ? '' : 'folded'}">
+      <button
+        id="legend-plane"
+        type="button"
+        aria-expanded=${this._legendOpen ? 'true' : 'false'}
+        @click=${() => (this._legendOpen = !this._legendOpen)}
+      >
+        Legend<svg class="fold-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg>
+      </button>
+      ${this._legendOpen ? html`<ul aria-labelledby="legend-plane">
         ${item(
           'Exit',
           '0 0 16 16',
@@ -301,13 +326,14 @@ export class Ui9000SeatMap extends Ui9000ChartElement {
         ${statuses.map((status) =>
           item(STATUS_LABEL[status], '-1 -0.25 14 14', svg`<g class=${seatClass(status)}>${seatShape(status)}</g>`),
         )}
-      </ul>
+      </ul>` : nothing}
     </div>`;
   }
 
   override render() {
     const title = this.headerTitle();
     const { empty, aircraft, counts } = this._model;
+    const legendSpace = this.showLegend && !this._legendBeside ? this._legendHeight + LEGEND_MARGIN : 0;
     const colors = seatMapPalette(this.themeMode(), readThemeFromElement(this), this.styleId());
     return html`
       <div class="widget-shell" part="shell" style=${styleMap(colors)}>
@@ -316,6 +342,7 @@ export class Ui9000SeatMap extends Ui9000ChartElement {
           ? html`<div class="empty" part="empty">${dsText('No data', { size: 'md' })}</div>`
           : html`<div
               class="widget-body ${this._zoomed ? 'zoomed' : ''} ${this.selectable ? 'selectable' : ''} ${this.full ? 'full' : ''}"
+              style=${styleMap({ '--legend-space': `${legendSpace}px` })}
               @click=${this.onClick}
               @keydown=${this.onKeyDown}
               @pointermove=${this.onPointerMove} @pointerleave=${() => this.closeTooltip()}>

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Ui9000SeatMap } from '../index.js';
 import '../index.js';
-import { allowViewEvent } from '../render/view.js';
+import { allowViewEvent, createSeatMapView } from '../render/view.js';
 
 async function mount(data: unknown, attrs: Record<string, string> = {}): Promise<ShadowRoot> {
   const el = document.createElement('ui9000-seat-map');
@@ -38,6 +38,20 @@ describe('ui9000-seat-map', () => {
     expect((await mount({}, { 'show-legend': 'false' })).querySelector('.legend')).toBeNull();
   });
 
+  it('folds the legend to its title and opens it again', async () => {
+    const root = await mount({});
+    const el = root.host as Ui9000SeatMap;
+    const title = root.querySelector<HTMLButtonElement>('#legend-plane')!;
+    expect(title.getAttribute('aria-expanded')).toBe('true');
+    title.click();
+    await el.updateComplete;
+    expect(root.querySelectorAll('.legend li')).toHaveLength(0);
+    expect(title.getAttribute('aria-expanded')).toBe('false');
+    title.click();
+    await el.updateComplete;
+    expect(root.querySelectorAll('.legend li')).toHaveLength(6);
+  });
+
   it('has zoom buttons, off with show-zoom="false"', async () => {
     const root = await mount({});
     expect([...root.querySelectorAll('.zoom-button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Reset view', 'Zoom in', 'Zoom out']);
@@ -45,7 +59,7 @@ describe('ui9000-seat-map', () => {
     expect((await mount({}, { 'show-zoom': 'false' })).querySelector('.zoom-button')).toBeNull();
   });
 
-  it('leaves the wheel and one finger to the page until zoomed', () => {
+  it('zooms only with Ctrl or Cmd and the wheel, and leaves one finger to the page until zoomed', () => {
     expect(allowViewEvent({ type: 'wheel' }, true)).toBe(false);
     expect(allowViewEvent({ type: 'wheel', ctrlKey: true }, false)).toBe(true);
     expect(allowViewEvent({ type: 'touchstart', touches: { length: 1 } }, false)).toBe(false);
@@ -54,6 +68,41 @@ describe('ui9000-seat-map', () => {
     expect(allowViewEvent({ type: 'mousedown', button: 2 }, true)).toBe(false);
     expect(allowViewEvent({ type: 'dblclick' }, false)).toBe(true);
     expect(allowViewEvent({ type: 'dblclick', altKey: true }, true)).toBe(false);
+  });
+
+  it('moves along a zoomed plane with the wheel, and gives the page its own scrolls', () => {
+    const card = document.body.appendChild(document.createElement('div'));
+    card.innerHTML = '<svg><g></g></svg>';
+    const svg = card.querySelector('svg')!;
+    const layer = svg.querySelector('g')!;
+    const view = createSeatMapView(svg, layer, 1200, () => {});
+    /** Whether the plane took the wheel event, `at` milliseconds in. */
+    const wheel = (at: number, deltaY: number, on: Element = svg, init: { ctrlKey?: boolean; deltaX?: number } = {}) => {
+      const event = new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true, composed: true, ...init });
+      Object.defineProperty(event, 'timeStamp', { value: at });
+      on.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    expect(wheel(0, 50)).toBe(false); // the whole plane in view
+    expect(wheel(1000, -400, svg, { ctrlKey: true })).toBe(true);
+    const zoomed = layer.getAttribute('transform');
+    expect(wheel(1500, 5, svg, { deltaX: 50 })).toBe(false); // sideways
+    expect(layer.getAttribute('transform')).toBe(zoomed);
+    const across = () => layer.getAttribute('transform')!.split(',')[0];
+    const before = across();
+    expect(wheel(2000, 50, svg, { deltaX: 20 })).toBe(true); // a crooked swipe goes straight
+    expect(layer.getAttribute('transform')).not.toBe(zoomed);
+    expect(across()).toBe(before);
+    expect(wheel(2050, 1e5)).toBe(true); // to the tail
+    expect(wheel(2100, 50)).toBe(true); // the same scroll does not run on into the page
+    expect(wheel(3000, 50)).toBe(false); // a new one does
+    expect(wheel(4000, -50, document.body)).toBe(false);
+    expect(wheel(4050, -50)).toBe(false); // began on the page
+    expect(wheel(5000, -50)).toBe(true);
+    view.destroy();
+    expect(wheel(6000, -50)).toBe(false);
+    card.remove();
   });
 
   it('selects free seats by click and key, tells the host, and leaves booked ones', async () => {

@@ -91,7 +91,7 @@ const seatMap: ChartConfig = {
     },
     { property: 'showLegend', type: 'boolean', default: true, group: 'Display', description: 'What the marks and seat colours mean.', falseAttribute: true },
     { property: 'showTooltip', type: 'boolean', default: true, group: 'Display', description: 'The seat, its class and its status when hovering it.', falseAttribute: true },
-    { property: 'showZoom', type: 'boolean', default: true, group: 'Display', description: 'Buttons to zoom in, out and back. Zoomed in, drag to pan; Ctrl or Cmd with the wheel, a pinch and a double click zoom too.', falseAttribute: true },
+    { property: 'showZoom', type: 'boolean', default: true, group: 'Display', description: 'Buttons to zoom in, out and back. Zoomed in, drag to pan or scroll to move along the plane; Ctrl or Cmd with the wheel, a pinch and a double click zoom too.', falseAttribute: true },
     ...HEADER_CONTROLS,
   ],
   dataFields: {

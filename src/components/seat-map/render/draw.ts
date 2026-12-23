@@ -1,0 +1,104 @@
+import { nothing, svg } from 'lit';
+
+import { placeParts, SEAT_WIDTH, type SeatMapModel, type SeatMapRow, type SeatMapSeat, type SeatStatus } from '../lib/index.js';
+import type { SeatMapCabinEnd, SeatMapShape } from '../lib/types.js';
+
+const shapes = (list: SeatMapShape[], place: (d: string) => string = (d) => d) =>
+  list.map(({ className, d }) => svg`<path class=${className} d=${place(d)}></path>`);
+
+const down = (y: number) => (y ? `translate(0 ${y})` : nothing);
+
+/** One seat, 12 x 13.5: the seat, its backrest and two armrests. Also drawn in the legend. */
+export const seatShape = (status: SeatStatus) => svg`
+  <rect class="seat-base" x="1" y="0.25" width="10" height="13" rx="2"></rect>
+  <path class="seat-back" d="M2 10.25h8v1a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"></path>
+  <rect class="seat-arm" x="0" y="1.75" width="2" height="8" rx="0.5"></rect>
+  <rect class="seat-arm" x="10" y="1.75" width="2" height="8" rx="0.5"></rect>
+  ${status === 'unavailable' ? svg`<path class="seat-cross" d="M3.5 2.75l5 5m0-5l-5 5"></path>` : nothing}`;
+
+/** Picked already, or free with room left under the limit: a click changes it. */
+export const canPick = (seat: SeatMapSeat, full: boolean) => seat.status === 'selected' || (seat.status === 'available' && !full);
+
+export const seatClass = (status: SeatStatus) => `seat ${status}`;
+
+function cabinEnd(end: SeatMapCabinEnd) {
+  return svg`
+    ${end.rooms.map((room) => svg`<path class=${room.kind} d=${room.d}></path>`)}
+    ${end.doors.map((door) => svg`<path class="exit" d=${door.d}></path><path class="exit-arrow" d=${door.arrow}></path>`)}`;
+}
+
+/** An exit over the wing: a marker on each side, its arrow pointing out, and a dashed line across the aisle. */
+function overwingExit(model: SeatMapModel, y: number) {
+  const { x, size } = model.aircraft.exits;
+  const marker = (left: number, out: -1 | 1) => {
+    const middle = left + size / 2;
+    const tip = middle + out * size * 0.1875;
+    const base = middle - out * size * 0.125;
+    return svg`
+      <rect class="exit" x=${left} y=${y - size / 2} width=${size} height=${size} rx="2.6"></rect>
+      <path class="exit-arrow" d="M${base} ${y - size / 4}L${tip} ${y}L${base} ${y + size / 4}Z"></path>`;
+  };
+  return svg`<g class="overwing-exit">
+    <line class="exit-line" x1=${x[0] + size + 5.2} x2=${x[1] - 5.2} y1=${y} y2=${y}></line>
+    ${marker(x[0], -1)}${marker(x[1], 1)}
+  </g>`;
+}
+
+/** What makes the seats controls: the one Tab stops at, and how each is read out. Without it the map is a picture. */
+export interface SeatControls {
+  tabStop: string;
+  /** As many seats are selected as the limit allows: the free ones can't be picked. */
+  full: boolean;
+  describe: (seat: SeatMapSeat) => string;
+}
+
+function seatRow(row: SeatMapRow, index: number, centerX: number, controls: SeatControls | null) {
+  return svg`<g class="row" data-m="cell" data-m-i=${index}>
+    <text class="row-number" x=${centerX} y=${row.y + 9.5}>${row.number}</text>
+    ${row.seats.map(
+      (seat) => svg`<g
+        class=${seatClass(seat.status)}
+        data-seat=${seat.id}
+        transform="translate(${seat.x} ${seat.y})"
+        role=${controls ? 'checkbox' : nothing}
+        aria-label=${controls ? controls.describe(seat) : nothing}
+        aria-checked=${controls ? String(seat.status === 'selected') : nothing}
+        aria-disabled=${controls && !canPick(seat, controls.full) ? 'true' : nothing}
+        tabindex=${controls ? (seat.id === controls.tabStop ? '0' : '-1') : nothing}
+      >
+        ${seatShape(seat.status)}
+      </g>`,
+    )}
+  </g>`;
+}
+
+function divider(model: SeatMapModel) {
+  const y = model.layout.divider;
+  if (y === null) return nothing;
+  const [left, right] = model.aircraft.floorX;
+  const width = model.aircraft.cabins.economy.x[2] + SEAT_WIDTH + 4.5 - left;
+  return svg`<g class="divider">
+    <rect x=${left} y=${y} width=${width} height="2.55" rx="1"></rect>
+    <rect x=${right - width} y=${y} width=${width} height="2.55" rx="1"></rect>
+  </g>`;
+}
+
+/** The plane from above, nose up. The straight fuselage changes length; wings and tail change size with it. */
+export function drawSeatMap(model: SeatMapModel, label: string, controls: SeatControls | null) {
+  const { aircraft, layout } = model;
+  const { art } = aircraft;
+  const place = placeParts(aircraft, layout);
+  return svg`<svg class="plane" viewBox="0 0 1200 ${layout.height}" role=${controls ? 'group' : 'img'} aria-label=${label}><g class="view">
+    ${shapes(art.tail, place.tail)}${shapes(art.engines, place.wings)}${shapes(art.wings, place.wings)}
+    <path class="body line" d=${place.fuselage(art.fuselage)}></path>
+    ${shapes(art.cockpit)}
+    ${shapes(art.fin, place.tail)}
+    <path class="floor" d=${place.floor(art.floor)}></path>
+    ${cabinEnd(art.front)}
+    <g transform=${down(layout.tailShift)}>${cabinEnd(art.aft)}</g>
+    ${divider(model)}
+    ${layout.letters.map((letter) => svg`<text class="letter" x=${letter.x} y=${letter.y}>${letter.text}</text>`)}
+    ${layout.exits.map((y) => overwingExit(model, y))}
+    ${layout.rows.map((row, i) => seatRow(row, i, aircraft.centerX, controls))}
+  </g></svg>`;
+}

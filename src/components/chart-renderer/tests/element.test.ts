@@ -94,6 +94,11 @@ describe('Ui9000ChartRenderer', () => {
       },
     ],
     [
+      'ui9000-seat-map',
+      '.plane .seat',
+      { chartType: 'seatMap', name: 'seat-map', aircraft: 'a320', businessRows: 2, economyRows: 15 },
+    ],
+    [
       'ui9000-dot-strip-chart',
       '.ds-cells rect',
       {

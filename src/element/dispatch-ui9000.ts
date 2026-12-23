@@ -1,6 +1,6 @@
 /** Catalog events — no handler props, no javascript: URLs. */
 
-export function dispatchUi9000Select(host: EventTarget, detail: { id: string }): void {
+export function dispatchUi9000Select(host: EventTarget, detail: { id: string; [key: string]: unknown }): void {
   host.dispatchEvent(
     new CustomEvent('ui9000-select', { detail, bubbles: true, composed: true }),
   );

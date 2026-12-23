@@ -158,6 +158,7 @@ const entries = {
     __dirname,
     'src/components/power-path-card/index.ts',
   ),
+  'components/seat-map/index': resolve(__dirname, 'src/components/seat-map/index.ts'),
   'components/component-asset-card/index': resolve(
     __dirname,
     'src/components/component-asset-card/index.ts',
@@ -258,6 +259,7 @@ const entries = {
   'lazy/loss-indicator': resolve(__dirname, 'src/lazy/loss-indicator.ts'),
   'lazy/status-gauge-widget': resolve(__dirname, 'src/lazy/status-gauge-widget.ts'),
   'lazy/power-path-card': resolve(__dirname, 'src/lazy/power-path-card.ts'),
+  'lazy/seat-map': resolve(__dirname, 'src/lazy/seat-map.ts'),
   'lazy/component-asset-card': resolve(__dirname, 'src/lazy/component-asset-card.ts'),
   'lazy/goals-perimeter': resolve(__dirname, 'src/lazy/goals-perimeter.ts'),
   'lazy/bipartite-graph': resolve(__dirname, 'src/lazy/bipartite-graph.ts'),

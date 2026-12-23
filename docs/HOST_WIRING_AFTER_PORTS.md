@@ -73,6 +73,7 @@ Payload: keep `mapDataLinkPayloadToFuseWidget` — pass the peeled widget JSON o
 | `gantt-chart` | `ganttChart` |
 | `dot-strip-chart` | `dotStripChart` |
 | `heat-strip-chart` | `heatStripChart` |
+| `seat-map` | `seatMap` |
 | `kpi-widget` | `KPI`, `KPIs` |
 | `gini-impurity-entropy-chart` | `giniImpurityEntropyChart` (PR widgets#6) |
 | `matrix-chart` | `matrixChart` (FUS-3992) |

@@ -41,6 +41,7 @@ export type ChartKind =
   | 'loss-indicator'
   | 'status-gauge-widget'
   | 'power-path-card'
+  | 'seat-map'
   | 'component-asset-card'
   | 'goals-perimeter'
   | 'bipartite-graph'
@@ -244,6 +245,10 @@ const loaders: Record<ChartKind, () => Promise<LazyChartModule>> = {
   'power-path-card': async () => {
     const mod = await import('../components/power-path-card/index.js');
     return { register: mod.registerPowerPathCard };
+  },
+  'seat-map': async () => {
+    const mod = await import('../components/seat-map/index.js');
+    return { register: mod.registerSeatMap };
   },
   'component-asset-card': async () => {
     const mod = await import('../components/component-asset-card/index.js');
@@ -526,6 +531,10 @@ export async function loadStatusGaugeWidget(): Promise<LazyChartModule> {
 
 export async function loadPowerPathCard(): Promise<LazyChartModule> {
   return loadChart('power-path-card');
+}
+
+export async function loadSeatMap(): Promise<LazyChartModule> {
+  return loadChart('seat-map');
 }
 
 export async function loadComponentAssetCard(): Promise<LazyChartModule> {

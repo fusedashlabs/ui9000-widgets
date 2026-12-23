@@ -1,0 +1,360 @@
+import { html, nothing, svg, type PropertyValues } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
+import { styleMap } from 'lit/directives/style-map.js';
+
+import { readThemeFromElement } from '../../../context/widget-context.js';
+import { dispatchUi9000Select } from '../../../element/dispatch-ui9000.js';
+import { dsText } from '../../../element/ds-text.js';
+import { subscribeHostTheme } from '../../../element/theme-watch.js';
+import { chartShellStyles, Ui9000ChartElement } from '../../../element/ui9000-chart-base.js';
+import { renderZoomButtons, zoomControlsStyles } from '../../../element/zoom-controls.js';
+import { parseJsonAttr } from '../../../utils/chart-helpers.js';
+import {
+  GALLEY_ICON,
+  LAVATORY_ICON,
+  MIN_ECONOMY_ROWS,
+  normalizeSeatMap,
+  seatBeside,
+  seatIds,
+  type SeatMapModel,
+  type SeatMapSeat,
+  type SeatStatus,
+} from '../lib/index.js';
+import {
+  canPick,
+  createSeatMapView,
+  drawSeatMap,
+  seatClass,
+  seatMapPalette,
+  seatShape,
+  type SeatMapView,
+} from '../render/index.js';
+import { seatMapStyles } from './styles.js';
+
+/** `show-*` flags arrive as the string "false" from `ui9000-chart-renderer`, which a plain Boolean reads as on. */
+const flagConverter = {
+  fromAttribute: (value: string | null): boolean => value !== null && value !== 'false',
+};
+
+const CLASS_LABEL = { business: 'Business', economy: 'Economy' } as const;
+const STATUS_LABEL: Record<SeatStatus, string> = { available: 'Available', booked: 'Booked', selected: 'Selected', unavailable: 'Unavailable' };
+
+/** Space kept between the legend and the wing above it, in pixels. */
+const LEGEND_GAP = 8;
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** A single-aisle plane from above, laid out from its rows, with each seat available, booked or selected. */
+@customElement('ui9000-seat-map')
+export class Ui9000SeatMap extends Ui9000ChartElement {
+  static override styles = [chartShellStyles, zoomControlsStyles, seatMapStyles];
+
+  @property({ converter: flagConverter, attribute: 'show-legend' })
+  showLegend = true;
+
+  @property({ converter: flagConverter, attribute: 'show-tooltip' })
+  showTooltip = true;
+
+  /** Buttons to zoom in, out and back; dragging pans. `false` leaves the plane still. */
+  @property({ converter: flagConverter, attribute: 'show-zoom' })
+  showZoom = true;
+
+  /** Clicking a free seat selects it, clicking it again lets it go. `false` makes the map a picture. */
+  @property({ converter: flagConverter, attribute: 'selectable' })
+  selectable = true;
+
+  @state()
+  private _zoomed = false;
+
+  /** The legend fits in the corner beside the tail; otherwise it goes under the plane. */
+  @state()
+  private _legendBeside = true;
+
+  @state()
+  private _model: SeatMapModel = normalizeSeatMap(null);
+
+  private _seats = new Map<string, SeatMapSeat>();
+  /** The viewer's selection, once it differs from the data's; the data's own list replaces it when that changes. */
+  private _picked: Set<string> | null = null;
+  private _given = '';
+  /** The seat Tab stops at; the arrow keys move it. */
+  @state()
+  private _tabStop = '';
+  private _view: SeatMapView | null = null;
+  /** What the view was set up for: another plane or length starts from the whole plane again. */
+  private _viewKey = '';
+
+  private _resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.placeLegend());
+  private _observed: Element | null = null;
+  private _unwatchColors: (() => void) | null = null;
+
+  override disconnectedCallback(): void {
+    this._unwatchColors?.();
+    this._resize?.disconnect();
+    this._observed = null;
+    this.dropView();
+    super.disconnectedCallback();
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // The base only redraws for another mode or page style; a host can also change its colours alone.
+    this._unwatchColors = subscribeHostTheme(() => this.requestUpdate());
+    if (!this.hasUpdated) return;
+    this.syncView();
+    this.placeLegend();
+  }
+
+  override willUpdate(changed: PropertyValues): void {
+    if (!changed.has('dataJson')) return;
+    const data = parseJsonAttr<{ selected?: unknown } | null>(this.dataJson, null);
+    const given = [...seatIds(data?.selected)].sort().join(' ');
+    if (given !== this._given) this._picked = null;
+    this._given = given;
+    this.buildModel(data);
+  }
+
+  private buildModel(data: unknown): void {
+    this._model = normalizeSeatMap(data, this._picked ?? undefined);
+    const seats = this._model.layout.rows.flatMap((row) => row.seats);
+    this._seats = new Map(seats.map((seat) => [seat.id, seat]));
+    if (!this._seats.has(this._tabStop)) this._tabStop = seats[0]?.id ?? '';
+  }
+
+  /** True while the viewer's selection differs from the data's. */
+  get selectionChanged(): boolean {
+    return this._picked !== null;
+  }
+
+  /** Back to the seats the data selects. Sends no event: the host asked for it. */
+  resetSelection(): void {
+    if (!this._picked) return;
+    this._picked = null;
+    this.closeTooltip();
+    this.buildModel(parseJsonAttr<unknown>(this.dataJson, null));
+  }
+
+  override updated(changed: PropertyValues): void {
+    this.syncView();
+    this.placeLegend();
+    if (changed.has('_model') && !this._model.empty) this.motion.after(this.shadowRoot!);
+  }
+
+  /** Beside the tail when the space under the wing, at the size the plane is drawn, is taller than the legend. */
+  private placeLegend(): void {
+    const body = this.renderRoot.querySelector('.widget-body');
+    if (body !== this._observed) {
+      this._resize?.disconnect();
+      if (body) this._resize?.observe(body);
+      this._observed = body;
+    }
+    const legend = this.renderRoot.querySelector('.legend');
+    if (!body || !legend) return;
+    const { width, height } = body.getBoundingClientRect();
+    const { layout } = this._model;
+    const scale = Math.min(width / 1200, height / layout.height);
+    this._legendBeside = (layout.height - layout.wingBottom) * scale >= legend.getBoundingClientRect().height + LEGEND_GAP;
+  }
+
+  private dropView(): void {
+    this._view?.destroy();
+    this._view = null;
+  }
+
+  /** Zoom and pan follow the drawing: set up when it appears, reset when the plane changes, gone when it is. */
+  private syncView(): void {
+    const svg = this.showZoom ? (this.renderRoot.querySelector<SVGSVGElement>('.plane') ?? null) : null;
+    const { aircraft, layout } = this._model;
+    const key = `${aircraft.id} ${layout.height} ${layout.wingShift}`;
+    if (this._view && this._view.svg !== svg) {
+      this._view.resize(layout.height);
+      this.dropView();
+      this._zoomed = false;
+    }
+    if (svg && !this._view) {
+      this._view = createSeatMapView(svg, svg.querySelector<SVGGElement>('.view')!, layout.height, (zoomed) => {
+        this.closeTooltip();
+        this._zoomed = zoomed;
+      });
+    } else if (key !== this._viewKey) {
+      this._view?.resize(layout.height);
+    }
+    this._viewKey = key;
+  }
+
+  protected override headerTitle(): string {
+    if (!this.showHeader) return '';
+    return super.headerTitle() || (this._model.empty ? '' : this._model.aircraft.label);
+  }
+
+  /** "Boeing 737 MAX 10 · 178 seats · 8 booked"; the plane is left out when it is the title already. */
+  private summary(withAircraft: boolean): string {
+    const { aircraft, counts, layout, maxSelected, requestedRows, raised } = this._model;
+    const line = [
+      withAircraft ? aircraft.label : '',
+      plural(counts.total, 'seat'),
+      requestedRows > layout.rows.length ? `showing ${layout.rows.length} of ${requestedRows} rows` : '',
+      raised ? `economy starts at ${MIN_ECONOMY_ROWS} rows` : '',
+      counts.booked ? `${counts.booked} booked` : '',
+      this.selectable && maxSelected
+        ? `${counts.selected} of ${maxSelected} selected`
+        : counts.selected
+          ? `${counts.selected} selected`
+          : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    return line.charAt(0).toUpperCase() + line.slice(1);
+  }
+
+  /** As many seats are selected as the data's `maxSelected` allows; one has to go before another can be picked. */
+  private get full(): boolean {
+    const { counts, maxSelected } = this._model;
+    return this.selectable && maxSelected > 0 && counts.selected >= maxSelected;
+  }
+
+  private seatAt(event: Event): SeatMapSeat | undefined {
+    const target = event.target instanceof Element ? event.target.closest('[data-seat]') : null;
+    return this._seats.get(target?.getAttribute('data-seat') ?? '');
+  }
+
+  /** Selects a free seat or lets a selected one go, and tells the host with `ui9000-select`. Other seats stay as they are. */
+  private toggle(seat: SeatMapSeat): void {
+    if (!canPick(seat, this.full)) return;
+    const { counts } = this._model;
+    const selected = seat.status !== 'selected';
+    seat.status = selected ? 'selected' : seat.booked ? 'booked' : 'available';
+    counts.selected += selected ? 1 : -1;
+    if (seat.booked) counts.booked += selected ? -1 : 1;
+    const all = [...this._seats.values()].filter((s) => s.status === 'selected').map((s) => s.id);
+    const given = this._given.split(' ').filter((id) => this._seats.has(id) && this._seats.get(id)!.status !== 'unavailable');
+    // Clicked back to what the data selects: nothing of the viewer's own is left to keep.
+    this._picked = given.length === all.length && given.every((id) => all.includes(id)) ? null : new Set(all);
+    this.requestUpdate();
+    dispatchUi9000Select(this, { id: seat.id, seatClass: seat.seatClass, selected, seats: all });
+  }
+
+  private onClick = (event: MouseEvent): void => {
+    const seat = this.selectable ? this.seatAt(event) : undefined;
+    if (!seat) return;
+    this._tabStop = seat.id;
+    this.toggle(seat);
+    if (this.showTooltip) this.openSeatTooltip(event, seat);
+  };
+
+  private onKeyDown = (event: KeyboardEvent): void => {
+    const seat = this.selectable ? this.seatAt(event) : undefined;
+    if (!seat || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      this.toggle(seat);
+      return;
+    }
+    if (!event.key.startsWith('Arrow')) return;
+    event.preventDefault();
+    const next = seatBeside(this._model.layout, seat.id, event.key);
+    if (!next) return;
+    this._tabStop = next.id;
+    this._view?.center(next.x + 6, next.y + 7);
+    this.renderRoot.querySelector<SVGGElement>(`[data-seat="${next.id}"]`)?.focus();
+  };
+
+  private onPointerMove = (event: MouseEvent): void => {
+    if (!this.showTooltip) return;
+    const seat = this.seatAt(event);
+    if (seat) this.openSeatTooltip(event, seat);
+    else this.closeTooltip();
+  };
+
+  private openSeatTooltip(event: MouseEvent, seat: SeatMapSeat): void {
+    const { counts, maxSelected } = this._model;
+    this.openTooltip(event, {
+      title: `Seat ${seat.id}`,
+      rows: [
+        { label: 'Class', value: CLASS_LABEL[seat.seatClass] },
+        { label: 'Status', value: STATUS_LABEL[seat.status] },
+        ...(this.full && seat.status === 'available'
+          ? [{ label: 'Limit reached', value: `${counts.selected} of ${maxSelected} selected` }]
+          : []),
+      ],
+    });
+  }
+
+  private renderLegend() {
+    const item = (label: string, viewBox: string, mark: unknown) =>
+      html`<li><svg viewBox=${viewBox} aria-hidden="true">${mark}</svg>${label}</li>`;
+    const statuses: SeatStatus[] = ['available', 'booked', 'selected'];
+    if (this._model.counts.unavailable) statuses.push('unavailable');
+    return html`<div class="legend ${this._legendBeside ? 'beside' : ''}">
+      <div id="legend-plane">Legend</div>
+      <ul aria-labelledby="legend-plane">
+        ${item(
+          'Exit',
+          '0 0 16 16',
+          svg`<rect class="exit" x="0.25" y="0.25" width="15.5" height="15.5" rx="2"></rect><path class="exit-arrow" d="M6 4l5 4-5 4z"></path>`,
+        )}
+        ${item('Lavatory', '12 1047 16 16', svg`<path class="lavatory" d=${LAVATORY_ICON}></path>`)}
+        ${item('Galley', '12 1070 16 16', svg`<path class="galley" d=${GALLEY_ICON}></path>`)}
+      </ul>
+      <div id="legend-seats">Seats</div>
+      <ul aria-labelledby="legend-seats">
+        ${statuses.map((status) =>
+          item(STATUS_LABEL[status], '-1 -0.25 14 14', svg`<g class=${seatClass(status)}>${seatShape(status)}</g>`),
+        )}
+      </ul>
+    </div>`;
+  }
+
+  override render() {
+    const title = this.headerTitle();
+    const { empty, aircraft, counts } = this._model;
+    const colors = seatMapPalette(this.themeMode(), readThemeFromElement(this), this.styleId());
+    return html`
+      <div class="widget-shell" part="shell" style=${styleMap(colors)}>
+        ${this.renderShellHeader(title, { subtitle: empty ? undefined : this.summary(title !== aircraft.label) })}
+        ${empty
+          ? html`<div class="empty" part="empty">${dsText('No data', { size: 'md' })}</div>`
+          : html`<div
+              class="widget-body ${this._zoomed ? 'zoomed' : ''} ${this.selectable ? 'selectable' : ''} ${this.full ? 'full' : ''}"
+              @click=${this.onClick}
+              @keydown=${this.onKeyDown}
+              @pointermove=${this.onPointerMove} @pointerleave=${() => this.closeTooltip()}>
+              ${drawSeatMap(
+                this._model,
+                `Seat map: ${this.summary(true)}. ${counts.business} business, ${counts.economy} economy.`,
+                this.selectable
+                  ? {
+                      tabStop: this._tabStop,
+                      full: this.full,
+                      describe: (seat) =>
+                        `Seat ${seat.id}, ${CLASS_LABEL[seat.seatClass]}, ${STATUS_LABEL[seat.status]}${this.full && seat.status === 'available' ? ', limit reached' : ''}`,
+                    }
+                  : null,
+              )}
+              ${this.showZoom
+                ? html`<div class="zoom-controls">
+                    ${renderZoomButtons({
+                      viewChanged: this._zoomed,
+                      onReset: () => this._view?.reset(),
+                      onZoom: (factor) => this._view?.zoomBy(factor),
+                    })}
+                  </div>`
+                : nothing}
+              ${this.showLegend ? this.renderLegend() : nothing}
+            </div>`}
+      </div>
+    `;
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'ui9000-seat-map': Ui9000SeatMap;
+  }
+}
+
+export function registerSeatMap(): void {
+  if (!customElements.get('ui9000-seat-map')) {
+    customElements.define('ui9000-seat-map', Ui9000SeatMap);
+  }
+}

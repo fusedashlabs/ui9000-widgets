@@ -14,6 +14,7 @@ import incidentsReviewMeta from '../../incidents-review-card/metadata.json';
 import lossIndicatorMeta from '../../loss-indicator/metadata.json';
 import statusGaugeMeta from '../../status-gauge-widget/metadata.json';
 import powerPathMeta from '../../power-path-card/metadata.json';
+import seatMapMeta from '../../seat-map/metadata.json';
 import componentAssetMeta from '../../component-asset-card/metadata.json';
 import goalsPerimeterMeta from '../../goals-perimeter/metadata.json';
 import bipartiteGraphMeta from '../../bipartite-graph/metadata.json';
@@ -87,6 +88,7 @@ const METADATA: ChartMetadataLike[] = [
   lossIndicatorMeta,
   statusGaugeMeta,
   powerPathMeta,
+  seatMapMeta,
   componentAssetMeta,
   goalsPerimeterMeta,
   bipartiteGraphMeta,

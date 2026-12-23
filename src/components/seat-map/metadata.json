@@ -1,0 +1,72 @@
+{
+  "id": "seat-map",
+  "tag": "ui9000-seat-map",
+  "title": "Seat Map",
+  "description": "A single-aisle plane from above (Boeing 737 MAX 10 or Airbus A320), laid out from its rows, which set the fuselage length: the wings follow the overwing exits, and wings and tail shrink with a shorter plane. Seats are available, booked or selected.",
+  "chartTypeKeys": ["seatMap"],
+  "stack": "lit",
+  "lazyImport": "@ui9000/widgets/lazy/seat-map",
+  "entry": "@ui9000/widgets/seat-map",
+  "usageConditions": {
+    "host": "mcp-chat",
+    "notFor": "fusedash-editor",
+    "mapsExcluded": true
+  },
+  "allowedActions": ["hover", "select", "zoom", "pan", "resize"],
+  "tier": "host",
+  "propsSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "data": {
+        "type": "object",
+        "properties": {
+          "chartType": { "const": "seatMap" },
+          "name": { "type": "string", "description": "Title in the header. Left out: the aircraft's name." },
+          "aircraft": { "enum": ["737-max-10", "a320"], "default": "737-max-10" },
+          "businessRows": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Rows in business, 4 seats each. Left out: 4. 0: no business cabin."
+          },
+          "economyRows": {
+            "type": "integer",
+            "minimum": 15,
+            "description": "Rows in economy, 6 seats each, at least 15. The last row of the A320 has only D, E and F. Left out: 27 on the 737 MAX 10, 25 on the A320. The map draws up to 50 rows in all."
+          },
+          "booked": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Booked seats by number, e.g. 7A. Business letters are A, C, D, F."
+          },
+          "selected": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Selected seats by number. A seat in both lists shows as selected."
+          },
+          "maxSelected": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "The most seats the viewer can have selected at once, such as the number of passengers. 0 or left out: no limit. Once reached, a selected seat has to be let go before another can be picked."
+          },
+          "unavailable": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Seats that are never for sale, such as crew seats: grey with a cross, counted in the total but not as booked."
+          },
+          "removed": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Seats the plane does not have: left as a gap and out of every count. The other seats keep their numbers."
+          }
+        }
+      },
+      "showLegend": { "type": "boolean", "default": true },
+      "showTooltip": { "type": "boolean", "default": true },
+      "selectable": { "type": "boolean", "default": true, "description": "Clicking a free seat selects it or lets it go; each click sends ui9000-select with id, seatClass, selected and seats (all selected)." },
+      "showZoom": { "type": "boolean", "default": true, "description": "Zoom buttons, and dragging to pan once zoomed in." }
+    },
+    "required": ["data"]
+  }
+}

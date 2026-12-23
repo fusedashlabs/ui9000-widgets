@@ -53,6 +53,7 @@
 - **network-graph**: the curves to the connections list no longer run through the selected node's name tag: they leave from the tag's far edge, or from the node's left edge when the list's dots are on its left.
 - **network-graph**: the connections list sits on the side of the graph away from the selected node, mirrored on the left so its dots face the graph, over a fade that keeps its names readable and deepens while the pointer is over the list. The graph then slides away from the list until the nodes and names beside it clear it, as far as the room on the other side of the stage allows (16px from its edge); the selected node and its tag always clear it, if the stage is wide enough. When the list is turned off, the graph glides back to where it opened, unless the viewer has zoomed, panned or dragged since; a cleared selection leaves it where it is, ready for the next one.
 - **network-graph**: the hover area of a node's expand badge covers the whole badge, so the badge no longer fades while the pointer is on its far half.
+- **network-graph**, **seat-map**: quick taps on the zoom buttons on a phone zoom the chart each time, instead of counting as a double tap that zooms the page.
 
 ## 0.12.0 — 2026-12-03
 

@@ -17,6 +17,8 @@ export const zoomControlsStyles = css`
     display: flex;
     align-items: center;
     gap: 4px;
+    /* Quick taps zoom the drawing again and again; a phone would take two for a double tap and zoom the page. */
+    touch-action: manipulation;
   }
   .zoom-button {
     width: 40px;

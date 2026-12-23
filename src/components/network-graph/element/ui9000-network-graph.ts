@@ -89,6 +89,7 @@ import {
   type MetricChartSlot,
 } from './panels.js';
 import { legendCheckStyles } from '../../../element/legend-check-styles.js';
+import { renderZoomButtons, zoomControlsStyles } from '../../../element/zoom-controls.js';
 import { networkGraphStyles } from './styles.js';
 import { dsText } from '../../../element/ds-text.js';
 
@@ -122,7 +123,6 @@ const LIST_OVERLAY_GAP = 12 + 40;
 const LIST_BAND_MIN = 160;
 /** The list's glide to and from its raised place, as the reset button slides. */
 const LIST_GLIDE_MS = 320;
-const ZOOM_STEP = 1.4;
 /** Padding of the heatmap pane, and the room under rows that fill it. */
 const HEATMAP_PADDING_TOP = 8;
 const HEATMAP_PADDING_X = 12;
@@ -208,7 +208,7 @@ function listShowing(list: HTMLElement, y: number): number {
 
 @customElement('ui9000-network-graph')
 export class Ui9000NetworkGraph extends Ui9000ChartElement {
-  static override styles = [networkGraphStyles, networkPanelStyles, legendCheckStyles, chartShellStyles];
+  static override styles = [networkGraphStyles, zoomControlsStyles, networkPanelStyles, legendCheckStyles, chartShellStyles];
 
   @property({ converter: flagConverter, attribute: 'show-legend' })
   showLegend = true;
@@ -1584,39 +1584,7 @@ export class Ui9000NetworkGraph extends Ui9000ChartElement {
             </span>
           </label>`
         : nothing}
-      <!-- Always there, so it can slide out from under the zoom-in button and back; inert while hidden. -->
-      <div class="reset-slot" ?data-shown=${this._viewChanged}>
-        <button
-          type="button"
-          class="zoom-button reset-button"
-          aria-label="Reset view"
-          title="Reset view"
-          ?inert=${!this._viewChanged}
-          aria-hidden=${this._viewChanged ? 'false' : 'true'}
-          @click=${reset}
-        >
-          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-            <path
-              d="M2.2 4.5A5.5 5.5 0 1 1 1.5 7.5M2.2 1.3v3.2h3.2"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-        </button>
-      </div>
-      <button type="button" class="zoom-button" aria-label="Zoom in" @click=${() => zoomBy(ZOOM_STEP)}>
-        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-          <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-        </svg>
-      </button>
-      <button type="button" class="zoom-button" aria-label="Zoom out" @click=${() => zoomBy(1 / ZOOM_STEP)}>
-        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-          <path d="M1 7h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-        </svg>
-      </button>
+      ${renderZoomButtons({ viewChanged: this._viewChanged, onReset: reset, onZoom: zoomBy })}
     </div>`;
   }
 

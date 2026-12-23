@@ -47,8 +47,8 @@
           "maxSelected": {
             "type": "integer",
             "minimum": 0,
-            "default": 0,
-            "description": "The most seats the viewer can have selected at once, such as the number of passengers. 0 or left out: no limit. Once reached, a selected seat has to be let go before another can be picked."
+            "default": 1,
+            "description": "The most seats the viewer can have selected at once, such as the number of passengers. Left out: 1. 0: no limit. Never fewer than selected lists. With 1, picking another seat moves the selection to it. With more, once reached, a selected seat has to be let go before another can be picked."
           },
           "unavailable": {
             "type": "array",
@@ -64,7 +64,7 @@
       },
       "showLegend": { "type": "boolean", "default": true },
       "showTooltip": { "type": "boolean", "default": true },
-      "selectable": { "type": "boolean", "default": true, "description": "Clicking a free seat selects it or lets it go; each click sends ui9000-select with id, seatClass, selected and seats (all selected)." },
+      "selectable": { "type": "boolean", "default": true, "description": "Clicking a free seat selects it or lets it go; each click sends one ui9000-select with id, seatClass, selected and seats (all selected)." },
       "showZoom": { "type": "boolean", "default": true, "description": "Zoom buttons, and dragging to pan once zoomed in." }
     },
     "required": ["data"]

@@ -23,7 +23,7 @@ describe('ui9000-aircraft-seat-map', () => {
     expect(root.querySelectorAll('.overwing-exit')).toHaveLength(2);
     expect(root.querySelector('.widget-title')?.textContent).toContain('Flight 1204');
     expect(root.querySelector('.plane')?.getAttribute('aria-label')).toBe(
-      'Seat map: Airbus A320 · 163 seats · 2 booked · 1 selected. 16 business, 147 economy.',
+      'Seat map: Airbus A320 · 163 seats · 2 booked · 1 of 1 selected. 16 business, 147 economy.',
     );
   });
 
@@ -106,7 +106,7 @@ describe('ui9000-aircraft-seat-map', () => {
   });
 
   it('selects free seats by click and key, tells the host, and leaves booked ones', async () => {
-    const root = await mount({ aircraft: 'a320', booked: ['12A'], selected: ['15B'] });
+    const root = await mount({ aircraft: 'a320', booked: ['12A'], selected: ['15B'], maxSelected: 0 });
     const el = root.host as Ui9000AircraftSeatMap;
     const seat = (id: string) => root.querySelector<SVGGElement>(`[data-seat="${id}"]`)!;
     const click = (id: string) => seat(id).dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
@@ -133,7 +133,7 @@ describe('ui9000-aircraft-seat-map', () => {
     expect(seat('12C').getAttribute('tabindex')).toBe('0');
 
     // new bookings keep the viewer's seat; a new selection in the data replaces it
-    el.setAttribute('data', JSON.stringify({ aircraft: 'a320', booked: ['12A', '13A'], selected: ['15B'] }));
+    el.setAttribute('data', JSON.stringify({ aircraft: 'a320', booked: ['12A', '13A'], selected: ['15B'], maxSelected: 0 }));
     await el.updateComplete;
     expect([...root.querySelectorAll('.plane .selected')].map((s) => s.getAttribute('data-seat'))).toEqual(['12B']);
     el.setAttribute('data', JSON.stringify({ aircraft: 'a320', booked: ['12B'], selected: ['15B'] }));
@@ -145,7 +145,7 @@ describe('ui9000-aircraft-seat-map', () => {
   });
 
   it('goes back to the seats in the data with resetSelection()', async () => {
-    const root = await mount({ selected: ['7A'] });
+    const root = await mount({ selected: ['7A'], maxSelected: 0 });
     const el = root.host as Ui9000AircraftSeatMap;
     const click = (id: string) => root.querySelector(`[data-seat="${id}"]`)!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     const picked = () => [...root.querySelectorAll('.plane .selected')].map((s) => s.getAttribute('data-seat'));
@@ -184,6 +184,26 @@ describe('ui9000-aircraft-seat-map', () => {
     el.setAttribute('data', JSON.stringify({ selected: ['7A'], maxSelected: 1 }));
     await el.updateComplete;
     expect(root.querySelector('.widget-subtitle')?.textContent).toContain('2 of 1 selected');
+  });
+
+  it('moves the selection with maxSelected 1, in one event', async () => {
+    const root = await mount({ booked: ['7A', '8A'], selected: ['7A'], maxSelected: 1 });
+    const el = root.host as Ui9000AircraftSeatMap;
+    const sent: unknown[] = [];
+    el.addEventListener('ui9000-select', (event) => sent.push((event as CustomEvent).detail));
+    const click = async (id: string) => {
+      root.querySelector(`[data-seat="${id}"]`)!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await el.updateComplete;
+    };
+    expect(root.querySelector('[data-seat="7C"]')?.hasAttribute('aria-disabled')).toBe(false);
+    await click('8A'); // booked: the selection stays
+    await click('7C');
+    expect(sent).toEqual([{ id: '7C', seatClass: 'economy', selected: true, seats: ['7C'] }]);
+    expect(root.querySelector('[data-seat="7A"]')?.classList.contains('booked')).toBe(true);
+    expect(root.querySelector('.widget-subtitle')?.textContent).toContain('2 booked · 1 of 1 selected');
+    await click('7C');
+    expect(sent.at(-1)).toEqual({ id: '7C', seatClass: 'economy', selected: false, seats: [] });
+    expect(root.querySelector('.widget-subtitle')?.textContent).toContain('0 of 1 selected');
   });
 
   it('never selects an unavailable seat, and explains it in the legend only when there is one', async () => {

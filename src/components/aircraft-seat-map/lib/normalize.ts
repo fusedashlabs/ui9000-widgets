@@ -52,6 +52,10 @@ export function normalizeAircraftSeatMap(input: unknown, picked?: ReadonlySet<st
 
   const inClass = (seatClass: SeatClass) => seats.filter((seat) => seat.seatClass === seatClass).length;
 
+  /** One passenger picks one seat, unless the data says otherwise. */
+  const limit = count(payload.maxSelected, 1);
+  const givenCount = seats.filter((seat) => given.has(seat.id) && seat.status !== 'unavailable').length;
+
   const withStatus = (status: SeatStatus) => seats.filter((seat) => seat.status === status).length;
 
   return {
@@ -67,7 +71,8 @@ export function normalizeAircraftSeatMap(input: unknown, picked?: ReadonlySet<st
       selected: withStatus('selected'),
       unavailable: withStatus('unavailable'),
     },
-    maxSelected: count(payload.maxSelected, 0),
+    // Never below what the data selects: a seat the viewer lets go could not be replaced.
+    maxSelected: limit && Math.max(limit, givenCount),
     requestedRows: asked.business + wanted,
     raised: asked.economy < economy,
   };

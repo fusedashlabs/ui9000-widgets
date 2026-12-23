@@ -122,6 +122,16 @@ describe('normalizeAircraftSeatMap', () => {
     expect(model.layout.height).toBe(1200);
   });
 
+  it('lets one seat be selected unless the data sets a limit, and never fewer than the data selects', () => {
+    const limit = (payload: object) => normalizeAircraftSeatMap(payload).maxSelected;
+    expect([limit({}), limit({ selected: ['7A'] }), limit({ maxSelected: 'x' })]).toEqual([1, 1, 1]);
+    expect(limit({ selected: ['7A', '7B', '7C', '99Z'], unavailable: ['7C'] })).toBe(2);
+    expect([limit({ maxSelected: 0 }), limit({ maxSelected: 0, selected: ['7A'] }), limit({ maxSelected: 3, selected: ['7A'] })]).toEqual([0, 0, 3]);
+    expect(limit({ maxSelected: 2, selected: ['7A', '7B', '7C'] })).toBe(3);
+    // the viewer's own picks do not change it
+    expect(normalizeAircraftSeatMap({ selected: ['7A', '7B'] }, new Set()).maxSelected).toBe(2);
+  });
+
   it('steps over removed seats and rows with the arrow keys', () => {
     const removed = ['12C', ...['A', 'B', 'C', 'D', 'E', 'F'].map((letter) => `13${letter}`)];
     const { layout } = normalizeAircraftSeatMap({ aircraft: 'a320', removed });

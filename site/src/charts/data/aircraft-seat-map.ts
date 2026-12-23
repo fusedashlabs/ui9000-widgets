@@ -7,6 +7,7 @@ export const boeing: AircraftSeatMapPayload = {
   businessRows: 4,
   economyRows: 27,
   booked: ['4C', '7A', '7B', '7C', '8F', '10D', '10E', '10F'],
+  maxSelected: 1,
 };
 
 export const airbus: AircraftSeatMapPayload = {
@@ -15,6 +16,7 @@ export const airbus: AircraftSeatMapPayload = {
   businessRows: 4,
   economyRows: 25,
   booked: ['4C', '12A', '12B', '12C', '13F'],
+  maxSelected: 1,
   // the design this plane is drawn from has no seats at the back left
   removed: ['34A', '34B', '34C'],
 };
@@ -31,6 +33,7 @@ export const fewerRows: AircraftSeatMapPayload = {
   businessRows: 2,
   economyRows: 15,
   booked: ['2C', '11D'],
+  maxSelected: 3,
   removed: ['24A', '24B', '24C'],
 };
 

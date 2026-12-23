@@ -17,7 +17,10 @@ export interface AircraftSeatMapPayload {
   booked?: string[];
   /** Selected seats by number. A seat in both lists shows as selected. */
   selected?: string[];
-  /** The most seats the viewer can have selected at once. 0 or left out: no limit. */
+  /**
+   * The most seats the viewer can have selected at once, such as the number of passengers. With 1, the next seat takes
+   * the place of the last. Left out: 1. 0: no limit. Never fewer than `selected` lists, so a seat let go can be replaced.
+   */
   maxSelected?: number;
   /** Seats that are there but never for sale, such as crew seats. They win over the other lists. */
   unavailable?: string[];

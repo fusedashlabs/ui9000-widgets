@@ -225,10 +225,13 @@ export class Ui9000AircraftSeatMap extends Ui9000ChartElement {
     return line.charAt(0).toUpperCase() + line.slice(1);
   }
 
-  /** As many seats are selected as the data's `maxSelected` allows; one has to go before another can be picked. */
+  /**
+   * As many seats are selected as the data's `maxSelected` allows; one has to go before another can be picked. Never
+   * with a limit of 1: there the next seat takes the place of the last.
+   */
   private get full(): boolean {
     const { counts, maxSelected } = this._model;
-    return this.selectable && maxSelected > 0 && counts.selected >= maxSelected;
+    return this.selectable && maxSelected > 1 && counts.selected >= maxSelected;
   }
 
   private seatAt(event: Event): SeatMapSeat | undefined {
@@ -236,14 +239,24 @@ export class Ui9000AircraftSeatMap extends Ui9000ChartElement {
     return this._seats.get(target?.getAttribute('data-seat') ?? '');
   }
 
-  /** Selects a free seat or lets a selected one go, and tells the host with `ui9000-select`. Other seats stay as they are. */
-  private toggle(seat: SeatMapSeat): void {
-    if (!canPick(seat, this.full)) return;
+  private mark(seat: SeatMapSeat, selected: boolean): void {
     const { counts } = this._model;
-    const selected = seat.status !== 'selected';
     seat.status = selected ? 'selected' : seat.booked ? 'booked' : 'available';
     counts.selected += selected ? 1 : -1;
     if (seat.booked) counts.booked += selected ? -1 : 1;
+  }
+
+  /**
+   * Selects a free seat or lets a selected one go, and tells the host with one `ui9000-select`. Other seats stay as they
+   * are, unless only one can be selected: then the selection moves.
+   */
+  private toggle(seat: SeatMapSeat): void {
+    if (!canPick(seat, this.full)) return;
+    const selected = seat.status !== 'selected';
+    if (selected && this._model.maxSelected === 1) {
+      for (const other of this._seats.values()) if (other.status === 'selected') this.mark(other, false);
+    }
+    this.mark(seat, selected);
     const all = [...this._seats.values()].filter((s) => s.status === 'selected').map((s) => s.id);
     const given = this._given.split(' ').filter((id) => this._seats.has(id) && this._seats.get(id)!.status !== 'unavailable');
     // Clicked back to what the data selects: nothing of the viewer's own is left to keep.

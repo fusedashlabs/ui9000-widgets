@@ -36,6 +36,18 @@ describe('seat map layout', () => {
     expect(a.exits[1]).toBeCloseTo(436.79, 1);
   });
 
+  it.each([boeing, airbus])('centres the seats of both cabins on the row numbers ($label)', (aircraft) => {
+    for (const businessLetters of [undefined, [...'ABCDEF']]) {
+      const { layout } = normalizeAircraftSeatMap({ aircraft: aircraft.id, businessLetters });
+      for (const row of layout.rows) {
+        row.seats.forEach(({ x }, i) => {
+          const across = row.seats.at(-1 - i)!.x + 12;
+          expect((x + across) / 2, `row ${row.number}`).toBeCloseTo(aircraft.centerX, 1);
+        });
+      }
+    }
+  });
+
   it('numbers every row once', () => {
     const rows = layoutSeatMap(airbus, { business: 4, economy: 25 }).rows.map((r) => r.number);
     expect(rows).toEqual([1, 2, 3, 4, ...Array.from({ length: 25 }, (_, i) => i + 10)]);

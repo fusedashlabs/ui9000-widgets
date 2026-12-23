@@ -5,7 +5,10 @@ import type { SeatMapAircraft, AircraftId } from './types.js';
 const BUSINESS = ['A', 'C', 'D', 'F'];
 const ECONOMY = ['A', 'B', 'C', 'D', 'E', 'F'];
 
-/** The two planes, measured from the design: with these rows the layout lands exactly on it. */
+/**
+ * The two planes, measured from the design: with these rows the layout lands exactly on it. Except the seats, which the
+ * design has about 2 to the left: here they are centred on `centerX`, as the row numbers are.
+ */
 export const SEAT_MAP_AIRCRAFT: Record<AircraftId, SeatMapAircraft> = {
   '737-max-10': {
     id: '737-max-10',
@@ -16,8 +19,8 @@ export const SEAT_MAP_AIRCRAFT: Record<AircraftId, SeatMapAircraft> = {
     firstRowY: 186.66,
     cabinGap: 22.04,
     cabins: {
-      business: { rows: 4, letters: BUSINESS, x: [551, 576.92, 608.03, 633.95], pitch: 20.741 },
-      economy: { rows: 27, letters: ECONOMY, x: [550.35, 563.31, 576.28, 607.38, 620.34, 633.3], pitch: 20.741 },
+      business: { rows: 4, letters: BUSINESS, x: [552.52, 578.44, 609.56, 635.48], pitch: 20.741 },
+      economy: { rows: 27, letters: ECONOMY, x: [552.52, 565.48, 578.45, 609.55, 622.52, 635.48], pitch: 20.741 },
     },
     exits: { x: [550.35, 635.25], size: 14.26, gap: 16.85, center: 4.38, share: 16 / 31, between: 2 },
     split: { wing: 500, tail: 500 },
@@ -34,11 +37,11 @@ export const SEAT_MAP_AIRCRAFT: Record<AircraftId, SeatMapAircraft> = {
     firstRowY: 186.78,
     cabinGap: 19.23,
     cabins: {
-      business: { rows: 4, letters: BUSINESS, x: [547.33, 575.31, 608.9, 636.88], pitch: 24.022 },
+      business: { rows: 4, letters: BUSINESS, x: [549.73, 577.71, 611.29, 639.27], pitch: 24.022 },
       economy: {
         rows: 25,
         letters: ECONOMY,
-        x: [547.33, 561.32, 575.31, 608.9, 622.89, 636.88],
+        x: [549.73, 563.72, 577.71, 611.29, 625.28, 639.27],
         pitch: 20.229,
         firstRow: 10,
       },

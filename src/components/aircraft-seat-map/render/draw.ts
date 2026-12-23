@@ -79,7 +79,7 @@ function divider(model: AircraftSeatMapModel) {
   const y = model.layout.divider;
   if (y === null) return nothing;
   const [left, right] = model.aircraft.floorX;
-  const width = model.aircraft.cabins.economy.x[2] + SEAT_WIDTH + 4.5 - left;
+  const width = model.aircraft.cabins.economy.x[2] + SEAT_WIDTH + 2.2 - left;
   return svg`<g class="divider">
     <rect x=${left} y=${y} width=${width} height="2.55" rx="1"></rect>
     <rect x=${right - width} y=${y} width=${width} height="2.55" rx="1"></rect>

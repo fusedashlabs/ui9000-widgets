@@ -3,7 +3,9 @@ import { css } from 'lit';
 /** The `--sm-*` colours and `--graph-accent` come from `seatMapPalette`, set on the shell. */
 export const seatMapStyles = css`
   :host {
-    display: block;
+    /* As tall as the plane needs, or as the page sets. A grid, so a max-height shrinks the plane too, not just the box. */
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     width: 100%;
     height: 100%;
     /* The shared zoom buttons, as the network graph sets them. */

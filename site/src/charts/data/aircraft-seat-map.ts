@@ -37,6 +37,8 @@ export const airbus: AircraftSeatMapPayload = {
 export const seatTypes: AircraftSeatMapPayload = {
   ...airbus,
   name: 'Airbus A320 (customized)',
+  // as on many short flights in Europe: six seats a row in business, with the middle ones kept empty
+  businessLetters: ['A', 'B', 'C', 'D', 'E', 'F'],
   restricted: ['10A', '10B', '10C', '33F'],
   keptEmpty: ['10E', '11B', '11E'],
   accessible: ['10C', '10D'],

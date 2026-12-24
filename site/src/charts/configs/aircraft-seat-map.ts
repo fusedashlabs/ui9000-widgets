@@ -50,7 +50,7 @@ const aircraftSeatMap: ChartConfig = {
       label: 'Seat types',
       icon: 'aircraft-seat-map-seats',
       data: sample('seatTypes'),
-      values: { economyRows: 24 },
+      values: { businessLetters: 'ABCDEF', economyRows: 24 },
     },
     {
       id: 'a318',

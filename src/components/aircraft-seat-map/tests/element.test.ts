@@ -33,6 +33,24 @@ describe('ui9000-aircraft-seat-map', () => {
     expect(root.querySelector('.widget-subtitle')?.textContent).toContain('showing 50 of 84 rows');
   });
 
+  it('draws the exits, lavatories and galleys the data lists', async () => {
+    const count = (root: ShadowRoot, selector: string) => root.querySelectorAll(`.plane ${selector}`).length;
+    const drawn = (root: ShadowRoot) => ['.overwing-exit', '.exit-door', '.lavatory', '.galley'].map((s) => count(root, s));
+    for (const aircraft of ['737-max-10', 'a320']) expect(drawn(await mount({ aircraft }))).toEqual([2, 0, 3, 2]);
+    expect(
+      drawn(
+        await mount({
+          overwingExits: [17],
+          exitDoors: [28],
+          front: [null, 'galley'],
+          beforeRearDoors: ['lavatory', 'galley'],
+          back: ['lavatory', 'lavatory', 'galley'],
+        }),
+      ),
+    ).toEqual([1, 1, 3, 3]);
+    expect(drawn(await mount({ overwingExits: [], front: [], beforeRearDoors: [], back: [] }))).toEqual([0, 0, 0, 0]);
+  });
+
   it('names the plane once: in the title when that names one, else under it', async () => {
     const header = (root: ShadowRoot) => root.querySelector('.widget-subtitle')?.textContent?.trim();
     const label = (root: ShadowRoot) => root.querySelector('.plane')?.getAttribute('aria-label');

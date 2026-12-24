@@ -136,7 +136,12 @@ const aircraftSeatMap: ChartConfig = {
     restricted: 'Seats only some people can have, such as crew, passengers with a disability or frequent flyers, so the viewer can’t pick them: grey with a dash, in the total but not booked.',
     keptEmpty: 'Seats nobody will sit in, such as a middle seat sold as extra room or a broken one: an outline, in the total.',
     accessible: 'Seats suited to passengers with reduced mobility, marked with a wheelchair symbol. They can be free or booked; list them in restricted as well when only those passengers may have them.',
-    removed: 'Seats the plane does not have: a gap, left out of every count. The Airbus A320 samples list A, B and C of the last row, because the layout they follow has no seats at the back left, and the Boeing 737 MAX 10 sample the window seats beside its exit doors behind the wing; take them out of the list to add those seats.',
+    removed: 'Seats the plane does not have: a gap, left out of every count. The Airbus samples list half of the last row, as the layouts they follow do, and the Boeing 737 MAX 10 sample the window seats beside its exit doors behind the wing; take them out of the list to add those seats.',
+    overwingExits: 'Rows with an overwing exit in front of them, such as 15 and 16. The wings follow them. Absent: two, placed by the number of rows. An empty list: none.',
+    exitDoors: 'Rows with a full exit door in front of them, as long planes have behind the wing. Absent: none. List the window seats beside a door in removed.',
+    front: 'The rooms ahead of the front doors, left and right: lavatory, galley, or null for nothing. Absent: a lavatory and a galley.',
+    beforeRearDoors: 'The rooms between the last row and the rear doors, left and right of the aisle. A room goes beside the last row when the seats on its side are removed. An empty list: none. Absent: two lavatories.',
+    back: 'The rooms behind the rear doors, left to right, up to 4. An empty list: none. Absent: a galley.',
   },
   dataShape: {
     summary: 'One cabin as an object: the aircraft, how many rows each class has, and which seats are booked or selected.',

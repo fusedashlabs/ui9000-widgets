@@ -6,6 +6,7 @@ import type {
   SeatClass,
   SeatMapAircraft,
   SeatMapLayout,
+  SeatMapRoom,
   SeatMapSeat,
   SeatStatus,
 } from './types.js';
@@ -51,13 +52,39 @@ function withBusinessLetters(aircraft: SeatMapAircraft, value: unknown): SeatMap
   return { ...aircraft, cabins: { business: { ...business, letters, x: seats.x }, economy } };
 }
 
+/** Row numbers, whichever way they are written. Anything but a list leaves it to the aircraft. */
+function rowNumbers(value: unknown): number[] | undefined {
+  return Array.isArray(value) ? value.map((row) => Number(text(row) || NaN)).filter(Number.isInteger) : undefined;
+}
+
+/** Rooms left to right: a lavatory, a galley, or nothing. Anything but a list keeps the usual ones. */
+function rooms(value: unknown, usual: Array<SeatMapRoom | null>, places: number): Array<SeatMapRoom | null> {
+  if (!Array.isArray(value)) return usual;
+  return value.slice(0, places).map((room) => {
+    const kind = text(room).toLowerCase();
+    return kind === 'lavatory' || kind === 'galley' ? kind : null;
+  });
+}
+
+function withRooms(aircraft: SeatMapAircraft, { front, beforeRearDoors, back }: AircraftSeatMapPayload): SeatMapAircraft {
+  const usual = aircraft.rooms;
+  return {
+    ...aircraft,
+    rooms: {
+      front: rooms(front, usual.front, 2),
+      beforeRearDoors: rooms(beforeRearDoors, usual.beforeRearDoors, 2),
+      back: rooms(back, usual.back, 4),
+    },
+  };
+}
+
 /**
  * Payload → what the map draws. Invalid input yields an empty model, never a throw. `picked` stands in for the
  * payload's own selection once the viewer has changed it; booked seats drop out of it.
  */
 export function normalizeAircraftSeatMap(input: unknown, picked?: ReadonlySet<string>): AircraftSeatMapModel {
   const payload: AircraftSeatMapPayload = isRecord(input) ? input : {};
-  const aircraft = withBusinessLetters(resolveAircraft(payload.aircraft), payload.businessLetters);
+  const aircraft = withRooms(withBusinessLetters(resolveAircraft(payload.aircraft), payload.businessLetters), payload);
   const asked: Record<SeatClass, number> = {
     business: count(payload.businessRows, aircraft.cabins.business.rows),
     economy: count(payload.economyRows, aircraft.cabins.economy.rows),
@@ -77,7 +104,12 @@ export function normalizeAircraftSeatMap(input: unknown, picked?: ReadonlySet<st
   }
   const accessible = seatIds(payload.accessible);
   const removed = seatIds(payload.removed);
-  const layout = layoutSeatMap(aircraft, { business, economy }, { booked, selected, restricted, keptEmpty, accessible, removed });
+  const layout = layoutSeatMap(
+    aircraft,
+    { business, economy },
+    { booked, selected, restricted, keptEmpty, accessible, removed },
+    { overwingExits: rowNumbers(payload.overwingExits), exitDoors: rowNumbers(payload.exitDoors) },
+  );
   const seats = layout.rows.flatMap((row) => row.seats);
 
   const inClass = (seatClass: SeatClass) => seats.filter((seat) => seat.seatClass === seatClass).length;

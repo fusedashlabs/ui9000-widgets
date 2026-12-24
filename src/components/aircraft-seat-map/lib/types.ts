@@ -44,7 +44,25 @@ export interface AircraftSeatMapPayload {
   accessible?: string[];
   /** Seats the plane does not have: a gap, left out of every count. The other seats keep their numbers. */
   removed?: string[];
+  /**
+   * Row numbers with an overwing exit in front of them, e.g. `[15, 16]`; the wings follow. Left out: two, placed by the
+   * number of rows. `[]`: none.
+   */
+  overwingExits?: number[];
+  /** Row numbers with a full exit door in front of them, as long planes have behind the wing. Left out: none. */
+  exitDoors?: number[];
+  /** The rooms ahead of the front doors, left and right. `null` leaves a side empty. Left out: a lavatory and a galley. */
+  front?: Array<SeatMapRoom | null>;
+  /** The rooms between the last row and the rear doors, left and right of the aisle. Left out: two lavatories. `[]`: none. */
+  beforeRearDoors?: Array<SeatMapRoom | null>;
+  /** The rooms behind the rear doors, left to right, up to 4. Left out: a galley. */
+  back?: Array<SeatMapRoom | null>;
 }
+
+export type SeatMapRoom = 'lavatory' | 'galley';
+
+/** What is in each place for rooms, left to right. */
+export type SeatMapRooms = Record<'front' | 'beforeRearDoors' | 'back', Array<SeatMapRoom | null>>;
 
 /** Seat numbers in each of the payload's lists, and the seats kept empty. */
 export type SeatMapMarks = Record<'booked' | 'selected' | 'restricted' | 'keptEmpty' | 'accessible' | 'removed', ReadonlySet<string>>;
@@ -54,10 +72,18 @@ export interface SeatMapShape {
   d: string;
 }
 
-/** The ends of the cabin hold no seats, so they are drawn as in the design and only move as a whole. */
-export interface SeatMapCabinEnd {
-  doors: Array<{ d: string; arrow: string }>;
-  rooms: Array<{ kind: 'galley' | 'lavatory'; d: string }>;
+export interface SeatMapDoor {
+  d: string;
+  arrow: string;
+}
+
+/** A place for a room: its outline, and the middle and size its symbol goes by. */
+export interface SeatMapRoomSlot {
+  d: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 export interface SeatMapArtwork {
@@ -68,8 +94,15 @@ export interface SeatMapArtwork {
   cockpit: SeatMapShape[];
   fin: SeatMapShape[];
   floor: string;
-  front: SeatMapCabinEnd;
-  aft: SeatMapCabinEnd;
+  /** The ends of the cabin hold no seats: their doors are drawn as in the design and only move as a whole. */
+  frontDoors: SeatMapDoor[];
+  rearDoors: SeatMapDoor[];
+  /** Left and right, ahead of the front doors. */
+  front: SeatMapRoomSlot[];
+  /** Left and right, between the last row and the rear doors. */
+  beforeRearDoors: SeatMapRoomSlot[];
+  /** The space behind the rear doors, which its rooms share. Each side: x at the top and at the bottom. */
+  back: { left: [number, number]; right: [number, number]; top: number; bottom: number };
 }
 
 export interface SeatMapCabinPreset {
@@ -101,10 +134,15 @@ export interface SeatMapAircraft {
     /** Room an exit row takes, and how far into it the exit's centre sits. */
     gap: number;
     center: number;
-    /** Share of all rows in front of the first overwing exit, and the rows between the two. */
+    /** Unless the data lists the exits: the share of all rows in front of the first one. */
     share: number;
-    between: number;
   };
+  /** The rooms it has when the data does not say. */
+  rooms: SeatMapRooms;
+  /** Where the design has the middle of its overwing exits, and its rear doors: wings and tail move from there. */
+  design: { exitY: number; rearDoorY: number };
+  /** Where the wings join the fuselage, front to back. */
+  wingRoot: [number, number];
   /** Where the fuselage outline starts to move with the wings, and with the tail. */
   split: { wing: number; tail: number };
   /** Lowest point of the wings, for the room left beside the tail. */
@@ -141,8 +179,9 @@ export interface SeatMapLayout {
   letters: SeatMapLetter[];
   /** Top of the divider between the cabins, if there are two. */
   divider: number | null;
-  /** Centres of the overwing exits. */
+  /** Centres of the overwing exits, and of the exit doors between rows. */
   exits: number[];
+  doors: number[];
   /** How far the wings and the tail move from where the design has them. */
   wingShift: number;
   tailShift: number;

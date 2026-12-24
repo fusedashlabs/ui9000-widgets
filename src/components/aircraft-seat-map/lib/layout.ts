@@ -14,6 +14,13 @@ const DESIGN_HEIGHT = 1200;
 const LETTER_GAP = 10;
 /** A seat drawing is 12 wide: letters centre on it. */
 export const SEAT_WIDTH = 12;
+/** Room an exit door between rows takes, and how far into it the door's centre sits. */
+const DOOR = { gap: 17, center: 5 };
+/** Rooms ahead of the rear doors push those this much further back. */
+const REAR_ROOM = 20.6;
+/** The wings join the fuselage behind the front doors, and this far ahead of the tail cone. */
+const WINGS_FROM = 165;
+const WING_CLEARANCE = 62;
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
@@ -33,35 +40,43 @@ function planRows(aircraft: SeatMapAircraft, rowCounts: Record<SeatClass, number
   return rows;
 }
 
+/** The rows that have an exit in front of them, as the data lists them. */
+export interface SeatMapOpenings {
+  /** Left out: two, by the number of rows. */
+  overwingExits?: number[];
+  exitDoors?: number[];
+}
+
 interface Placed {
   rowY: number[];
-  /** Where each overwing exit's room starts. */
+  /** Middle of each overwing exit, and of each exit door. */
   exitY: number[];
+  doorY: number[];
   dividerY: number | null;
   end: number;
 }
 
 /**
- * Walks down the cabin from the nose: a row at a time, the room between cabins, and the two overwing exits once their
- * share of the rows is in front of them.
+ * Walks down the cabin from the nose: a row at a time, the room between cabins, and the exits in front of their rows.
+ * Unless the data lists the exits, the aircraft's share of the rows is in front of the first, and one row between the two.
  */
-function placeRows(aircraft: SeatMapAircraft, rows: PlannedRow[]): Placed {
+function placeRows(aircraft: SeatMapAircraft, rows: PlannedRow[], { overwingExits, exitDoors = [] }: SeatMapOpenings): Placed {
   const { exits, cabins, cabinGap } = aircraft;
   const boundary = rows.findIndex((row, i) => i > 0 && row.seatClass !== rows[i - 1].seatClass);
-  const placed: Placed = { rowY: [], exitY: [], dividerY: null, end: 0 };
-  let nextExit = Math.max(1, Math.round(exits.share * rows.length));
+  // Placed by share, an exit never takes the room between two cabins: it waits for the next row.
+  const after = (i: number) => (i === boundary ? i + 1 : i);
+  const first = after(Math.max(1, Math.round(exits.share * rows.length)));
+  const usual = [first, after(first + 1)];
+  const placed: Placed = { rowY: [], exitY: [], doorY: [], dividerY: null, end: 0 };
   let y = aircraft.firstRowY;
 
-  const placeExit = () => {
-    placed.exitY.push(y);
-    y += exits.gap;
-  };
-
   rows.forEach((row, i) => {
-    // An exit never shares the room between two cabins: it waits for the next row.
-    if (placed.exitY.length < 2 && i >= nextExit && i !== boundary) {
-      placeExit();
-      nextExit = i + exits.between;
+    if (i > 0 && exitDoors.includes(row.number)) {
+      placed.doorY.push(y + DOOR.center);
+      y += DOOR.gap;
+    } else if (overwingExits ? i > 0 && overwingExits.includes(row.number) : usual.includes(i)) {
+      placed.exitY.push(y + exits.center);
+      y += exits.gap;
     }
     if (i === boundary) {
       placed.dividerY = y;
@@ -75,18 +90,12 @@ function placeRows(aircraft: SeatMapAircraft, rows: PlannedRow[]): Placed {
   return placed;
 }
 
-const designs = new Map<string, { exitY: number; end: number }>();
-
-/** Where the design's own rows put the exits and the end of the cabin: wings and tail move from there. */
-function designOf(aircraft: SeatMapAircraft): { exitY: number; end: number } {
-  let design = designs.get(aircraft.id);
-  if (!design) {
-    const { business, economy } = aircraft.cabins;
-    const placed = placeRows(aircraft, planRows(aircraft, { business: business.rows, economy: economy.rows }));
-    design = { exitY: placed.exitY[0], end: placed.end };
-    designs.set(aircraft.id, design);
-  }
-  return design;
+/** How far the wings move from where the design has them: with the overwing exits, clear of the front doors and the tail. */
+function shiftWings(aircraft: SeatMapAircraft, exitY: number[], tailShift: number): number {
+  const [top, bottom] = aircraft.wingRoot;
+  const middle = (exitY[0] + exitY[exitY.length - 1]) / 2;
+  const furthest = aircraft.tailStart + tailShift - WING_CLEARANCE - bottom;
+  return Math.max(WINGS_FROM - top, Math.min(furthest, middle - aircraft.design.exitY));
 }
 
 /** Rows in each class → seats, exits, and how far the wings and the tail move to fit them. */
@@ -94,11 +103,11 @@ export function layoutSeatMap(
   aircraft: SeatMapAircraft,
   rowCounts: Record<SeatClass, number>,
   marks: Partial<SeatMapMarks> = {},
+  openings: SeatMapOpenings = {},
 ): SeatMapLayout {
-  const design = designOf(aircraft);
   const planned = planRows(aircraft, rowCounts);
   const isIn = (list: keyof SeatMapMarks, id: string) => marks[list]?.has(id) ?? false;
-  const placed = placeRows(aircraft, planned);
+  const placed = placeRows(aircraft, planned, openings);
 
   const rows: SeatMapRow[] = planned.map(({ seatClass, number }, i) => {
     const { letters, x } = aircraft.cabins[seatClass];
@@ -128,13 +137,22 @@ export function layoutSeatMap(
     );
   });
 
-  const wingShift = round(placed.exitY[0] - design.exitY);
-  const tailShift = round(placed.end - design.end);
+  // A room fits beside a last row that has no seats on its side; behind seats it needs space of its own.
+  const lastSeats = rows[rows.length - 1].seats;
+  const behindSeats = aircraft.rooms.beforeRearDoors.some(
+    (room, side) => room && lastSeats.some((seat) => (seat.x < aircraft.centerX ? 0 : 1) === side),
+  );
+  const rearDoorY = placed.end + (behindSeats ? REAR_ROOM : 0);
+  const tailShift = round(rearDoorY - aircraft.design.rearDoorY);
+  // Without overwing exits the wings stay where the usual ones would have them.
+  const wingsBy = placed.exitY.length ? placed.exitY : placeRows(aircraft, planned, {}).exitY;
+  const wingShift = round(shiftWings(aircraft, wingsBy, tailShift));
   return {
     rows,
     letters,
     divider: placed.dividerY === null ? null : round(placed.dividerY - 1.2),
-    exits: placed.exitY.map((y) => round(y + aircraft.exits.center)),
+    exits: placed.exitY.map(round),
+    doors: placed.doorY.map(round),
     wingShift,
     tailShift,
     wingBottom: round(aircraft.wingBottom + wingShift),

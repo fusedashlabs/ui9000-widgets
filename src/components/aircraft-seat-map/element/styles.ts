@@ -57,6 +57,7 @@ export const seatMapStyles = css`
   .divider { fill: var(--sm-divider); }
   .lavatory { fill: var(--sm-lavatory); }
   .galley { fill: var(--sm-galley); }
+  .room-mark { fill: var(--sm-floor); }
   .exit { fill: var(--sm-exit); stroke: var(--sm-exit-line); stroke-width: 0.5; }
   .exit-arrow { fill: var(--sm-exit-arrow); }
   .exit-line { stroke: var(--sm-exit-line); stroke-dasharray: 2 2; opacity: 0.4; }

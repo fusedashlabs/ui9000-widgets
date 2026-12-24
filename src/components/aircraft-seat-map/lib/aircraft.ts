@@ -1,13 +1,16 @@
 import { AIRBUS_A320_ART, BOEING_737_MAX_10_ART } from './artwork.js';
-import type { SeatMapAircraft, AircraftId } from './types.js';
+import type { SeatMapAircraft, SeatMapRooms, AircraftId } from './types.js';
 
 /** Usual business letters: they skip B and E, so the window seats are A and F in every row. */
 const BUSINESS = ['A', 'C', 'D', 'F'];
 const ECONOMY = ['A', 'B', 'C', 'D', 'E', 'F'];
 
+/** The most common rooms, whichever the plane: Boeing draws its 737-800 this way, and Airbus its typical A320. */
+const ROOMS: SeatMapRooms = { front: ['lavatory', 'galley'], beforeRearDoors: ['lavatory', 'lavatory'], back: ['galley'] };
+
 /**
- * The two planes, measured from the design: with these rows the layout lands exactly on it. Except the seats, which the
- * design has about 2 to the left: here they are centred on `centerX`, as the row numbers are.
+ * The two planes, measured from the design: with these rows, and its exits and rooms, the layout lands exactly on it.
+ * Except the seats, which the design has about 2 to the left: here they are centred on `centerX`, as the row numbers are.
  */
 export const SEAT_MAP_AIRCRAFT: Record<AircraftId, SeatMapAircraft> = {
   '737-max-10': {
@@ -22,7 +25,10 @@ export const SEAT_MAP_AIRCRAFT: Record<AircraftId, SeatMapAircraft> = {
       business: { rows: 4, letters: BUSINESS, x: [552.52, 578.44, 609.56, 635.48], pitch: 20.741 },
       economy: { rows: 27, letters: ECONOMY, x: [552.52, 565.48, 578.45, 609.55, 622.52, 635.48], pitch: 20.741 },
     },
-    exits: { x: [550.35, 635.25], size: 14.26, gap: 16.85, center: 4.38, share: 16 / 31, between: 2 },
+    exits: { x: [550.35, 635.25], size: 14.26, gap: 16.85, center: 4.38, share: 16 / 31 },
+    rooms: ROOMS,
+    design: { exitY: 574.1, rearDoorY: 905.97 },
+    wingRoot: [441.5, 640],
     split: { wing: 500, tail: 500 },
     wingBottom: 769,
     tailStart: 950,
@@ -45,7 +51,10 @@ export const SEAT_MAP_AIRCRAFT: Record<AircraftId, SeatMapAircraft> = {
         firstRow: 10,
       },
     },
-    exits: { x: [546.7, 639.74], size: 13.92, gap: 11.38, center: 1.94, share: 9 / 29, between: 1 },
+    exits: { x: [546.7, 639.74], size: 13.92, gap: 11.38, center: 1.94, share: 9 / 29 },
+    rooms: ROOMS,
+    design: { exitY: 420.985, rearDoorY: 830.58 },
+    wingRoot: [340, 562],
     split: { wing: 248, tail: 690 },
     wingBottom: 657.35,
     tailStart: 885,

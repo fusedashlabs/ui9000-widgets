@@ -11,6 +11,11 @@ export const boeing: AircraftSeatMapPayload = {
   maxSelected: 1,
   // no window seats beside the exit doors behind the wing
   removed: ['27A', '27F', '28A', '28F'],
+  overwingExits: [17, 18],
+  exitDoors: [28],
+  front: ['lavatory', 'galley'],
+  beforeRearDoors: ['lavatory', 'galley'],
+  back: ['lavatory', 'lavatory', 'galley'],
 };
 
 /** Delta's layout: 16 seats in business and 141 in economy, rows 10 to 33. */
@@ -23,10 +28,15 @@ export const airbus: AircraftSeatMapPayload = {
   maxSelected: 1,
   // no seats at the back left
   removed: ['33A', '33B', '33C'],
+  overwingExits: [15, 16],
+  front: ['lavatory', 'galley'],
+  beforeRearDoors: [],
+  back: ['galley', 'lavatory', 'lavatory'],
 };
 
 export const seatTypes: AircraftSeatMapPayload = {
   ...airbus,
+  name: 'Airbus A320 (customized)',
   restricted: ['10A', '10B', '10C', '33F'],
   keptEmpty: ['10E', '11B', '11E'],
   accessible: ['10C', '10D'],
@@ -35,24 +45,46 @@ export const seatTypes: AircraftSeatMapPayload = {
 
 export const airbusA318: AircraftSeatMapPayload = {
   chartType: 'aircraftSeatMap',
-  // the A320's shortest version, in its usual two classes: 8 seats in front and 99 in economy, half a row at the back
+  // the A320's shortest version, in Airbus's own two-class layout: 8 seats in front and 99 in economy (AC A318, 2-4-1)
   name: 'Airbus A318',
   aircraft: 'a320',
   businessRows: 2,
   economyRows: 17,
   booked: ['2C', '11D'],
   maxSelected: 3,
-  removed: ['26A', '26B', '26C'],
+  // a lavatory takes the place of half the last row
+  removed: ['26D', '26E', '26F'],
+  overwingExits: [15],
+  front: ['lavatory', 'galley'],
+  beforeRearDoors: [null, 'lavatory'],
+  back: ['lavatory', 'galley'],
 };
 
-const lastRow = (data: AircraftSeatMapPayload) => normalizeAircraftSeatMap(data).layout.rows.at(-1)!.number;
+const rowsOf = (data: AircraftSeatMapPayload) => normalizeAircraftSeatMap(data).layout.rows.map((row) => row.number);
 
-/** A sample for the rows picked in the settings: seats it removes from its last row stay in the last row. */
+/**
+ * A sample for the rows picked in the settings. Its exits stay as far along the plane, with the seats it removes beside
+ * an exit door, and the seats it removes from its last row stay in the last row.
+ */
 export function withRows(data: AircraftSeatMapPayload, businessRows: number, economyRows: number): AircraftSeatMapPayload {
-  if (!data.removed) return data;
-  const from = lastRow(data);
-  const to = lastRow({ ...data, businessRows, economyRows });
-  return { ...data, removed: data.removed.map((id) => (Number.parseInt(id, 10) === from ? id.replace(/^\d+/, String(to)) : id)) };
+  if (businessRows === data.businessRows && economyRows === data.economyRows) return data;
+  const from = rowsOf(data);
+  const to = rowsOf({ ...data, businessRows, economyRows });
+  /** Rows that keep their distance to the first of them, which stays as far along. */
+  const move = (rows: number[] = []) => {
+    const first = from.indexOf(rows[0]);
+    const start = Math.round((first / from.length) * to.length);
+    return new Map(rows.map((row) => [row, to[start + from.indexOf(row) - first]]));
+  };
+  const exits = move(data.overwingExits);
+  const doors = move(data.exitDoors?.flatMap((row) => [row, row - 1]));
+  const moved = new Map([...doors, [from[from.length - 1], to[to.length - 1]]]);
+  return {
+    ...data,
+    overwingExits: [...exits.values()],
+    ...(data.exitDoors && { exitDoors: data.exitDoors.map((row) => doors.get(row)!) }),
+    removed: data.removed?.map((id) => id.replace(/^\d+/, (row) => String(moved.get(Number(row)) ?? row))),
+  };
 }
 
 /** A sample for the business letters picked in the settings: its booked business seats stay the same seats. */

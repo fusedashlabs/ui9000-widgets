@@ -1,7 +1,17 @@
 import { nothing, svg } from 'lit';
 
-import { placeParts, SEAT_WIDTH, type AircraftSeatMapModel, type SeatMapRow, type SeatMapSeat, type SeatStatus } from '../lib/index.js';
-import type { SeatMapCabinEnd, SeatMapShape } from '../lib/types.js';
+import {
+  GALLEY_ICON,
+  LAVATORY_ICON,
+  placeParts,
+  roomsAcross,
+  SEAT_WIDTH,
+  type AircraftSeatMapModel,
+  type SeatMapRow,
+  type SeatMapSeat,
+  type SeatStatus,
+} from '../lib/index.js';
+import type { SeatMapDoor, SeatMapRoom, SeatMapRoomSlot, SeatMapShape } from '../lib/types.js';
 import { engineStep } from '../../../motion/tag.js';
 import { DUR, STAGGER } from '../../../motion/tokens.js';
 
@@ -26,10 +36,38 @@ export const canPick = (seat: SeatMapSeat, full: boolean) => seat.status === 'se
 
 export const seatClass = (status: SeatStatus) => `seat ${status}`;
 
-function cabinEnd(end: SeatMapCabinEnd) {
-  return svg`
-    ${end.rooms.map((room) => svg`<path class=${room.kind} d=${room.d}></path>`)}
-    ${end.doors.map((door) => svg`<path class="exit" d=${door.d}></path><path class="exit-arrow" d=${door.arrow}></path>`)}`;
+const doors = (list: SeatMapDoor[]) =>
+  list.map(({ d, arrow }) => svg`<path class="exit" d=${d}></path><path class="exit-arrow" d=${arrow}></path>`);
+
+/** The legend icons without their squares, with the middle and width of what is left. */
+const ROOM_MARK: Record<SeatMapRoom, { d: string; x: number; y: number; width: number }> = {
+  lavatory: { d: LAVATORY_ICON.slice(LAVATORY_ICON.indexOf('Z') + 1), x: 20.06, y: 1055, width: 14 },
+  galley: { d: GALLEY_ICON.slice(GALLEY_ICON.indexOf('Z') + 1), x: 20.66, y: 1078, width: 9.4 },
+};
+/** A room this high has its symbol at the size of the legend's. */
+const ROOM_HEIGHT = 17.8;
+
+/** What the data puts in each place; places left empty show the floor. */
+const rooms = (kinds: Array<SeatMapRoom | null>, slots: SeatMapRoomSlot[]) =>
+  kinds.map((kind, i) => {
+    if (!kind) return nothing;
+    const { d, x, y, width, height } = slots[i];
+    const mark = ROOM_MARK[kind];
+    const size = Math.min(height / ROOM_HEIGHT, (width - 4) / mark.width);
+    return svg`<path class=${kind} d=${d}></path>
+      <path class="room-mark" transform="translate(${x} ${y}) scale(${size}) translate(${-mark.x} ${-mark.y})" d=${mark.d}></path>`;
+  });
+
+const EXIT_DOOR = { width: 36, height: 16.5 };
+
+/** An exit door between two rows: as the ones at the ends of the cabin, on both sides. */
+function exitDoor(model: AircraftSeatMapModel, y: number) {
+  const { width, height } = EXIT_DOOR;
+  const [left, right] = model.aircraft.floorX;
+  const marker = (x: number, out: -1 | 1) => svg`
+    <rect class="exit" x=${x} y=${y - height / 2} width=${width} height=${height} rx="2"></rect>
+    <path class="exit-arrow" d="M${x + width / 2 - out * 2.2} ${y - 3.5}l${out * 4.4} 3.5l${out * -4.4} 3.5z"></path>`;
+  return svg`<g class="exit-door">${marker(left + 0.5, -1)}${marker(right - 0.5 - width, 1)}</g>`;
 }
 
 /** An exit over the wing: a marker on each side, its arrow pointing out, and a dashed line across the aisle. */
@@ -109,6 +147,7 @@ function divider(model: AircraftSeatMapModel) {
 export function drawSeatMap(model: AircraftSeatMapModel, label: string, controls: SeatControls | null) {
   const { aircraft, layout } = model;
   const { art } = aircraft;
+  const { back } = art;
   const place = placeParts(aircraft, layout);
   return svg`<svg class="plane" viewBox="0 0 1200 ${layout.height}" role=${controls ? 'group' : 'img'} aria-label=${label}><g class="view">
     ${shapes(art.tail, place.tail)}${shapes(art.engines, place.wings)}${shapes(art.wings, place.wings)}
@@ -117,11 +156,14 @@ export function drawSeatMap(model: AircraftSeatMapModel, label: string, controls
     ${shapes(art.fin, place.tail)}
     <g data-m="link" data-m-o="top" data-m-d="0">
       <path class="floor" d=${place.floor(art.floor)}></path>
-      ${cabinEnd(art.front)}
-      <g transform=${down(layout.tailShift)}>${cabinEnd(art.aft)}</g>
+      ${rooms(aircraft.rooms.front, art.front)}${doors(art.frontDoors)}
+      <g transform=${down(layout.tailShift)}>
+        ${rooms(aircraft.rooms.beforeRearDoors, art.beforeRearDoors)}${doors(art.rearDoors)}
+        ${rooms(aircraft.rooms.back, roomsAcross(aircraft.rooms.back, back.left, back.right, back.top, back.bottom))}
+      </g>
       ${divider(model)}
       ${layout.letters.map((letter) => svg`<text class="letter" x=${letter.x} y=${letter.y}>${letter.text}</text>`)}
-      ${layout.exits.map((y) => overwingExit(model, y))}
+      ${layout.exits.map((y) => overwingExit(model, y))}${layout.doors.map((y) => exitDoor(model, y))}
     </g>
     ${layout.rows.map((row, i) => seatRow(model, row, i, controls))}
   </g></svg>`;

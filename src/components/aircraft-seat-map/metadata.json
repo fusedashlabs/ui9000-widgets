@@ -82,6 +82,34 @@
             "type": "array",
             "items": { "type": "string" },
             "description": "Seats the plane does not have: left as a gap and out of every count. The other seats keep their numbers."
+          },
+          "overwingExits": {
+            "type": "array",
+            "items": { "type": "integer" },
+            "description": "Row numbers with an overwing exit in front of them, e.g. [15, 16]. The wings follow them. Left out: two, placed by the number of rows. []: none."
+          },
+          "exitDoors": {
+            "type": "array",
+            "items": { "type": "integer" },
+            "description": "Row numbers with a full exit door in front of them, as long planes have behind the wing. Left out: none. List the window seats beside a door in removed."
+          },
+          "front": {
+            "type": "array",
+            "items": { "enum": ["lavatory", "galley", null] },
+            "maxItems": 2,
+            "description": "The rooms ahead of the front doors, left and right. null leaves a side empty. Left out: a lavatory and a galley."
+          },
+          "beforeRearDoors": {
+            "type": "array",
+            "items": { "enum": ["lavatory", "galley", null] },
+            "maxItems": 2,
+            "description": "The rooms between the last row and the rear doors, left and right of the aisle. A room goes beside the last row when removed takes out the seats on its side. []: none. Left out: two lavatories."
+          },
+          "back": {
+            "type": "array",
+            "items": { "enum": ["lavatory", "galley", null] },
+            "maxItems": 4,
+            "description": "The rooms behind the rear doors, left to right. []: none. Left out: a galley."
           }
         }
       },

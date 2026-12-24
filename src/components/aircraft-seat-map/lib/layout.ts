@@ -130,7 +130,8 @@ export function layoutSeatMap(
         const booked = isIn('booked', id);
         let status: SeatStatus = booked ? 'booked' : 'available';
         if (isIn('selected', id)) status = 'selected';
-        if (isIn('keptEmpty', id)) status = 'keptEmpty';
+        // someone sits there after all
+        if (isIn('keptEmpty', id) && !booked) status = 'keptEmpty';
         if (isIn('restricted', id)) status = 'restricted';
         return [{ id, seatClass, status, booked, accessible: isIn('accessible', id), x: x[at], y }];
       }),

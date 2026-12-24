@@ -36,7 +36,10 @@ export interface AircraftSeatMapPayload {
    * pick them. They win over the other lists but `removed`.
    */
   restricted?: string[];
-  /** Seats nobody will sit in, such as a middle seat sold as extra room or a broken one: drawn as an outline. */
+  /**
+   * Seats nobody will sit in, such as a middle seat sold as extra room or a broken one: drawn as an outline. One that is
+   * in `booked` as well shows as booked.
+   */
   keptEmpty?: string[];
   /**
    * Seats suited to passengers with reduced mobility, marked with a wheelchair symbol. A mark, not a status: they can be

@@ -206,33 +206,34 @@ describe('normalizeAircraftSeatMap', () => {
     expect(layout.height).toBe(normalizeAircraftSeatMap({ aircraft }).layout.height);
   });
 
-  it('blocks the middle business seats with six letters, unless told not to', () => {
+  it('blocks the middle business seats with six letters, unless booked or told not to', () => {
     const blocked = (payload: object) =>
       normalizeAircraftSeatMap({ businessRows: 2, ...payload })
         .layout.rows.flatMap((r) => r.seats)
         .filter((s) => s.status === 'keptEmpty')
         .map((s) => s.id);
     const six = { businessLetters: [...'ABCDEF'] };
-    expect(blocked({ ...six, booked: ['1B'], selected: ['2B'], restricted: ['1E', '5A'] })).toEqual(['1B', '2B', '2E']);
+    expect(blocked({ ...six, booked: ['1B'], selected: ['2B'], restricted: ['1E', '5A'] })).toEqual(['2B', '2E']);
     expect(blocked({ businessLetters: [...'ACDFGH'] })).toEqual(['1C', '1G', '2C', '2G']);
     expect([blocked({ ...six, blockMiddleBusinessSeats: false }), blocked({ ...six, blockMiddleBusinessSeats: 'false' })]).toEqual([[], []]);
     expect([blocked({}), blocked({ blockMiddleBusinessSeats: true }), blocked({ ...six, businessRows: 0 })]).toEqual([[], [], []]);
   });
 
-  it('keeps any listed seat empty, after removed and restricted, before selected and booked', () => {
+  it('keeps any listed seat empty, after removed, restricted and booked, before selected', () => {
     const { layout, counts, maxSelected } = normalizeAircraftSeatMap({
       businessRows: 1,
       businessLetters: [...'ABCDEF'],
       keptEmpty: ['7b', '7C', '7D', '7E', '7F', '99A'],
-      booked: ['7B'],
+      // 1B is one of the middle seats in business
+      booked: ['7B', '1B', '7D'],
       selected: ['7C', '7A'],
       restricted: ['7D'],
       removed: ['7E'],
     });
     const status = (id: string) => layout.rows.flatMap((r) => r.seats).find((s) => s.id === id)?.status;
-    expect(['7A', '7B', '7C', '7D', '7E', '7F'].map(status)).toEqual(['selected', 'keptEmpty', 'keptEmpty', 'restricted', undefined, 'keptEmpty']);
-    // with the two middle seats in business
-    expect(counts).toMatchObject({ keptEmpty: 5, booked: 0, selected: 1, restricted: 1 });
+    expect(['7A', '7B', '7C', '7D', '7E', '7F'].map(status)).toEqual(['selected', 'booked', 'keptEmpty', 'restricted', undefined, 'keptEmpty']);
+    expect(['1B', '1E'].map(status)).toEqual(['booked', 'keptEmpty']);
+    expect(counts).toMatchObject({ keptEmpty: 3, booked: 2, selected: 1, restricted: 1 });
     expect(maxSelected).toBe(1);
   });
 

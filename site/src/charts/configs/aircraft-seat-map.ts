@@ -1,5 +1,5 @@
 import type { AircraftSeatMapPayload } from '../../../../src/components/aircraft-seat-map/index.js';
-import { HEADER_CONTROLS } from '../shared.js';
+import { headerControls } from '../shared.js';
 import type { ChartConfig } from '../types.js';
 
 const sample = (name: 'boeing' | 'airbus' | 'seatTypes' | 'airbusA318') => () => import('../data/aircraft-seat-map.js').then((m) => m[name]);
@@ -128,7 +128,8 @@ const aircraftSeatMap: ChartConfig = {
     { property: 'showLegend', type: 'boolean', default: true, group: 'Display', description: 'What the marks and seat colours mean.', falseAttribute: true },
     { property: 'showTooltip', type: 'boolean', default: true, group: 'Display', description: 'The seat, its class and its status when hovering it.', falseAttribute: true },
     { property: 'showZoom', type: 'boolean', default: true, group: 'Display', description: 'Buttons to zoom in, out and back. Zoomed in, drag to pan or scroll to move along the plane; Ctrl or Cmd with the wheel, a pinch and a double click zoom too.', falseAttribute: true },
-    ...HEADER_CONTROLS,
+    // there is always a title to hide: without a name in the data, the aircraft's
+    ...headerControls(() => 'aircraft', 'Empty: the name in the data, or else the aircraft’s.'),
   ],
   dataFields: {
     name: 'Title in the header when chart-title is not set. Neither: the aircraft’s name, so give one to a plane of your own, such as Airbus A318.',

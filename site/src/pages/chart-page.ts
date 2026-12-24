@@ -13,11 +13,12 @@ import {
   paramsFromState,
   presetValues,
   stateFromParams,
+  withinMaxima,
   type AvailabilityContext,
   type ChartPreset,
   type ChartState,
 } from '../lib/chart-state.js';
-import { chartControls, humanize, type ControlSpec } from '../lib/controls.js';
+import { chartControls, humanize, type ControlSpec, type ControlValues } from '../lib/controls.js';
 import { describeData, type FieldRow } from '../lib/data-format.js';
 import { LightElement } from '../lib/light-element.js';
 import { parseHash, replaceParams } from '../lib/router.js';
@@ -139,15 +140,28 @@ export class SiteChartPage extends LightElement {
     return [...new Set([...this.hiddenIn(this.chartState), ...inertControls(this.controls, this.context(this.chartState))])];
   }
 
-  /** What the chart and the snippet get (see effectiveValues). */
-  private get applied() {
+  /** The settings that have an effect (see effectiveValues), before the data's limits. */
+  private get effective(): ControlValues {
     return effectiveValues(this.controls, this.chartState.values, this.hiddenSettings);
   }
 
   /** The preset's data, for the settings where the chart has a field that follows them. */
   private get sample(): unknown {
     const { data } = this.preset;
-    return this.runtime?.sampleData?.(data, this.applied) ?? data;
+    return this.runtime?.sampleData?.(data, this.effective) ?? data;
+  }
+
+  /** The highest value of each number setting the data limits (see ChartRuntime). */
+  private get maxima(): Record<string, number> {
+    const limits = Object.entries(this.runtime?.dataMax ?? {});
+    if (!limits.length) return {};
+    const data = dataWithControls(this.controls, this.effective, this.sample);
+    return Object.fromEntries(limits.map(([name, max]) => [name, max(data)]));
+  }
+
+  /** What the chart and the snippet get. */
+  private get applied(): ControlValues {
+    return withinMaxima(this.effective, this.maxima);
   }
 
   /** Writes the settings into the link; a `?section=` there stays, as long as its section is open. */
@@ -380,7 +394,7 @@ export class SiteChartPage extends LightElement {
         <div class="chart-main">${header}<div class="chart-stage-area"><div class=${this.stage.className} style=${this.stage.style} aria-busy="true"></div></div></div>
       </article>`;
     }
-    const { preset } = this;
+    const { preset, maxima } = this;
     const values = this.chartState.values;
     const snippet = embedSnippet(config.tag, this.controls, this.applied, this.sample, config.setup);
     return html`
@@ -394,7 +408,8 @@ export class SiteChartPage extends LightElement {
         <aside class="chart-aside" aria-label=${`${this.noun[0].toUpperCase()}${this.noun.slice(1)} settings and code`}>
           <site-settings-panel
             .controls=${this.controls}
-            .values=${values}
+            .values=${withinMaxima(values, maxima)}
+            .maxima=${maxima}
             .hiddenSettings=${this.hiddenSettings}
             .groupNotice=${config.groupNotice ?? {}}
             .presets=${config.presets}

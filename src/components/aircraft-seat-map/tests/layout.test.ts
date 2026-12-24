@@ -149,6 +149,19 @@ describe('normalizeAircraftSeatMap', () => {
     expect(normalizeAircraftSeatMap({ selected: ['7A', '7B'] }, new Set()).maxSelected).toBe(2);
   });
 
+  it('never lets the limit go above the seats there are to pick', () => {
+    const limit = (payload: object, picked?: Set<string>) => normalizeAircraftSeatMap({ maxSelected: 300, ...payload }, picked).maxSelected;
+    const { total } = normalizeAircraftSeatMap({}).counts;
+    expect([limit({}), limit({ maxSelected: total - 1 })]).toEqual([total, total - 1]);
+    expect(limit({ booked: ['7A', '7B'], restricted: ['7C'], keptEmpty: ['7D'], removed: ['7E'] })).toBe(total - 5);
+    // a booked seat the data selects can be picked, and the viewer's own picks do not change the limit
+    const data = { booked: ['7A', '7B'], selected: ['7B'] };
+    expect([limit(data), limit(data, new Set()), limit(data, new Set(['8A', '8B']))]).toEqual([total - 1, total - 1, total - 1]);
+    // 0 stays no limit, and with no seat to pick there is nothing to limit
+    const booked = normalizeAircraftSeatMap({}).layout.rows.flatMap((r) => r.seats.map((s) => s.id));
+    expect([limit({ maxSelected: 0 }), limit({ booked }), limit({ booked, maxSelected: 1 })]).toEqual([0, 0, 0]);
+  });
+
   it('names the business seats by businessLetters, in place, and keeps A, C, D, F when they are unusable', () => {
     const usual = normalizeAircraftSeatMap({});
     const model = normalizeAircraftSeatMap({ businessLetters: ['a', 'B', ' E', 'F'], booked: ['1B', '1C'], selected: ['5C'] });

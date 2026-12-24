@@ -55,6 +55,13 @@ export function effectiveValues(controls: ControlSpec[], values: ControlValues, 
   return out;
 }
 
+/** The values, none of them above the highest one the data allows (`maxima`, by name). */
+export function withinMaxima(values: ControlValues, maxima: Record<string, number>): ControlValues {
+  const out = { ...values };
+  for (const [name, max] of Object.entries(maxima)) out[name] = Math.min(Number(out[name]), max);
+  return out;
+}
+
 /** Old preset id → the preset and settings that draw the same chart. */
 export type LegacyPresets = Record<string, { preset: string; values?: ControlValues }>;
 

@@ -61,7 +61,7 @@
             "type": "integer",
             "minimum": 0,
             "default": 1,
-            "description": "The most seats the viewer can have selected at once, such as the number of passengers. Left out: 1. 0: no limit. Never fewer than selected lists. With 1, picking another seat moves the selection to it. With more, once reached, a selected seat has to be let go before another can be picked."
+            "description": "The most seats the viewer can have selected at once, such as the number of passengers. Left out: 1. 0: no limit. Never fewer than selected lists, nor more than there are seats to pick. With 1, picking another seat moves the selection to it. With more, once reached, a selected seat has to be let go before another can be picked."
           },
           "restricted": {
             "type": "array",

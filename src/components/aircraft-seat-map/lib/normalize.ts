@@ -95,7 +95,9 @@ export function normalizeAircraftSeatMap(input: unknown, picked?: ReadonlySet<st
 
   const booked = seatIds(payload.booked);
   const given = seatIds(payload.selected);
-  const selected = picked ? new Set([...picked].filter((id) => given.has(id) || !booked.has(id))) : given;
+  /** A booked seat can only be picked when the data itself selects it. */
+  const isOpen = (id: string) => given.has(id) || !booked.has(id);
+  const selected = picked ? new Set([...picked].filter(isOpen)) : given;
   const restricted = seatIds(payload.restricted);
   const keptEmpty = seatIds(payload.keptEmpty);
   const { letters } = aircraft.cabins.business;
@@ -116,7 +118,8 @@ export function normalizeAircraftSeatMap(input: unknown, picked?: ReadonlySet<st
 
   /** One passenger picks one seat, unless the data says otherwise. */
   const limit = count(payload.maxSelected, 1);
-  const givenCount = seats.filter((seat) => given.has(seat.id) && isForSale(seat)).length;
+  const pickable = seats.filter((seat) => isForSale(seat) && isOpen(seat.id));
+  const givenCount = pickable.filter((seat) => given.has(seat.id)).length;
 
   const withStatus = (status: SeatStatus) => seats.filter((seat) => seat.status === status).length;
 
@@ -135,8 +138,8 @@ export function normalizeAircraftSeatMap(input: unknown, picked?: ReadonlySet<st
       keptEmpty: withStatus('keptEmpty'),
       accessible: seats.filter((seat) => seat.accessible).length,
     },
-    // Never below what the data selects: a seat the viewer lets go could not be replaced.
-    maxSelected: limit && Math.max(limit, givenCount),
+    // Never below what the data selects, as a seat the viewer lets go could not be replaced; never above the seats to pick.
+    maxSelected: limit && Math.min(Math.max(limit, givenCount), pickable.length),
     requestedRows: asked.business + wanted,
     raised: asked.economy < economy,
   };

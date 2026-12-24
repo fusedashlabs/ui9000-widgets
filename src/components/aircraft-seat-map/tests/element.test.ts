@@ -215,6 +215,11 @@ describe('ui9000-aircraft-seat-map', () => {
     expect(root.querySelector('.widget-subtitle')?.textContent).toContain('2 of 1 selected');
   });
 
+  it('counts towards the seats there are to pick when maxSelected is higher', async () => {
+    const line = async (data: object) => (await mount({ aircraft: 'a320', maxSelected: 300, ...data })).querySelector('.widget-subtitle')?.textContent;
+    expect(await line({ booked: ['7A', '12A', '12B'] })).toContain('166 seats · 2 booked · 0 of 164 selected');
+  });
+
   it('moves the selection with maxSelected 1, in one event', async () => {
     const root = await mount({ booked: ['7A', '8A'], selected: ['7A'], maxSelected: 1 });
     const el = root.host as Ui9000AircraftSeatMap;

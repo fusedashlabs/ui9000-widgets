@@ -87,6 +87,11 @@ export function withRows(data: AircraftSeatMapPayload, businessRows: number, eco
   };
 }
 
+/** The highest selection limit the map takes: the seats there are to pick. */
+export function seatsToPick(data: AircraftSeatMapPayload): number {
+  return normalizeAircraftSeatMap({ ...data, maxSelected: Number.MAX_SAFE_INTEGER }).maxSelected;
+}
+
 /** A sample for the business letters picked in the settings: its booked business seats stay the same seats. */
 export function withLetters(data: AircraftSeatMapPayload, businessRows: number, letters: string): AircraftSeatMapPayload {
   if (letters.length !== 4 || !data.booked) return data;

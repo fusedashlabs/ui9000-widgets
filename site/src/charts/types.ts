@@ -39,8 +39,11 @@ export interface ChartConfig {
   presets: PresetConfig[];
   /** In panel order. A control's `group` starts a titled group; controls without one come first, untitled. */
   controls: ControlConfig[];
-  /** A notice beside a group's heading while the settings call for one, by group title; empty shows none. */
-  groupNotice?: Record<string, (values: ControlValues) => string>;
+  /**
+   * A notice beside a group's heading while the settings call for one, by group title; empty shows none. It gets the
+   * values, and the highest ones the data allows (`dataMax`).
+   */
+  groupNotice?: Record<string, GroupNotice>;
   /**
    * Element properties that exist but are left out of the panel because they change nothing on this chart in
    * any state. Kept here so they can come back once the bug in src/ is fixed.
@@ -55,11 +58,18 @@ export interface ChartConfig {
   whenToUse: { useFor: string[]; avoid: string[] };
 }
 
+export type GroupNotice = (values: ControlValues, maxima: Record<string, number>) => string;
+
 export interface ChartRuntime {
   /** Series in a preset's data, counted by the chart's own normalizer (for hiddenWhen and inertWhen). */
   countSeries?: (data: unknown) => number;
   /** A preset's data for the settings, for a field that has to follow one of them (seat numbers in the last row). */
   sampleData?: (data: unknown, values: ControlValues) => unknown;
+  /**
+   * The highest value of a number setting that the data limits, by property (the seats there are to pick), from the data
+   * the chart gets. The panel, the chart and the code stop there; the URL keeps a higher choice, for when it fits again.
+   */
+  dataMax?: Record<string, (data: unknown) => number>;
   /**
    * Data roles from the chart's metadata.json, listed under When to use. Loaded here, not imported by the config:
    * a static import would put the whole metadata file in the site shell.

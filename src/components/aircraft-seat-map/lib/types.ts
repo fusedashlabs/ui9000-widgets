@@ -27,7 +27,8 @@ export interface AircraftSeatMapPayload {
   selected?: string[];
   /**
    * The most seats the viewer can have selected at once, such as the number of passengers. With 1, the next seat takes
-   * the place of the last. Left out: 1. 0: no limit. Never fewer than `selected` lists, so a seat let go can be replaced.
+   * the place of the last. Left out: 1. 0: no limit. Never fewer than `selected` lists, so a seat let go can be replaced,
+   * and never more than there are seats to pick.
    */
   maxSelected?: number;
   /**
@@ -196,7 +197,7 @@ export interface AircraftSeatMapModel {
   layout: SeatMapLayout;
   /** Seats in each class, and by status. */
   counts: Record<SeatClass, number> & { total: number; booked: number; selected: number; restricted: number; keptEmpty: number; accessible: number };
-  /** The most seats that can be selected at once; 0: no limit. */
+  /** The most seats that can be selected at once; 0: no limit, or no seat to pick. */
   maxSelected: number;
   /** Rows asked for; more than the layout has when the map leaves some out. */
   requestedRows: number;

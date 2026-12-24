@@ -13,6 +13,11 @@ function rowNotice(business: number, economy: number): string {
   return business + economy <= MIN_ROWS ? 'Minimum rows reached' : '';
 }
 
+function limitNotice(limit: number, seats: number): string {
+  if (limit === seats) return `Only ${seats} seats available`;
+  return limit < 1 ? 'No selection limit' : '';
+}
+
 const aircraftSeatMap: ChartConfig = {
   id: 'aircraft-seat-map',
   title: 'Aircraft seat map',
@@ -22,7 +27,7 @@ const aircraftSeatMap: ChartConfig = {
   keywords: ['airplane', 'aircraft', 'plane', 'cabin', 'flight', 'boeing', 'airbus', 'seating'],
   stageHeight: 'auto',
   load: async () => {
-    const [{ registerAircraftSeatMap }, { withLetters, withRows }] = await Promise.all([
+    const [{ registerAircraftSeatMap }, { seatsToPick, withLetters, withRows }] = await Promise.all([
       import('../../../../src/components/aircraft-seat-map/element/ui9000-aircraft-seat-map.js'),
       import('../data/aircraft-seat-map.js'),
     ]);
@@ -34,6 +39,7 @@ const aircraftSeatMap: ChartConfig = {
           Number(businessRows),
           String(businessLetters),
         ),
+      dataMax: { maxSelected: (data) => seatsToPick(data as AircraftSeatMapPayload) },
     };
   },
   presets: [
@@ -56,6 +62,7 @@ const aircraftSeatMap: ChartConfig = {
   ],
   groupNotice: {
     Cabin: ({ businessRows, economyRows }) => rowNotice(Number(businessRows), Number(economyRows)),
+    Display: ({ selectable, maxSelected }, maxima) => (selectable ? limitNotice(Number(maxSelected), maxima.maxSelected) : ''),
   },
   controls: [
     {
@@ -115,7 +122,7 @@ const aircraftSeatMap: ChartConfig = {
       min: 0,
       label: 'Selection limit',
       group: 'Display',
-      description: 'The most seats that can be selected at once, such as the number of passengers. With 1, picking another seat moves the selection to it. 0: no limit.',
+      description: 'The most seats that can be selected at once, such as the number of passengers. Never more than there are seats to pick. With 1, picking another seat moves the selection to it. 0: no limit.',
       inertWhen: ({ values }) => values.selectable === false,
     },
     { property: 'showLegend', type: 'boolean', default: true, group: 'Display', description: 'What the marks and seat colours mean.', falseAttribute: true },
@@ -132,7 +139,7 @@ const aircraftSeatMap: ChartConfig = {
     economyRows: 'Rows in economy, 6 seats each; 15 to 50 with business. Absent: the aircraft’s usual 27 or 25.',
     booked: 'Booked seats by number, such as 7A.',
     selected: 'Seats selected to begin with, by number. The viewer can change them unless selectable is off.',
-    maxSelected: 'The most seats that can be selected at once. Absent: 1. 0: no limit. When selected lists more seats than this, the limit is that many. With 1, picking another seat moves the selection to it; with more, once reached, one has to be let go before another can be picked.',
+    maxSelected: 'The most seats that can be selected at once. Absent: 1. 0: no limit. When selected lists more seats than this, or fewer can be picked, the limit is that many. With 1, picking another seat moves the selection to it; with more, once reached, one has to be let go before another can be picked.',
     restricted: 'Seats only some people can have, such as crew, passengers with a disability or frequent flyers, so the viewer can’t pick them: grey with a dash, in the total but not booked.',
     keptEmpty: 'Seats nobody will sit in, such as a middle seat sold as extra room or a broken one: an outline, in the total.',
     accessible: 'Seats suited to passengers with reduced mobility, marked with a wheelchair symbol. They can be free or booked; list them in restricted as well when only those passengers may have them.',

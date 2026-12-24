@@ -15,12 +15,6 @@ const LETTER_GAP = 10;
 /** A seat drawing is 12 wide: letters centre on it. */
 export const SEAT_WIDTH = 12;
 
-/**
- * The tail shrinks half as much as the wings: on a short plane it sits closer to them, so a real one needs a larger
- * tail for its size to stay stable.
- */
-const TAIL_SHRINK = 0.5;
-
 const round = (n: number) => Math.round(n * 100) / 100;
 
 interface PlannedRow {
@@ -136,10 +130,6 @@ export function layoutSeatMap(
 
   const wingShift = round(placed.exitY[0] - design.exitY);
   const tailShift = round(placed.end - design.end);
-  // A shorter plane has smaller wings, by as much as it is shorter. A longer one keeps the design's.
-  const scale = Math.min(1, (DESIGN_HEIGHT + tailShift) / DESIGN_HEIGHT);
-  const tailScale = 1 - (1 - scale) * TAIL_SHRINK;
-  const wingAnchor = design.exitY + aircraft.exits.center;
   return {
     rows,
     letters,
@@ -147,48 +137,38 @@ export function layoutSeatMap(
     exits: placed.exitY.map((y) => round(y + aircraft.exits.center)),
     wingShift,
     tailShift,
-    scale,
-    tailScale,
-    wingAnchor,
-    wingBottom: round(wingAnchor + (aircraft.wingBottom - wingAnchor) * scale + wingShift),
-    height: round(aircraft.tailStart + tailShift + (DESIGN_HEIGHT - aircraft.tailStart) * tailScale),
+    wingBottom: round(aircraft.wingBottom + wingShift),
+    height: round(DESIGN_HEIGHT + tailShift),
   };
 }
 
 /**
- * Moves the points of an absolute path (M, L, H, V, C, Z): `mapX` and `mapY` give each coordinate its new place. The
+ * Moves the points of an absolute path (M, L, H, V, C, Z) up or down: `mapY` gives each height its new place. The
  * planes' sides are straight between the parts that move, so the fuselage gets longer or shorter without bending.
  */
-export function mapPath(d: string, mapX: (x: number) => number, mapY: (y: number) => number): string {
+export function mapPath(d: string, mapY: (y: number) => number): string {
   return d.replace(/([MLHVCZ])([^MLHVCZ]*)/g, (_, command: string, args: string) => {
     const numbers = (args.match(/-?[\d.]+/g) ?? []).map(Number);
     const isY = (i: number) => command === 'V' || (command !== 'H' && i % 2 === 1);
-    return command + numbers.map((n, i) => round(isY(i) ? mapY(n) : mapX(n))).join(' ');
+    return command + numbers.map((n, i) => round(isY(i) ? mapY(n) : n)).join(' ');
   });
 }
 
-type Axis = (n: number) => number;
-
-/** Where the layout puts each part of the design's drawing. */
+/**
+ * Where the layout puts each part of the design's drawing. Only the fuselage changes length: wings, engines and tail keep
+ * their size, as on the real short and long versions of a plane (an A318 has the wingspan of an A320).
+ */
 export function placeParts(aircraft: SeatMapAircraft, layout: SeatMapLayout) {
-  const { centerX, split, tailStart, wingRoots } = aircraft;
-  const { scale, tailScale, wingAnchor, wingShift, tailShift } = layout;
-  const same: Axis = (n) => n;
-  const wingY: Axis = (y) => wingAnchor + (y - wingAnchor) * scale + wingShift;
-  const tailY: Axis = (y) => (y <= tailStart ? y : tailStart + (y - tailStart) * tailScale) + tailShift;
-  /** Each wing shrinks towards its own side of the fuselage, so it never leaves it or runs into it. */
-  const wingX: Axis = (x) => {
-    const [left, right] = wingRoots;
-    if (x < left) return left + (x - left) * scale;
-    return x > right ? right + (x - right) * scale : x;
-  };
-  const tailX: Axis = (x) => centerX + (x - centerX) * tailScale;
-  const fuselageY: Axis = (y) => (y >= split.tail ? tailY(y) : y >= split.wing ? wingY(y) : y);
-  const floorY: Axis = (y) => (y >= 500 ? y + tailShift : y);
+  const { split } = aircraft;
+  const { wingShift, tailShift } = layout;
+  const wingY = (y: number) => y + wingShift;
+  const tailY = (y: number) => y + tailShift;
+  const fuselageY = (y: number) => (y >= split.tail ? tailY(y) : y >= split.wing ? wingY(y) : y);
+  const floorY = (y: number) => (y >= 500 ? tailY(y) : y);
   return {
-    wings: (d: string) => mapPath(d, wingX, wingY),
-    tail: (d: string) => mapPath(d, tailX, tailY),
-    fuselage: (d: string) => mapPath(d, same, fuselageY),
-    floor: (d: string) => mapPath(d, same, floorY),
+    wings: (d: string) => mapPath(d, wingY),
+    tail: (d: string) => mapPath(d, tailY),
+    fuselage: (d: string) => mapPath(d, fuselageY),
+    floor: (d: string) => mapPath(d, floorY),
   };
 }

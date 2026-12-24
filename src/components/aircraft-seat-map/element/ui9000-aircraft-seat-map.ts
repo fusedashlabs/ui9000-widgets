@@ -213,11 +213,17 @@ export class Ui9000AircraftSeatMap extends Ui9000ChartElement {
     return super.headerTitle() || (this._model.empty ? '' : this._model.aircraft.label);
   }
 
-  /** "Boeing 737 MAX 10 · 178 seats · 8 booked"; the plane is left out when it is the title already. */
-  private summary(withAircraft: boolean): string {
-    const { aircraft, counts, layout, maxSelected, requestedRows, raised } = this._model;
+  /** The title when it names a plane by the same maker, such as "Airbus A318" for a short A320; the aircraft otherwise. */
+  private planeName(title: string): string {
+    const { label } = this._model.aircraft;
+    return title.includes(label.split(' ')[0]) ? title : label;
+  }
+
+  /** "Boeing 737 MAX 10 · 178 seats · 8 booked"; without the plane when the title names it already. */
+  private summary(plane = ''): string {
+    const { counts, layout, maxSelected, requestedRows, raised } = this._model;
     const line = [
-      withAircraft ? aircraft.label : '',
+      plane,
       plural(counts.total, 'seat'),
       requestedRows > layout.rows.length ? `showing ${layout.rows.length} of ${requestedRows} rows` : '',
       raised ? `at least ${MIN_ROWS} rows` : '',
@@ -356,12 +362,13 @@ export class Ui9000AircraftSeatMap extends Ui9000ChartElement {
 
   override render() {
     const title = this.headerTitle();
-    const { empty, aircraft, counts } = this._model;
+    const { empty, counts } = this._model;
+    const plane = this.planeName(title);
     const legendSpace = this.showLegend && !this._legendBeside ? this._legendHeight + LEGEND_MARGIN : 0;
     const colors = seatMapPalette(this.themeMode(), readThemeFromElement(this), this.styleId());
     return html`
       <div class="widget-shell" part="shell" style=${styleMap(colors)}>
-        ${this.renderShellHeader(title, { subtitle: empty ? undefined : this.summary(title !== aircraft.label) })}
+        ${this.renderShellHeader(title, { subtitle: empty ? undefined : this.summary(plane === title ? '' : plane) })}
         ${empty
           ? html`<div class="empty" part="empty">${dsText('No data', { size: 'md' })}</div>`
           : html`<div
@@ -372,7 +379,7 @@ export class Ui9000AircraftSeatMap extends Ui9000ChartElement {
               @pointermove=${this.onPointerMove} @pointerleave=${() => this.closeTooltip()}>
               ${drawSeatMap(
                 this._model,
-                `Seat map: ${this.summary(true)}. ${counts.business} business, ${counts.economy} economy.`,
+                `Seat map: ${this.summary(plane)}. ${counts.business} business, ${counts.economy} economy.`,
                 this.selectable
                   ? {
                       tabStop: this._tabStop,

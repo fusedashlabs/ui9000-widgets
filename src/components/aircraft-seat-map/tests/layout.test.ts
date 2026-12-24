@@ -243,53 +243,39 @@ describe('normalizeAircraftSeatMap', () => {
 });
 
 describe('mapPath', () => {
-  it('moves x and y on their own, H and V included', () => {
-    expect(mapPath('M1 10L2 90V95H50C1 80 2 5 3 100Z', (x) => x * 2, (y) => (y >= 50 ? y + 7 : y))).toBe(
-      'M2 10L4 97V102H100C2 87 4 5 6 107Z',
+  it('moves heights only, H and V included', () => {
+    expect(mapPath('M1 10L2 90V95H50C1 80 2 5 3 100Z', (y) => (y >= 50 ? y + 7 : y))).toBe(
+      'M1 10L2 97V102H50C1 87 2 5 3 107Z',
     );
   });
 });
 
-describe('wing and tail size', () => {
-  /** Left- and rightmost x, top and bottom y over the end points and handles of some paths. */
-  const box = (paths: string[]) => {
-    const xs: number[] = [];
-    const ys: number[] = [];
-    for (const d of paths) mapPath(d, (x) => (xs.push(x), x), (y) => (ys.push(y), y));
-    return { width: Math.max(...xs) - Math.min(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
-  };
-
-  it.each([boeing, airbus])('shrinks with the plane and stops at the size of the design ($label)', (aircraft) => {
-    const at = (economy: number) => {
-      const layout = layoutSeatMap(aircraft, { business: 4, economy });
+describe('wings and tail', () => {
+  it.each([boeing, airbus])('move with the exits and the end of the cabin, at the size of the design ($label)', (aircraft) => {
+    const { art, cabins, exits } = aircraft;
+    for (const economy of [15, cabins.economy.rows, cabins.economy.rows + 10]) {
+      const layout = layoutSeatMap(aircraft, { business: 2, economy });
       const place = placeParts(aircraft, layout);
-      const paths = (list: Array<{ d: string }>, map: (d: string) => string) => box(list.map(({ d }) => map(d)));
-      return {
-        layout,
-        wings: paths(aircraft.art.wings, place.wings),
-        tail: paths(aircraft.art.tail, place.tail),
-        fuselage: box([place.fuselage(aircraft.art.fuselage)]),
+      const design = layoutSeatMap(aircraft, { business: cabins.business.rows, economy: cabins.economy.rows });
+      /** How far each point of some paths moves; across the plane they never do. */
+      const moves = (list: Array<{ d: string }>, map: (d: string) => string) => {
+        const points = (d: string) => {
+          const ys: number[] = [];
+          const xs = mapPath(d, (y) => (ys.push(y), 0));
+          return { xs, ys };
+        };
+        return list.flatMap(({ d }) => {
+          const [from, to] = [points(d), points(map(d))];
+          expect(to.xs).toBe(from.xs);
+          return to.ys.map((y, i) => y - from.ys[i]);
+        });
       };
-    };
-    const usual = aircraft.cabins.economy.rows;
-    const design = at(usual);
-    let last = at(15);
-    for (let economy = 16; economy <= usual; economy += 1) {
-      const next = at(economy);
-      expect(next.wings.width).toBeGreaterThanOrEqual(last.wings.width);
-      expect(next.tail.width).toBeGreaterThanOrEqual(last.tail.width);
-      last = next;
+      for (const move of moves([...art.wings, ...art.engines], place.wings)) {
+        expect(move).toBeCloseTo(layout.exits[0] - design.exits[0], 1);
+      }
+      for (const move of moves([...art.tail, ...art.fin], place.tail)) expect(move).toBeCloseTo(layout.height - 1200, 1);
+      expect(layout.wingBottom - layout.exits[0]).toBeCloseTo(aircraft.wingBottom - design.exits[0], 1);
+      expect(layout.exits[1]).toBeGreaterThan(layout.exits[0] + exits.gap);
     }
-    const short = at(15);
-    expect(short.layout.scale).toBeLessThan(0.87);
-    expect(short.tail.width / design.tail.width).toBeCloseTo(short.layout.tailScale, 2);
-    // the tail gives up half as much as the wings
-    expect(1 - short.layout.tailScale).toBeCloseTo((1 - short.layout.scale) / 2, 5);
-    expect(short.wings.top).toBeLessThan(short.layout.exits[0]);
-    expect(short.wings.bottom).toBeGreaterThan(short.layout.exits[1]);
-    expect(short.wings.bottom).toBeCloseTo(short.layout.wingBottom, 0);
-    expect(short.fuselage.bottom).toBeLessThanOrEqual(short.layout.height);
-    expect(at(usual + 10).wings.width).toBeCloseTo(design.wings.width, 1);
-    expect(design.layout.scale).toBe(1);
   });
 });

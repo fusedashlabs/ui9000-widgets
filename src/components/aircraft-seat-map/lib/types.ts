@@ -107,11 +107,9 @@ export interface SeatMapAircraft {
   };
   /** Where the fuselage outline starts to move with the wings, and with the tail. */
   split: { wing: number; tail: number };
-  /** Left and right side of the fuselage where the wings join it: they shrink towards these. */
-  wingRoots: [number, number];
   /** Lowest point of the wings, for the room left beside the tail. */
   wingBottom: number;
-  /** Where the cabin floor ends and the tail cone, which shrinks, begins. */
+  /** Where the cabin floor ends and the tail cone begins. */
   tailStart: number;
 }
 
@@ -148,12 +146,6 @@ export interface SeatMapLayout {
   /** How far the wings and the tail move from where the design has them. */
   wingShift: number;
   tailShift: number;
-  /** Size of the wings and engines: 1 as in the design, less on a shorter plane. */
-  scale: number;
-  /** Size of the tail, which shrinks less. */
-  tailScale: number;
-  /** Height the wings shrink towards: the first overwing exit, as the design has it. */
-  wingAnchor: number;
   wingBottom: number;
   height: number;
 }

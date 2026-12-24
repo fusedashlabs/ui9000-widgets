@@ -105,7 +105,7 @@ function divider(model: AircraftSeatMapModel) {
   </g>`;
 }
 
-/** The plane from above, nose up. The straight fuselage changes length; wings and tail change size with it. */
+/** The plane from above, nose up. The straight fuselage changes length, and wings and tail move with it. */
 export function drawSeatMap(model: AircraftSeatMapModel, label: string, controls: SeatControls | null) {
   const { aircraft, layout } = model;
   const { art } = aircraft;

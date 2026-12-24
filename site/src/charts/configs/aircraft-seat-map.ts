@@ -2,7 +2,7 @@ import type { AircraftSeatMapPayload } from '../../../../src/components/aircraft
 import { HEADER_CONTROLS } from '../shared.js';
 import type { ChartConfig } from '../types.js';
 
-const sample = (name: 'boeing' | 'airbus' | 'seatTypes' | 'fewerRows') => () => import('../data/aircraft-seat-map.js').then((m) => m[name]);
+const sample = (name: 'boeing' | 'airbus' | 'seatTypes' | 'airbusA318') => () => import('../data/aircraft-seat-map.js').then((m) => m[name]);
 
 /** The map draws this many rows, both cabins together, so each cabin's limits depend on the other's rows. */
 const MIN_ROWS = 15;
@@ -37,21 +37,21 @@ const aircraftSeatMap: ChartConfig = {
     };
   },
   presets: [
-    { id: '737-max-10', label: 'Boeing 737 MAX 10', icon: 'aircraft-seat-map-boeing', data: sample('boeing') },
-    { id: 'a320', label: 'Airbus A320', icon: 'aircraft-seat-map-airbus', data: sample('airbus'), values: { economyRows: 25 } },
+    { id: '737-max-10', label: 'Boeing 737 MAX 10', icon: 'aircraft-seat-map-boeing', data: sample('boeing'), values: { economyRows: 32 } },
+    { id: 'a320', label: 'Airbus A320', icon: 'aircraft-seat-map-airbus', data: sample('airbus'), values: { economyRows: 24 } },
     {
       id: 'seat-types',
       label: 'Seat types',
       icon: 'aircraft-seat-map-seats',
       data: sample('seatTypes'),
-      values: { economyRows: 25 },
+      values: { economyRows: 24 },
     },
     {
-      id: 'fewer',
-      label: 'Fewer rows',
+      id: 'a318',
+      label: 'Airbus A318',
       icon: 'aircraft-seat-map-short',
-      data: sample('fewerRows'),
-      values: { businessRows: 2, economyRows: 15, maxSelected: 3 },
+      data: sample('airbusA318'),
+      values: { businessRows: 2, economyRows: 17, maxSelected: 3 },
     },
   ],
   groupNotice: {
@@ -104,7 +104,7 @@ const aircraftSeatMap: ChartConfig = {
       minFor: (values) => Math.max(0, MIN_ROWS - Number(values.businessRows)),
       maxFor: (values) => Math.max(0, MAX_ROWS - Number(values.businessRows)),
       group: 'Cabin',
-      description: 'Rows in economy, 6 seats each. 0 leaves the economy cabin out. Both cabins together have 15 to 50. The plane gets longer or shorter to fit them, with smaller wings and tail when it is shorter.',
+      description: 'Rows in economy, 6 seats each. 0 leaves the economy cabin out. Both cabins together have 15 to 50. The plane gets longer or shorter to fit them.',
     },
     { property: 'selectable', type: 'boolean', default: true, group: 'Display', description: 'Clicking a free seat selects it, clicking it again lets it go. Each click sends a ui9000-select event with the seat and all selected seats.', falseAttribute: true },
     {
@@ -124,7 +124,7 @@ const aircraftSeatMap: ChartConfig = {
     ...HEADER_CONTROLS,
   ],
   dataFields: {
-    name: 'Title in the header when chart-title is not set. Neither: the aircraft’s name.',
+    name: 'Title in the header when chart-title is not set. Neither: the aircraft’s name. Naming another plane by the same maker, such as Airbus A318, leaves the aircraft out of the line under it.',
     aircraft: '737-max-10 or a320.',
     businessRows: 'Rows in business, 4 seats each, or 6 with six businessLetters. Absent: 4.',
     businessLetters: 'The seat letters in business, left to right, used in the lists of seats too. Four, such as A, B, E, F, rename the usual seats; six draw six seats a row, as in economy. Absent: A, C, D, F.',
@@ -136,7 +136,7 @@ const aircraftSeatMap: ChartConfig = {
     restricted: 'Seats only some people can have, such as crew, passengers with a disability or frequent flyers, so the viewer can’t pick them: grey with a dash, in the total but not booked.',
     keptEmpty: 'Seats nobody will sit in, such as a middle seat sold as extra room or a broken one: an outline, in the total.',
     accessible: 'Seats suited to passengers with reduced mobility, marked with a wheelchair symbol. They can be free or booked; list them in restricted as well when only those passengers may have them.',
-    removed: 'Seats the plane does not have: a gap, left out of every count. The Airbus A320 samples list A, B and C of the last row, because the layout they are drawn from has no seats at the back left; take them out of the list to add those seats.',
+    removed: 'Seats the plane does not have: a gap, left out of every count. The Airbus A320 samples list A, B and C of the last row, because the layout they follow has no seats at the back left, and the Boeing 737 MAX 10 sample the window seats beside its exit doors behind the wing; take them out of the list to add those seats.',
   },
   dataShape: {
     summary: 'One cabin as an object: the aircraft, how many rows each class has, and which seats are booked or selected.',

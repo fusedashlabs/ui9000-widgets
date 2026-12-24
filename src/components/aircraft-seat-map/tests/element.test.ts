@@ -33,6 +33,17 @@ describe('ui9000-aircraft-seat-map', () => {
     expect(root.querySelector('.widget-subtitle')?.textContent).toContain('showing 50 of 84 rows');
   });
 
+  it('names the plane once: in the title when that names one, else under it', async () => {
+    const header = (root: ShadowRoot) => root.querySelector('.widget-subtitle')?.textContent?.trim();
+    const label = (root: ShadowRoot) => root.querySelector('.plane')?.getAttribute('aria-label');
+    const short = await mount({ name: 'Airbus A318', aircraft: 'a320', businessRows: 2, economyRows: 15 });
+    expect(header(short)).toBe('98 seats · 0 of 1 selected');
+    expect(label(short)).toContain('Seat map: Airbus A318 · 98 seats');
+    const flight = await mount({ name: 'Flight 1204', aircraft: 'a320' });
+    expect(header(flight)).toBe('Airbus A320 · 166 seats · 0 of 1 selected');
+    expect(label(flight)).toContain('Seat map: Airbus A320 · 166 seats');
+  });
+
   it('has a legend, off with show-legend="false"', async () => {
     expect((await mount({})).querySelectorAll('.legend li')).toHaveLength(6);
     expect((await mount({}, { 'show-legend': 'false' })).querySelector('.legend')).toBeNull();

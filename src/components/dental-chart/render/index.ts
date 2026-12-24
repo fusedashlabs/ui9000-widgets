@@ -11,4 +11,5 @@ export {
   type FrontTooth,
 } from './layout.js';
 export { DENTAL_COLORS, renderArchSvg, renderFrontSvg, type DentalSvgHandlers } from './svg.js';
-export { crownPath, fissurePath, implantPaths, occlusalPath, rootPath } from './shapes.js';
+export { implantPaths, occlusalPaths, smoothOpen, toothPaths, type OcclusalPaths, type ToothPaths } from './shapes.js';
+export { POCKET_MM } from './layout.js';

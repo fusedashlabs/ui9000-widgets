@@ -106,8 +106,16 @@ export const dentalChartStyles = css`
   .implant,
   .implant-head {
     stroke: ${c(DENTAL_COLORS.outline)};
-    stroke-width: 0.8;
+    stroke-width: 0.6;
     vector-effect: non-scaling-stroke;
+  }
+  .root.back {
+    stroke: none;
+  }
+  .gloss,
+  .pit {
+    stroke: none;
+    pointer-events: none;
   }
   .threads {
     fill: none;
@@ -117,13 +125,14 @@ export const dentalChartStyles = css`
   }
   .fissure {
     fill: none;
-    stroke: ${c(DENTAL_COLORS.outline)};
-    stroke-width: 0.8;
+    stroke: ${c(DENTAL_COLORS.groove)};
+    stroke-opacity: 0.55;
+    stroke-width: 0.9;
     stroke-linecap: round;
     vector-effect: non-scaling-stroke;
   }
   .tooth.has-status .crown {
-    stroke: rgba(0, 0, 0, 0.18);
+    stroke: rgba(0, 0, 0, 0.12);
   }
   .tooth.missing .crown,
   .tooth.missing .root {
@@ -132,7 +141,10 @@ export const dentalChartStyles = css`
     stroke-dasharray: 3 3;
     opacity: 0.55;
   }
-  .tooth.missing .fissure {
+  .tooth.missing .gloss,
+  .tooth.missing .pit,
+  .tooth.missing .fissure,
+  .tooth.missing .root.back {
     display: none;
   }
   .tooth:hover .crown,
@@ -140,10 +152,10 @@ export const dentalChartStyles = css`
     filter: brightness(0.97);
   }
   .tooth.selected .crown,
-  .tooth.selected .root,
+  .tooth.selected .root:not(.back),
   .tooth.selected .implant,
   .tooth:focus-visible .crown,
-  .tooth:focus-visible .root {
+  .tooth:focus-visible .root:not(.back) {
     stroke: var(--ui9000-color-primary, #5448ff);
     stroke-width: 2;
   }
@@ -169,9 +181,17 @@ export const dentalChartStyles = css`
     pointer-events: none;
   }
   .pocket {
-    fill: ${c(DENTAL_COLORS.pocket)};
-    fill-opacity: 0.45;
+    fill-opacity: 0.85;
     stroke: none;
+    mix-blend-mode: multiply;
+  }
+  .halo {
+    fill: none;
+    stroke: #fff;
+    stroke-opacity: 0.9;
+    stroke-width: 3.5;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
   }
   .gm,
   .pd {

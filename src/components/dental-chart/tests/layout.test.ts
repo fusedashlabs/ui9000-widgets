@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import fixture from '../../../stories/fixtures/dental-chart.figma.json';
 import { normalizeDentalData } from '../lib/index.js';
 import { MIN_FRONT, layoutArch, layoutFront } from '../render/layout.js';
-import { crownPath, occlusalPath, rootPath } from '../render/shapes.js';
+import { occlusalPaths, toothPaths } from '../render/shapes.js';
 
 const model = normalizeDentalData(fixture);
 
@@ -119,12 +119,32 @@ describe('layoutArch', () => {
 });
 
 describe('tooth shapes', () => {
-  it('builds closed paths for every tooth type', () => {
-    for (const type of ['incisor', 'canine', 'premolar', 'molar'] as const) {
-      expect(crownPath(type, 40, 30)).toMatch(/^M.*Z$/);
-      expect(rootPath(type, 40, 50)).toMatch(/^M.*Z$/);
-      expect(occlusalPath(type, 40, 30)).toMatch(/^M.*Z$/);
-      expect(crownPath(type, 40, 30)).not.toContain('NaN');
+  it('builds closed, finite outlines for every position of both jaws', () => {
+    for (const jaw of ['upper', 'lower'] as const) {
+      for (let position = 1; position <= 8; position += 1) {
+        const paths = toothPaths(jaw, position, 40, 30, 50);
+        expect(paths.crown).toMatch(/^M.*Z$/);
+        expect(paths.root).toMatch(/^M.*Z$/);
+        expect(paths.crown + paths.root).not.toContain('NaN');
+      }
     }
+    expect(toothPaths('upper', 6, 40, 30, 50).backRoot).toMatch(/^M.*Z$/);
+    expect(toothPaths('lower', 6, 40, 30, 50).backRoot).toBe('');
+  });
+
+  it('maps the crown below the CEJ and the roots above it, within the tooth width', () => {
+    const numbers = (d: string) => [...d.matchAll(/-?\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
+    const crown = numbers(toothPaths('upper', 1, 40, 30, 50).crown);
+    const root = numbers(toothPaths('upper', 1, 40, 30, 50).root);
+    const ys = (list: number[]) => list.filter((_, i) => i % 2 === 1);
+    expect(Math.max(...ys(crown))).toBeLessThanOrEqual(31);
+    expect(Math.min(...ys(root))).toBeGreaterThanOrEqual(-51);
+    expect(Math.min(...ys(root))).toBeLessThan(-40);
+  });
+
+  it('gives molars pits and grooves on the biting surface and front teeth none', () => {
+    expect(occlusalPaths(6, 40, 30).pits.length).toBeGreaterThan(0);
+    expect(occlusalPaths(6, 40, 30).outline).toMatch(/^M.*Z$/);
+    expect(occlusalPaths(1, 40, 30).pits).toHaveLength(0);
   });
 });

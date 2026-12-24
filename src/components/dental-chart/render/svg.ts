@@ -2,24 +2,31 @@ import { html, nothing, svg, type SVGTemplateResult, type TemplateResult } from 
 
 import type { DentalToothDatum } from '../lib/types.js';
 import type { ArchLayout, FrontLayout, FrontTooth } from './layout.js';
-import { crownPath, fissurePath, implantPaths, occlusalPath, rootPath } from './shapes.js';
+import { implantPaths, occlusalPaths, toothPaths } from './shapes.js';
 
-/** Tooth paint. The teeth keep their own colours in both themes, as in the Figma light and dark previews. */
+/**
+ * Tooth paint, from the Figma tooth component. The teeth keep their own colours in both themes, as
+ * in the Figma light and dark previews.
+ */
 export const DENTAL_COLORS = {
-  enamel: '#F7F1E6',
-  enamelShade: '#E6D9BF',
-  root: '#F1E2C5',
-  rootShade: '#DCC7A1',
-  outline: '#C4AE87',
-  metal: '#9AA0A8',
-  metalShade: '#6E747C',
-  ceramic: '#FFFFFF',
-  ceramicShade: '#C9D3DE',
-  implant: '#B4BAC2',
-  implantShade: '#7D838B',
-  gingivalMargin: '#E5484D',
-  probingDepth: '#3D63F5',
-  pocket: '#7B61FF',
+  enamel: '#F3EFE7',
+  root: '#F2E1B8',
+  rootLight: '#FBF2DA',
+  rootShade: '#C8A66C',
+  backRoot: '#E9D4A4',
+  backRootShade: '#CFB27C',
+  outline: '#C9BC9F',
+  metal: '#A2A9B2',
+  ceramic: '#F8FAFD',
+  ceramicShade: '#B8C3CF',
+  implantLight: '#E6E9ED',
+  implant: '#AEB4BC',
+  implantShade: '#646A72',
+  groove: '#8F826A',
+  gingivalMargin: '#E45869',
+  probingDepth: '#5D63F6',
+  pocket: '#5D63F6',
+  pocketLight: '#DFE0FD',
 } as const;
 
 export interface DentalSvgHandlers {
@@ -31,27 +38,81 @@ export interface DentalSvgHandlers {
 
 /** Gradient ids are per chart, so two charts on one page do not share them. */
 function defs(uid: string): SVGTemplateResult {
-  const across = (id: string, edge: string, middle: string) => svg`
-    <linearGradient id=${`${uid}-${id}`} x1="0" x2="1" y1="0" y2="0">
-      <stop offset="0" stop-color=${edge}></stop>
-      <stop offset="0.45" stop-color=${middle}></stop>
-      <stop offset="1" stop-color=${edge}></stop>
-    </linearGradient>`;
+  const id = (name: string) => `${uid}-${name}`;
   return svg`<defs>
-    ${across('enamel', DENTAL_COLORS.enamelShade, DENTAL_COLORS.enamel)}
-    ${across('root', DENTAL_COLORS.rootShade, DENTAL_COLORS.root)}
-    ${across('metal', DENTAL_COLORS.metalShade, DENTAL_COLORS.metal)}
-    ${across('ceramic', DENTAL_COLORS.ceramicShade, DENTAL_COLORS.ceramic)}
-    ${across('implant', DENTAL_COLORS.implantShade, DENTAL_COLORS.implant)}
+    <linearGradient id=${id('root')} x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color=${DENTAL_COLORS.rootShade}></stop>
+      <stop offset="0.22" stop-color=${DENTAL_COLORS.root}></stop>
+      <stop offset="0.5" stop-color=${DENTAL_COLORS.rootLight}></stop>
+      <stop offset="0.78" stop-color=${DENTAL_COLORS.root}></stop>
+      <stop offset="1" stop-color=${DENTAL_COLORS.rootShade}></stop>
+    </linearGradient>
+    <linearGradient id=${id('back-root')} x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color=${DENTAL_COLORS.backRootShade}></stop>
+      <stop offset="0.5" stop-color=${DENTAL_COLORS.backRoot}></stop>
+      <stop offset="1" stop-color=${DENTAL_COLORS.backRootShade}></stop>
+    </linearGradient>
+    <linearGradient id=${id('implant')} x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color=${DENTAL_COLORS.implantShade}></stop>
+      <stop offset="0.35" stop-color=${DENTAL_COLORS.implantLight}></stop>
+      <stop offset="0.62" stop-color=${DENTAL_COLORS.implant}></stop>
+      <stop offset="1" stop-color=${DENTAL_COLORS.implantShade}></stop>
+    </linearGradient>
+    <radialGradient id=${id('shade')} cx="0.5" cy="0.5" r="0.62">
+      <stop offset="0.55" stop-color="#000" stop-opacity="0"></stop>
+      <stop offset="1" stop-color="#000" stop-opacity="0.26"></stop>
+    </radialGradient>
+    <radialGradient id=${id('shine')} cx="0.38" cy="0.32" r="0.55">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.85"></stop>
+      <stop offset="0.45" stop-color="#fff" stop-opacity="0.22"></stop>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"></stop>
+    </radialGradient>
+    <radialGradient id=${id('shine-low')} cx="0.38" cy="0.68" r="0.55">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.85"></stop>
+      <stop offset="0.45" stop-color="#fff" stop-opacity="0.22"></stop>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"></stop>
+    </radialGradient>
+    <radialGradient id=${id('pit')}>
+      <stop offset="0" stop-color=${DENTAL_COLORS.groove} stop-opacity="0.7"></stop>
+      <stop offset="1" stop-color=${DENTAL_COLORS.groove} stop-opacity="0"></stop>
+    </radialGradient>
+    <linearGradient id=${id('pocket-upper')} x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color=${DENTAL_COLORS.pocket}></stop>
+      <stop offset="1" stop-color=${DENTAL_COLORS.pocketLight}></stop>
+    </linearGradient>
+    <linearGradient id=${id('pocket-lower')} x1="0" x2="0" y1="1" y2="0">
+      <stop offset="0" stop-color=${DENTAL_COLORS.pocket}></stop>
+      <stop offset="1" stop-color=${DENTAL_COLORS.pocketLight}></stop>
+    </linearGradient>
   </defs>`;
 }
 
-/** Crown fill: a crown restoration first, then the status colour, else enamel. */
-function crownFill(tooth: DentalToothDatum, uid: string): string {
-  if (tooth.restoration === 'metal-crown') return `url(#${uid}-metal)`;
-  if (tooth.restoration === 'ceramic-crown') return `url(#${uid}-ceramic)`;
+/** Crown base colour: a crown restoration first, then the status colour, else enamel. */
+function crownBase(tooth: DentalToothDatum): string {
+  if (tooth.restoration === 'metal-crown') return DENTAL_COLORS.metal;
+  if (tooth.restoration === 'ceramic-crown') return DENTAL_COLORS.ceramic;
   if (tooth.status) return tooth.status.color;
-  return `url(#${uid}-enamel)`;
+  return DENTAL_COLORS.enamel;
+}
+
+/** A crown or a biting surface in three layers: its base, the shade towards the edges, the highlight. */
+function enamel(d: string, tooth: DentalToothDatum, uid: string, shine: 'shine' | 'shine-low' = 'shine'): SVGTemplateResult {
+  return svg`
+    <path class="crown" d=${d} fill=${crownBase(tooth)}></path>
+    <path class="gloss" d=${d} fill=${`url(#${uid}-shade)`}></path>
+    <path class="gloss" d=${d} fill=${`url(#${uid}-${shine})`}></path>`;
+}
+
+/** The biting surface with its grooves and pits; an implant shows its screw head instead. */
+function biting(position: number, width: number, depth: number, tooth: DentalToothDatum, uid: string): SVGTemplateResult {
+  const paths = occlusalPaths(position, width, depth);
+  const detail =
+    tooth.restoration === 'implant'
+      ? svg`<circle class="implant-head" r=${Math.max(Math.min(width, depth) * 0.16, 2)} fill=${`url(#${uid}-implant)`}></circle>`
+      : svg`
+          ${paths.pits.map((p) => svg`<circle class="pit" cx=${p.x} cy=${p.y} r=${p.r * 2.2} fill=${`url(#${uid}-pit)`}></circle>`)}
+          ${paths.grooves ? svg`<path class="fissure" d=${paths.grooves}></path>` : nothing}`;
+  return svg`${enamel(paths.outline, tooth, uid)}${detail}`;
 }
 
 function toothClass(tooth: DentalToothDatum, selected: number | null): string {
@@ -104,30 +165,32 @@ function frontTooth(t: FrontTooth, uid: string, h: DentalSvgHandlers): SVGTempla
   const { tooth } = t;
   const on = interactive(tooth, h);
   const selected = tooth.id === h.selected;
-  const implant = tooth.restoration === 'implant' ? implantPaths(t.width, t.root * 0.92) : null;
-  const fissure = fissurePath(tooth.type, t.occlusal.width, t.occlusal.depth);
+  const paths = toothPaths(tooth.jaw, tooth.position, t.width, t.crown, t.root);
+  const implant = tooth.restoration === 'implant' ? implantPaths(t.width, t.root * 0.9) : null;
+  const sx = t.mirror ? -1 : 1;
   return svg`
     <g class=${toothClass(tooth, h.selected)} data-tooth=${tooth.id} role="button" tabindex="0"
       aria-label=${a11y(tooth)} aria-pressed=${selected ? 'true' : 'false'}
       @mouseenter=${on.enter} @mouseleave=${on.leave} @click=${on.click} @keydown=${on.key}>
       <rect class="hit" x=${t.x - t.slot / 2} y=${t.dir === 1 ? t.cej - t.root : t.cej - t.crown}
         width=${t.slot} height=${t.root + t.crown} fill="transparent"></rect>
-      <g transform=${`translate(${t.x},${t.cej}) scale(1,${t.dir})`}>
+      <g transform=${`translate(${t.x},${t.cej}) scale(${sx},${t.dir})`}>
         ${implant
           ? svg`<path class="implant" d=${implant.body} fill=${`url(#${uid}-implant)`}></path>
               <path class="threads" d=${implant.threads}></path>`
-          : svg`<path class="root" d=${rootPath(tooth.type, t.width, t.root)} fill=${`url(#${uid}-root)`}></path>`}
-        <path class="crown" d=${crownPath(tooth.type, t.width, t.crown)} fill=${crownFill(tooth, uid)}></path>
+          : svg`${paths.backRoot ? svg`<path class="root back" d=${paths.backRoot} fill=${`url(#${uid}-back-root)`}></path>` : nothing}
+              <path class="root" d=${paths.root} fill=${`url(#${uid}-root)`}></path>`}
+        ${enamel(paths.crown, tooth, uid, t.dir === 1 ? 'shine' : 'shine-low')}
       </g>
-      <g class="occlusal" transform=${`translate(${t.x},${t.occlusal.y})`}>
-        <path class="crown" d=${occlusalPath(tooth.type, t.occlusal.width, t.occlusal.depth)} fill=${crownFill(tooth, uid)}></path>
-        ${fissure ? svg`<path class="fissure" d=${fissure}></path>` : nothing}
+      <g class="occlusal" transform=${`translate(${t.x},${t.occlusal.y}) scale(${sx},${t.dir})`}>
+        ${biting(tooth.position, t.occlusal.width, t.occlusal.depth, tooth, uid)}
       </g>
       ${numberBadge(tooth, t.x, t.labelY, selected)}
     </g>`;
 }
 
 export function renderFrontSvg(layout: FrontLayout, uid: string, h: DentalSvgHandlers): TemplateResult {
+  const { upper, lower } = layout.jawPockets;
   return html`
     <svg class="dental front" viewBox=${`0 0 ${layout.width} ${layout.height}`} preserveAspectRatio="xMidYMid meet"
       role="group" aria-label="Teeth, front view">
@@ -139,9 +202,14 @@ export function renderFrontSvg(layout: FrontLayout, uid: string, h: DentalSvgHan
           : nothing,
       )}
       ${svg`<g class="perio" aria-hidden="true">
-        ${layout.pockets ? svg`<path class="pocket" d=${layout.pockets}></path>` : nothing}
-        ${layout.gingivalMargin ? svg`<path class="gm" d=${layout.gingivalMargin}></path>` : nothing}
-        ${layout.probingDepth ? svg`<path class="pd" d=${layout.probingDepth}></path>` : nothing}
+        ${upper ? svg`<path class="pocket" d=${upper} fill=${`url(#${uid}-pocket-upper)`}></path>` : nothing}
+        ${lower ? svg`<path class="pocket" d=${lower} fill=${`url(#${uid}-pocket-lower)`}></path>` : nothing}
+        ${layout.gingivalMargin
+          ? svg`<path class="halo" d=${layout.gingivalMargin}></path><path class="gm" d=${layout.gingivalMargin}></path>`
+          : nothing}
+        ${layout.probingDepth
+          ? svg`<path class="halo" d=${layout.probingDepth}></path><path class="pd" d=${layout.probingDepth}></path>`
+          : nothing}
       </g>`}
     </svg>`;
 }
@@ -155,18 +223,12 @@ export function renderArchSvg(layout: ArchLayout, uid: string, h: DentalSvgHandl
         const { tooth } = t;
         const on = interactive(tooth, h);
         const selected = tooth.id === h.selected;
-        const fissure = fissurePath(tooth.type, t.width, t.depth);
         return svg`
           <g class=${toothClass(tooth, h.selected)} data-tooth=${tooth.id} role="button" tabindex="0"
             aria-label=${a11y(tooth)} aria-pressed=${selected ? 'true' : 'false'}
             @mouseenter=${on.enter} @mouseleave=${on.leave} @click=${on.click} @keydown=${on.key}>
             <g class="occlusal" transform=${`translate(${t.x},${t.y}) rotate(${t.angle})`}>
-              <path class="crown" d=${occlusalPath(tooth.type, t.width, t.depth)} fill=${crownFill(tooth, uid)}></path>
-              ${tooth.restoration === 'implant'
-                ? svg`<circle class="implant-head" r=${Math.max(t.width * 0.16, 2)} fill=${`url(#${uid}-implant)`}></circle>`
-                : fissure
-                  ? svg`<path class="fissure" d=${fissure}></path>`
-                  : nothing}
+              ${biting(tooth.position, t.width, t.depth, tooth, uid)}
             </g>
             ${numberBadge(tooth, t.labelX, t.labelY, selected)}
           </g>`;

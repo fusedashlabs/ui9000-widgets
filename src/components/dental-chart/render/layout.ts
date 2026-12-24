@@ -1,4 +1,5 @@
-import type { DentalModel, DentalSites, DentalToothDatum, ToothType } from '../lib/types.js';
+import type { DentalModel, DentalSites, DentalToothDatum } from '../lib/types.js';
+import { smoothOpen } from './shapes.js';
 
 /** Below this the chart is laid out at this size and scaled down by the SVG viewBox. */
 export const MIN_FRONT = { width: 520, height: 300 } as const;
@@ -9,23 +10,25 @@ const NUMBER_ROW = 22;
 const GROUP_ROW = 20;
 const GAP = 4;
 
-/** Share of a tooth slot the tooth is wide, by FDI position 1…8. */
-const WIDTH: readonly number[] = [0, 0.78, 0.64, 0.7, 0.7, 0.7, 0.94, 0.9, 0.82];
-const LOWER_WIDTH: readonly number[] = [0, 0.6, 0.62, 0.68, 0.7, 0.7, 0.94, 0.92, 0.84];
+/**
+ * Share of a tooth slot the tooth is wide, by FDI position 1…8, in the proportions of the Figma tooth
+ * boxes (62, 52, 62, 51, 49, 74, 68, 64 px wide), the first molar filling its slot.
+ */
+const WIDTH: readonly number[] = [0, 0.88, 0.76, 0.86, 0.74, 0.72, 1, 0.95, 0.9];
+const LOWER_WIDTH: readonly number[] = [0, 0.7, 0.74, 0.84, 0.74, 0.74, 1, 0.96, 0.92];
 
-/** Crown and root as shares of the tallest tooth's height. */
-const PROPORTIONS: Record<ToothType, { crown: number; root: number }> = {
-  incisor: { crown: 0.36, root: 0.58 },
-  canine: { crown: 0.37, root: 0.63 },
-  premolar: { crown: 0.32, root: 0.56 },
-  molar: { crown: 0.3, root: 0.5 },
-};
+/** Every tooth sits in the same box: 40 % crown below the CEJ, 60 % for the roots (the outlines set the apex). */
+const CROWN_SHARE = 0.4;
+const ROOT_SHARE = 0.6;
 
-/** A premolar root is about 14 mm: the scale the perio lines are drawn at. */
-const REFERENCE_ROOT_MM = 14;
+/** A premolar root fills about 87 % of the root box and is about 14 mm long: the scale of the perio lines. */
+const REFERENCE_ROOT = { share: 0.87, mm: 14 } as const;
 
 /** Probing depths from this many millimetres are pockets (4 mm and deeper is the usual clinical line). */
 export const POCKET_MM = 4;
+
+/** The facial CEJ arches towards the apex mid-tooth: how far, as a share of the crown (Figma: 10 of 80). */
+const CEJ_ARCH = 0.12;
 
 /** Where the three buccal sites sit across a tooth, viewer's left to right, as shares of its width. */
 const SITE_OFFSETS = [-0.28, 0, 0.28] as const;
@@ -49,6 +52,8 @@ export interface FrontTooth {
   root: number;
   /** +1: the crown hangs below the CEJ (upper jaw); −1: it stands above (lower jaw). */
   dir: 1 | -1;
+  /** The patient's left is drawn mirrored, so both sides lean the same way towards the midline. */
+  mirror: boolean;
   occlusal: { y: number; width: number; depth: number };
   labelY: number;
   /** The buccal sites, viewer's left to right, when the tooth has perio data. */
@@ -67,11 +72,13 @@ export interface FrontLayout {
   height: number;
   teeth: FrontTooth[];
   groups: FrontGroup[];
-  /** Polyline path data per jaw. */
+  /** Smooth curves through the sites, both jaws. */
   gingivalMargin: string;
   probingDepth: string;
-  /** Closed areas between the two lines: the pockets. */
+  /** Closed areas between the two lines where the pockets are deep, both jaws. */
   pockets: string;
+  /** The same pockets per jaw: their gradient runs from the deep end. */
+  jawPockets: { upper: string; lower: string };
 }
 
 const r1 = (n: number): number => Math.round(n * 10) / 10;
@@ -85,7 +92,7 @@ export function layoutFront(model: DentalModel, width: number, height: number): 
   const W = Math.max(width, MIN_FRONT.width);
   const H = Math.max(height, MIN_FRONT.height);
   const slot = (W - PAD_X * 2) / 16;
-  const occlusalRow = Math.min(Math.max(slot * 0.72, 10), 40);
+  const occlusalRow = Math.min(Math.max(slot * 0.82, 10), 52);
   const room = H - NUMBER_ROW * 2 - GROUP_ROW - GAP * 4;
   const toothHeight = Math.max(Math.min((room - occlusalRow * 2) / 2, slot * 2.9), 24);
   const used = toothHeight * 2 + occlusalRow * 2 + NUMBER_ROW * 2 + GROUP_ROW + GAP * 4;
@@ -98,7 +105,7 @@ export function layoutFront(model: DentalModel, width: number, height: number): 
   const lowerLabel = groupY + GROUP_ROW / 2 + NUMBER_ROW / 2;
   const lowerOcclusal = lowerLabel + NUMBER_ROW / 2 + GAP + occlusalRow / 2;
   const lowerPlane = lowerOcclusal + occlusalRow / 2 + GAP;
-  const mm = (toothHeight * PROPORTIONS.premolar.root) / REFERENCE_ROOT_MM;
+  const mm = (toothHeight * ROOT_SHARE * REFERENCE_ROOT.share) / REFERENCE_ROOT.mm;
 
   const teeth = model.teeth.map((tooth, index): FrontTooth => {
     const column = index % 16;
@@ -106,9 +113,8 @@ export function layoutFront(model: DentalModel, width: number, height: number): 
     const x = PAD_X + slot * (column + 0.5);
     const share = (upper ? WIDTH : LOWER_WIDTH)[tooth.position] ?? 0.7;
     const toothWidth = slot * share;
-    const { crown: crownShare, root: rootShare } = PROPORTIONS[tooth.type];
-    const crown = toothHeight * crownShare;
-    const root = toothHeight * rootShare;
+    const crown = toothHeight * CROWN_SHARE;
+    const root = toothHeight * ROOT_SHARE;
     const dir: 1 | -1 = upper ? 1 : -1;
     const cej = upper ? upperPlane - crown : lowerPlane + crown;
 
@@ -119,7 +125,8 @@ export function layoutFront(model: DentalModel, width: number, height: number): 
       // never past the apex, so a wrong figure cannot draw outside the tooth
       const limit = root * 1.05;
       sites = SITE_OFFSETS.map((offset, k) => {
-        const gmShift = Math.max(Math.min(gm[k]! * mm, limit), -crown);
+        const arch = k === 1 ? crown * CEJ_ARCH : 0;
+        const gmShift = Math.max(Math.min(arch + gm[k]! * mm, limit), -crown);
         const pdShift = pd ? Math.min(gmShift + Math.max(pd[k]!, 0) * mm, limit) : null;
         return {
           x: r1(x + offset * toothWidth),
@@ -139,7 +146,8 @@ export function layoutFront(model: DentalModel, width: number, height: number): 
       crown,
       root,
       dir,
-      occlusal: { y: upper ? upperOcclusal : lowerOcclusal, width: toothWidth * 0.92, depth: occlusalRow * 0.9 },
+      mirror: tooth.side === 'left',
+      occlusal: { y: upper ? upperOcclusal : lowerOcclusal, width: toothWidth * 0.96, depth: occlusalRow * 0.96 },
       labelY: upper ? upperLabel : lowerLabel,
       sites,
     };
@@ -170,21 +178,21 @@ function frontGroups(slot: number, y: number): FrontGroup[] {
 }
 
 /** Lines through neighbouring teeth with data; a tooth without data breaks them. */
-function perioPaths(teeth: FrontTooth[]): Pick<FrontLayout, 'gingivalMargin' | 'probingDepth' | 'pockets'> {
+function perioPaths(teeth: FrontTooth[]): Pick<FrontLayout, 'gingivalMargin' | 'probingDepth' | 'pockets' | 'jawPockets'> {
   const gm: string[] = [];
   const pd: string[] = [];
-  const pockets: string[] = [];
-  for (const jaw of [teeth.slice(0, 16), teeth.slice(16)]) {
+  const byJaw = { upper: [] as string[], lower: [] as string[] };
+  for (const [name, jaw] of [['upper', teeth.slice(0, 16)], ['lower', teeth.slice(16)]] as const) {
     let run: FrontSite[] = [];
     const flush = (): void => {
       if (run.length) {
-        gm.push(polyline(run.map((s) => [s.x, s.gm])));
+        gm.push(smoothOpen(run.map((s) => [s.x, s.gm])));
         for (const piece of probedStretches(run)) {
-          pd.push(polyline(piece.map((s) => [s.x, s.pd!])));
+          pd.push(smoothOpen(piece.map((s) => [s.x, s.pd!])));
           for (const pocket of deepStretches(piece)) {
             const margin = pocket.map((s): [number, number] => [s.x, s.gm]);
-            const depth = pocket.map((s): [number, number] => [s.x, s.pd!]);
-            pockets.push(`${polyline([...margin, ...depth.reverse()])} Z`);
+            const depth = pocket.map((s): [number, number] => [s.x, s.pd!]).reverse();
+            byJaw[name].push(`${smoothOpen(margin)} ${smoothOpen(depth, true)} Z`);
           }
         }
       }
@@ -196,7 +204,14 @@ function perioPaths(teeth: FrontTooth[]): Pick<FrontLayout, 'gingivalMargin' | '
     }
     flush();
   }
-  return { gingivalMargin: gm.join(' '), probingDepth: pd.join(' '), pockets: pockets.join(' ') };
+  const upper = byJaw.upper.join(' ');
+  const lower = byJaw.lower.join(' ');
+  return {
+    gingivalMargin: gm.join(' '),
+    probingDepth: pd.join(' '),
+    pockets: [upper, lower].filter(Boolean).join(' '),
+    jawPockets: { upper, lower },
+  };
 }
 
 /** Each run of deep sites with the shallower site on either side, so the pocket tapers into its neighbours. */
@@ -230,10 +245,6 @@ function probedStretches(run: FrontSite[]): FrontSite[][] {
   }
   if (piece.length) pieces.push(piece);
   return pieces;
-}
-
-function polyline(points: Array<[number, number]>): string {
-  return points.map(([x, y], i) => `${i ? 'L' : 'M'}${x},${y}`).join(' ');
 }
 
 export interface ArchTooth {
@@ -292,8 +303,9 @@ export function layoutArch(model: DentalModel, width: number, height: number): A
       const norm = Math.hypot(nx, ny) || 1;
       const ux = nx / norm;
       const uy = ny / norm;
-      const size = (w / weightSum) * total * 0.9;
-      const depth = size * 0.95;
+      // the outlines leave a margin inside their box, so the box is a little wider than the tooth's share
+      const size = (w / weightSum) * total * 1.04;
+      const depth = size * 1.05;
       const angle = (Math.atan2(ry * Math.cos(t), -rx * Math.sin(t)) * 180) / Math.PI;
       return {
         tooth,

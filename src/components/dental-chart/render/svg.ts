@@ -1,7 +1,7 @@
 import { html, nothing, svg, type SVGTemplateResult, type TemplateResult } from 'lit';
 
 import type { DentalToothDatum } from '../lib/types.js';
-import type { ArchLayout, FrontLayout, FrontTooth } from './layout.js';
+import type { ArchJaw, ArchLayout, FrontLayout, FrontTooth } from './layout.js';
 import { implantPaths, occlusalPaths, toothPaths } from './shapes.js';
 
 /**
@@ -27,6 +27,16 @@ export const DENTAL_COLORS = {
   probingDepth: '#5D63F6',
   pocket: '#5D63F6',
   pocketLight: '#DFE0FD',
+  gumEdge: '#D9798C',
+  gum: '#EE9EAD',
+  gumLight: '#FAC9D1',
+  palate: '#F3B2BE',
+  palateLight: '#FBDCE1',
+  palateFold: '#E3899B',
+  tongue: '#E68797',
+  tongueLight: '#F4B4BF',
+  floor: '#F6C4CC',
+  shadow: '#5B1F2C',
 } as const;
 
 export interface DentalSvgHandlers {
@@ -76,6 +86,29 @@ function defs(uid: string): SVGTemplateResult {
       <stop offset="0" stop-color=${DENTAL_COLORS.groove} stop-opacity="0.7"></stop>
       <stop offset="1" stop-color=${DENTAL_COLORS.groove} stop-opacity="0"></stop>
     </radialGradient>
+    <radialGradient id=${id('cusp')}>
+      <stop offset="0" stop-color="#fff" stop-opacity="0.95"></stop>
+      <stop offset="0.5" stop-color="#fff" stop-opacity="0.35"></stop>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"></stop>
+    </radialGradient>
+    <radialGradient id=${id('palate')} cx="0.5" cy="0.4" r="0.65">
+      <stop offset="0" stop-color=${DENTAL_COLORS.palateLight}></stop>
+      <stop offset="1" stop-color=${DENTAL_COLORS.palate}></stop>
+    </radialGradient>
+    <radialGradient id=${id('floor')} cx="0.5" cy="0.6" r="0.7">
+      <stop offset="0" stop-color=${DENTAL_COLORS.palateLight}></stop>
+      <stop offset="1" stop-color=${DENTAL_COLORS.floor}></stop>
+    </radialGradient>
+    <radialGradient id=${id('tongue')} cx="0.5" cy="0.55" r="0.6">
+      <stop offset="0" stop-color=${DENTAL_COLORS.tongueLight}></stop>
+      <stop offset="1" stop-color=${DENTAL_COLORS.tongue}></stop>
+    </radialGradient>
+    <filter id=${id('soft')} x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="2.2"></feGaussianBlur>
+    </filter>
+    <filter id=${id('drop')} x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="1.4"></feGaussianBlur>
+    </filter>
     <linearGradient id=${id('pocket-upper')} x1="0" x2="0" y1="0" y2="1">
       <stop offset="0" stop-color=${DENTAL_COLORS.pocket}></stop>
       <stop offset="1" stop-color=${DENTAL_COLORS.pocketLight}></stop>
@@ -110,8 +143,12 @@ function biting(position: number, width: number, depth: number, tooth: DentalToo
     tooth.restoration === 'implant'
       ? svg`<circle class="implant-head" r=${Math.max(Math.min(width, depth) * 0.16, 2)} fill=${`url(#${uid}-implant)`}></circle>`
       : svg`
+          ${paths.cusps.map((c) => svg`<circle class="cusp" cx=${c.x} cy=${c.y} r=${c.r} fill=${`url(#${uid}-cusp)`}></circle>`)}
           ${paths.pits.map((p) => svg`<circle class="pit" cx=${p.x} cy=${p.y} r=${p.r * 2.2} fill=${`url(#${uid}-pit)`}></circle>`)}
-          ${paths.grooves ? svg`<path class="fissure" d=${paths.grooves}></path>` : nothing}`;
+          ${paths.grooves
+            ? svg`<path class="fissure-shade" d=${paths.grooves} filter=${`url(#${uid}-drop)`}></path>
+                <path class="fissure" d=${paths.grooves}></path>`
+            : nothing}`;
   return svg`${enamel(paths.outline, tooth, uid)}${detail}`;
 }
 
@@ -214,20 +251,39 @@ export function renderFrontSvg(layout: FrontLayout, uid: string, h: DentalSvgHan
     </svg>`;
 }
 
+/** A jaw from above: the palate or the tongue, then the gum horseshoe in three soft layers. */
+function jawShape(j: ArchJaw, uid: string): SVGTemplateResult {
+  return svg`
+    <g class="jaw ${j.jaw}" aria-hidden="true">
+      <path class="mouth" d=${j.inner} fill=${`url(#${uid}-${j.jaw === 'upper' ? 'palate' : 'floor'})`}></path>
+      ${j.tongue ? svg`<path class="tongue" d=${j.tongue} fill=${`url(#${uid}-tongue)`}></path>` : nothing}
+      ${j.marks ? svg`<path class=${j.jaw === 'upper' ? 'fold' : 'groove'} d=${j.marks}></path>` : nothing}
+      ${j.papilla
+        ? svg`<ellipse class="papilla" cx=${j.papilla.x} cy=${j.papilla.y} rx=${j.papilla.rx} ry=${j.papilla.ry}></ellipse>`
+        : nothing}
+      <path class="gum-edge" d=${j.ridge} stroke-width=${j.gumWidth + 3}></path>
+      <path class="gum" d=${j.ridge} stroke-width=${j.gumWidth}></path>
+      <path class="gum-light" d=${j.ridge} stroke-width=${j.gumWidth * 0.5} filter=${`url(#${uid}-soft)`}></path>
+    </g>`;
+}
+
 export function renderArchSvg(layout: ArchLayout, uid: string, h: DentalSvgHandlers): TemplateResult {
   return html`
     <svg class="dental arch" viewBox=${`0 0 ${layout.width} ${layout.height}`} preserveAspectRatio="xMidYMid meet"
       role="group" aria-label="Teeth, occlusal view">
       ${defs(uid)}
+      ${layout.jaws.map((j) => jawShape(j, uid))}
       ${layout.teeth.map((t) => {
         const { tooth } = t;
         const on = interactive(tooth, h);
         const selected = tooth.id === h.selected;
+        const outline = occlusalPaths(tooth.position, t.width, t.depth).outline;
         return svg`
           <g class=${toothClass(tooth, h.selected)} data-tooth=${tooth.id} role="button" tabindex="0"
             aria-label=${a11y(tooth)} aria-pressed=${selected ? 'true' : 'false'}
             @mouseenter=${on.enter} @mouseleave=${on.leave} @click=${on.click} @keydown=${on.key}>
-            <g class="occlusal" transform=${`translate(${t.x},${t.y}) rotate(${t.angle})`}>
+            <g class="occlusal" transform=${`translate(${t.x},${t.y}) rotate(${t.angle}) scale(${t.mirror ? -1 : 1},1)`}>
+              <path class="tooth-shadow" d=${outline} transform="scale(1.06)" filter=${`url(#${uid}-drop)`}></path>
               ${biting(tooth.position, t.width, t.depth, tooth, uid)}
             </g>
             ${numberBadge(tooth, t.labelX, t.labelY, selected)}

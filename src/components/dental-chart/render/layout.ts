@@ -3,7 +3,7 @@ import { smoothOpen } from './shapes.js';
 
 /** Below this the chart is laid out at this size and scaled down by the SVG viewBox. */
 export const MIN_FRONT = { width: 520, height: 300 } as const;
-export const MIN_ARCH = { width: 260, height: 300 } as const;
+export const MIN_ARCH = { width: 280, height: 360 } as const;
 
 const PAD_X = 8;
 const NUMBER_ROW = 22;
@@ -251,89 +251,183 @@ export interface ArchTooth {
   tooth: DentalToothDatum;
   x: number;
   y: number;
-  /** Degrees: the tooth's mesiodistal axis follows the arch. */
+  /** Degrees: the tooth's mesiodistal axis follows the arch, its cheek side faces out. */
   angle: number;
+  /** Draw the outline mirrored, so mesial faces the midline on both sides of both jaws. */
+  mirror: boolean;
   width: number;
   depth: number;
   labelX: number;
   labelY: number;
 }
 
+/** One jaw seen from above: the gum horseshoe, and the palate or the tongue inside it. */
+export interface ArchJaw {
+  jaw: 'upper' | 'lower';
+  /** The middle of the gum, drawn as a thick round-capped stroke `gumWidth` wide. */
+  ridge: string;
+  gumWidth: number;
+  /** The palate (upper) or the floor of the mouth (lower), inside the gum. */
+  inner: string;
+  /** The tongue, lower jaw only. */
+  tongue: string;
+  /** Palate folds and its midline, or the tongue's midline groove. */
+  marks: string;
+  /** The small bump behind the upper central incisors. */
+  papilla: { x: number; y: number; rx: number; ry: number } | null;
+}
+
 export interface ArchLayout {
   width: number;
   height: number;
+  jaws: ArchJaw[];
   teeth: ArchTooth[];
 }
 
-/** How much arch each tooth takes, by FDI position 1…8. */
-const ARCH_WEIGHT: readonly number[] = [0, 0.74, 0.64, 0.7, 0.68, 0.68, 0.92, 0.88, 0.8];
-/** Gap (radians) where the upper and lower arches meet, at the back of the mouth. */
-const ARCH_GAP = 0.07;
-const LABEL_ROOM = 26;
-const LABEL_OFFSET = 14;
+/**
+ * Average crown size in mm by FDI position 1…8: mesiodistal width (along the arch) and buccolingual
+ * depth (across it), front teeth a little deeper because their thin biting edge is drawn smaller than
+ * its box. The teeth sit side by side at these proportions, as on a real arch.
+ */
+const ARCH_MM: Record<'upper' | 'lower', { width: readonly number[]; depth: readonly number[] }> = {
+  upper: { width: [0, 8.6, 6.6, 7.6, 7, 6.6, 10.2, 9, 8.6], depth: [0, 9.6, 8.6, 9.4, 9, 9, 11, 11, 10.4] },
+  lower: { width: [0, 5.2, 5.8, 6.9, 7, 7.1, 11.2, 10.4, 10], depth: [0, 8.4, 8.6, 9, 7.8, 8.2, 10.6, 10.2, 9.8] },
+};
+/** The outlines leave a margin inside their box: scale up so neighbours touch. */
+const ARCH_FILL = 1.24;
+/** Depth of the horseshoe over its half-width. */
+const ARCH_RATIO = 1.42;
+const ARC_STEPS = 240;
+/** The gum runs on past the last molar by this share of the half-width. */
+const ARCH_TAIL = 0.07;
+const LABEL_ROOM = 24;
+const LABEL_GAP = 11;
+const JAW_GAP = 16;
+
+/** Speed of the half ellipse x = rx·sin φ, y = ∓ry·cos φ. */
+const archSpeed = (rx: number, ry: number) => (phi: number) => Math.hypot(rx * Math.cos(phi), ry * Math.sin(phi));
+
+const HALF_ARCH_UNIT = (() => {
+  const table = arcTable(archSpeed(1, ARCH_RATIO), -Math.PI / 2, Math.PI / 2);
+  return table[table.length - 1]!;
+})();
 
 /**
- * The occlusal view: the upper arch over the top of an oval and the lower arch under it, incisors
- * at the top and bottom, molars where they meet; numbers outside.
+ * The occlusal view: two horseshoes as in the Figma top view, the upper arch at the top opening
+ * down and the lower one under it opening up, incisors at the far ends; numbers outside the gum.
  */
 export function layoutArch(model: DentalModel, width: number, height: number): ArchLayout {
   const W = Math.max(width, MIN_ARCH.width);
   const H = Math.max(height, MIN_ARCH.height);
   const cx = W / 2;
-  const cy = H / 2;
-  const ry = H / 2 - LABEL_ROOM - 4;
-  const rx = Math.max(Math.min(W / 2 - LABEL_ROOM - 4, ry * 0.78), 40);
 
-  const point = (t: number): [number, number] => [cx + rx * Math.cos(t), cy + ry * Math.sin(t)];
-  const place = (teeth: DentalToothDatum[], from: number, to: number): ArchTooth[] => {
-    const lengths = arcTable(rx, ry, from, to);
+  // Everything scales with the horseshoe's half-width rx; find the largest that fits.
+  const sumWidth = (jaw: 'upper' | 'lower') => 2 * ARCH_MM[jaw].width.reduce((a, b) => a + b, 0);
+  const deepest = Math.max(...ARCH_MM.upper.depth, ...ARCH_MM.lower.depth);
+  const gumPerRx = ((deepest * HALF_ARCH_UNIT) / sumWidth('upper')) * ARCH_FILL * 0.56;
+  const rx = Math.max(
+    Math.min(
+      (W / 2 - LABEL_ROOM - 4) / (1 + gumPerRx),
+      ((H - JAW_GAP) / 2 - LABEL_ROOM - 4) / (ARCH_RATIO + 2 * gumPerRx + ARCH_TAIL),
+    ),
+    30,
+  );
+  const ry = rx * ARCH_RATIO;
+  const gum = rx * gumPerRx;
+  const tail = rx * ARCH_TAIL;
+  const jawHeight = LABEL_ROOM + gum + ry + tail + gum;
+  const top = (H - 2 * jawHeight - JAW_GAP) / 2;
+
+  const jaws: ArchJaw[] = [];
+  const teeth: ArchTooth[] = [];
+  for (const jaw of ['upper', 'lower'] as const) {
+    // s: +1 when the arch opens downwards (upper), -1 when it opens upwards (lower)
+    const s = jaw === 'upper' ? 1 : -1;
+    const apex = jaw === 'upper' ? top + LABEL_ROOM + gum : H - top - LABEL_ROOM - gum;
+    const cy = apex + s * ry;
+    const point = (phi: number, ex = rx, ey = ry): [number, number] => [cx + ex * Math.sin(phi), cy - s * ey * Math.cos(phi)];
+    const normal = (phi: number): [number, number] => {
+      const nx = Math.sin(phi) / rx;
+      const ny = (-s * Math.cos(phi)) / ry;
+      const n = Math.hypot(nx, ny) || 1;
+      return [nx / n, ny / n];
+    };
+
+    const list = model.teeth.filter((t) => t.jaw === jaw);
+    const mm = ARCH_MM[jaw];
+    const lengths = arcTable(archSpeed(rx, ry), -Math.PI / 2, Math.PI / 2);
     const total = lengths[lengths.length - 1]!;
-    const weights = teeth.map((t) => ARCH_WEIGHT[t.position] ?? 0.7);
-    const weightSum = weights.reduce((a, b) => a + b, 0);
+    const scale = total / sumWidth(jaw);
     let before = 0;
-    return teeth.map((tooth, i) => {
-      const w = weights[i]!;
-      const at = ((before + w / 2) / weightSum) * total;
+    for (const tooth of list) {
+      const w = mm.width[tooth.position] ?? 7;
+      const at = (before + w / 2) * scale;
       before += w;
-      const t = invertArc(lengths, at, from, to);
-      const [px, py] = point(t);
-      // outward normal of the ellipse at t
-      const nx = Math.cos(t) / rx;
-      const ny = Math.sin(t) / ry;
-      const norm = Math.hypot(nx, ny) || 1;
-      const ux = nx / norm;
-      const uy = ny / norm;
-      // the outlines leave a margin inside their box, so the box is a little wider than the tooth's share
-      const size = (w / weightSum) * total * 1.04;
-      const depth = size * 1.05;
-      const angle = (Math.atan2(ry * Math.cos(t), -rx * Math.sin(t)) * 180) / Math.PI;
-      return {
+      const phi = invertArc(lengths, at, -Math.PI / 2, Math.PI / 2);
+      const [px, py] = point(phi);
+      const [nx, ny] = normal(phi);
+      teeth.push({
         tooth,
-        x: r1(px - ux * depth * 0.5),
-        y: r1(py - uy * depth * 0.5),
-        angle: r1(angle),
-        width: r1(size),
-        depth: r1(depth),
-        labelX: r1(px + ux * LABEL_OFFSET),
-        labelY: r1(py + uy * LABEL_OFFSET),
-      };
-    });
-  };
+        x: r1(px),
+        y: r1(py),
+        angle: r1((Math.atan2(nx, -ny) * 180) / Math.PI),
+        mirror: jaw === 'lower' ? tooth.side === 'right' : tooth.side === 'left',
+        width: r1(w * scale * ARCH_FILL),
+        depth: r1((mm.depth[tooth.position] ?? 8) * scale * ARCH_FILL),
+        labelX: r1(px + nx * (gum + LABEL_GAP)),
+        labelY: r1(py + ny * (gum + LABEL_GAP)),
+      });
+    }
 
-  const upper = place(model.teeth.slice(0, 16), Math.PI + ARCH_GAP, Math.PI * 2 - ARCH_GAP);
-  const lower = place(model.teeth.slice(16), Math.PI - ARCH_GAP, ARCH_GAP);
-  return { width: W, height: H, teeth: [...upper, ...lower] };
+    const sweep = jaw === 'upper' ? 1 : 0;
+    const back = cy;
+    const horseshoe = (ex: number, ey: number) =>
+      `M${r1(cx - ex)},${r1(back + s * tail)} L${r1(cx - ex)},${r1(back)} ` +
+      `A${r1(ex)} ${r1(ey)} 0 0 ${sweep} ${r1(cx + ex)},${r1(back)} L${r1(cx + ex)},${r1(back + s * tail)}`;
+    const ix = rx - gum * 0.5;
+    const iy = ry - gum * 0.5;
+    // the back edge bows out between the two ends of the gum, like the soft palate or the floor of the mouth
+    const closeBack = (ex: number) => `Q${r1(cx)},${r1(back + s * (tail + ry * 0.16))} ${r1(cx - ex)},${r1(back + s * tail)} Z`;
+    const inner = `${horseshoe(ix, iy)} ${closeBack(ix)}`;
+    const innerApex = apex + s * gum;
+
+    let tongue = '';
+    let marks = '';
+    let papilla: ArchJaw['papilla'] = null;
+    if (jaw === 'upper') {
+      // the midline raphe and three pairs of folds behind the front teeth
+      const halfAt = (dy: number) => (ix - gum * 0.5) * Math.sqrt(Math.max(1 - (1 - dy / iy) ** 2, 0));
+      const folds: string[] = [`M${r1(cx)},${r1(innerApex + ry * 0.09)} L${r1(cx)},${r1(back + tail * 0.4)}`];
+      for (let k = 0; k < 3; k += 1) {
+        const dy = gum * 0.5 + ry * (0.13 + 0.085 * k);
+        const y = apex + dy;
+        const len = halfAt(dy) * (0.62 - 0.06 * k);
+        for (const side of [-1, 1]) {
+          const x = (f: number) => r1(cx + side * (3 + len * f));
+          folds.push(`M${x(0)},${r1(y)} C${x(0.3)},${r1(y - ry * 0.02)} ${x(0.6)},${r1(y + ry * 0.025)} ${x(1)},${r1(y + ry * 0.005)}`);
+        }
+      }
+      marks = folds.join(' ');
+      papilla = { x: r1(cx), y: r1(innerApex + ry * 0.045), rx: r1(rx * 0.07), ry: r1(ry * 0.035) };
+    } else {
+      const tx = ix - rx * 0.13;
+      const ty = iy - ry * 0.09;
+      tongue = `${horseshoe(tx, ty)} ${closeBack(tx)}`;
+      marks = `M${r1(cx)},${r1(cy - s * ty * 0.78)} C${r1(cx + 1.5)},${r1(cy - s * ty * 0.4)} ${r1(cx - 1.5)},${r1(cy)} ${r1(cx)},${r1(back + s * tail * 0.6)}`;
+    }
+
+    jaws.push({ jaw, ridge: horseshoe(rx, ry), gumWidth: r1(gum * 2), inner, tongue, marks, papilla });
+  }
+  return { width: W, height: H, jaws, teeth };
 }
 
-const ARC_STEPS = 240;
 
-/** Cumulative arc length of the ellipse from `from` to `to` (either direction), sampled. */
-function arcTable(rx: number, ry: number, from: number, to: number): number[] {
+/** Cumulative arc length of a curve with the given speed, from `from` to `to`, sampled. */
+function arcTable(speed: (t: number) => number, from: number, to: number): number[] {
   const out = [0];
   const step = (to - from) / ARC_STEPS;
   for (let i = 1; i <= ARC_STEPS; i += 1) {
-    const t = from + step * (i - 0.5);
-    out.push(out[i - 1]! + Math.hypot(rx * Math.sin(t), ry * Math.cos(t)) * Math.abs(step));
+    out.push(out[i - 1]! + speed(from + step * (i - 0.5)) * Math.abs(step));
   }
   return out;
 }

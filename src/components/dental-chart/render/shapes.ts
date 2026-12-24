@@ -114,14 +114,26 @@ const FISSURES: Record<number, { grooves: string; pits: readonly Pt[] }> = {
   4: { grooves: 'M28,50 C40,44 60,56 72,50', pits: [[30, 50], [70, 50]] },
   5: { grooves: 'M28,50 C40,45 60,55 72,50', pits: [[30, 50], [70, 50]] },
   6: {
-    grooves: 'M22,46 C34,40 42,54 52,48 C62,42 70,54 82,46 M50,48 C48,36 47,24 46,14 M52,50 C54,62 56,74 58,86 M32,44 L22,24 M74,48 L84,72',
-    pits: [[36, 46], [52, 48], [66, 48]],
+    grooves: 'M26,50 C34,44 42,56 51,50 C60,44 67,55 76,48 M50,49 C48,42 47,36 45,29 M53,51 C55,58 57,64 59,71 M66,50 C70,55 73,59 77,63',
+    pits: [[36, 48], [51, 50], [66, 49]],
   },
   7: {
-    grooves: 'M24,48 C36,42 44,54 52,50 C60,46 68,54 80,48 M50,48 C49,36 48,26 47,16 M52,50 C54,62 55,74 56,84',
-    pits: [[38, 48], [52, 50], [66, 50]],
+    grooves: 'M28,50 C36,45 44,55 52,50 C60,45 66,54 74,49 M51,49 C50,43 48,37 47,31 M53,51 C54,58 55,64 56,70',
+    pits: [[38, 49], [52, 50], [65, 50]],
   },
-  8: { grooves: 'M28,50 C40,44 58,56 72,48 M50,48 L48,22 M52,52 L54,78', pits: [[50, 50]] },
+  8: { grooves: 'M32,50 C42,46 56,54 68,48 M50,49 C49,43 48,39 47,34', pits: [[50, 50]] },
+};
+
+/** Cusp tips, where the biting surface catches the light (100 × 100 box). */
+const CUSPS: Record<number, readonly Pt[]> = {
+  1: [[50, 40]],
+  2: [[50, 42]],
+  3: [[50, 36]],
+  4: [[50, 30], [50, 70]],
+  5: [[50, 30], [50, 70]],
+  6: [[30, 28], [68, 26], [32, 72], [70, 72]],
+  7: [[30, 30], [68, 28], [34, 72], [68, 72]],
+  8: [[34, 32], [66, 32], [50, 72]],
 };
 
 const f = (n: number): string => (Math.round(n * 100) / 100).toString();
@@ -226,6 +238,7 @@ export interface OcclusalPaths {
   outline: string;
   grooves: string;
   pits: Array<{ x: number; y: number; r: number }>;
+  cusps: Array<{ x: number; y: number; r: number }>;
 }
 
 /** The biting surface, centred on 0,0: `w` across the arch, `d` front to back. */
@@ -241,5 +254,10 @@ export function occlusalPaths(position: number, w: number, d: number): OcclusalP
     outline: smoothClosed(outline.map(([x, y]) => [(x - 50) * sx, (y - 50) * sy])),
     grooves,
     pits: fissure.pits.map(([x, y]) => ({ x: (x - 50) * sx, y: (y - 50) * sy, r: Math.max(Math.min(w, d) * 0.045, 0.8) })),
+    cusps: (CUSPS[position] ?? CUSPS[5]!).map(([x, y]) => ({
+      x: (x - 50) * sx,
+      y: (y - 50) * sy,
+      r: Math.max(Math.min(w, d) * ((CUSPS[position]?.length ?? 2) > 2 ? 0.2 : 0.26), 1.2),
+    })),
   };
 }

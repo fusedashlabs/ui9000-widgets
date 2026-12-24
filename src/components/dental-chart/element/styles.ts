@@ -112,7 +112,59 @@ export const dentalChartStyles = css`
   .root.back {
     stroke: none;
   }
+  .jaw path,
+  .jaw ellipse {
+    pointer-events: none;
+  }
+  .gum-edge,
+  .gum,
+  .gum-light {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .gum-edge {
+    stroke: ${c(DENTAL_COLORS.gumEdge)};
+  }
+  .gum {
+    stroke: ${c(DENTAL_COLORS.gum)};
+  }
+  .gum-light {
+    stroke: ${c(DENTAL_COLORS.gumLight)};
+    stroke-opacity: 0.75;
+  }
+  .mouth,
+  .tongue {
+    stroke: none;
+  }
+  .fold,
+  .groove {
+    fill: none;
+    stroke: ${c(DENTAL_COLORS.palateFold)};
+    stroke-opacity: 0.55;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .groove {
+    stroke-width: 1.5;
+    stroke-opacity: 0.45;
+  }
+  .papilla {
+    fill: ${c(DENTAL_COLORS.gum)};
+    stroke: none;
+  }
+  .tooth-shadow {
+    fill: ${c(DENTAL_COLORS.shadow)};
+    fill-opacity: 0.28;
+    stroke: none;
+    pointer-events: none;
+  }
+  .tooth.missing .tooth-shadow,
+  .tooth.missing .cusp {
+    display: none;
+  }
   .gloss,
+  .cusp,
   .pit {
     stroke: none;
     pointer-events: none;
@@ -126,10 +178,22 @@ export const dentalChartStyles = css`
   .fissure {
     fill: none;
     stroke: ${c(DENTAL_COLORS.groove)};
-    stroke-opacity: 0.55;
-    stroke-width: 0.9;
+    stroke-opacity: 0.38;
+    stroke-width: 1.1;
     stroke-linecap: round;
     vector-effect: non-scaling-stroke;
+  }
+  .fissure-shade {
+    fill: none;
+    stroke: ${c(DENTAL_COLORS.groove)};
+    stroke-opacity: 0.45;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+  }
+  .tooth.missing .fissure-shade {
+    display: none;
   }
   .tooth.has-status .crown {
     stroke: rgba(0, 0, 0, 0.12);

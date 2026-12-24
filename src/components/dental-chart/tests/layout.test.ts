@@ -116,6 +116,32 @@ describe('layoutArch', () => {
     const size = (id: number) => layout.teeth.find((t) => t.tooth.id === id)!.width;
     expect(size(16)).toBeGreaterThan(size(11));
   });
+
+  it('draws a gum horseshoe for each jaw, a palate above and a tongue below', () => {
+    expect(layout.jaws.map((j) => j.jaw)).toEqual(['upper', 'lower']);
+    const [upper, lower] = layout.jaws;
+    for (const j of layout.jaws) {
+      expect(j.ridge).toMatch(/^M.* A/);
+      expect(j.inner).toMatch(/Z$/);
+      expect(j.gumWidth).toBeGreaterThan(0);
+    }
+    expect(upper!.papilla).not.toBeNull();
+    expect(upper!.tongue).toBe('');
+    expect(lower!.tongue).toMatch(/Z$/);
+    expect(lower!.papilla).toBeNull();
+  });
+
+  it('turns every tooth so its cheek side faces out and keeps the numbers off the gum', () => {
+    const gum = layout.jaws[0]!.gumWidth;
+    for (const t of layout.teeth) {
+      expect(Math.hypot(t.labelX - t.x, t.labelY - t.y)).toBeGreaterThan(gum / 2);
+    }
+    const angle = (id: number) => layout.teeth.find((t) => t.tooth.id === id)!.angle;
+    expect(Math.abs(angle(11))).toBeLessThan(20);
+    expect(Math.abs(Math.abs(angle(41)) - 180)).toBeLessThan(20);
+    const mirror = (id: number) => layout.teeth.find((t) => t.tooth.id === id)!.mirror;
+    expect([mirror(16), mirror(26), mirror(36), mirror(46)]).toEqual([false, true, false, true]);
+  });
 });
 
 describe('tooth shapes', () => {

@@ -3,6 +3,7 @@ export {
   MIN_FRONT,
   layoutArch,
   layoutFront,
+  type ArchJaw,
   type ArchLayout,
   type ArchTooth,
   type FrontGroup,

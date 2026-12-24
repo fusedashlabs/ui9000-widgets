@@ -20,7 +20,7 @@ describe('seat map layout', () => {
   it('lands on the design with the usual rows', () => {
     // the design's 737 has two rows between its overwing exits, real ones have one
     const b = layoutSeatMap(boeing, { business: 4, economy: 27 }, {}, { overwingExits: [17, 19] });
-    expect([b.wingShift, b.tailShift, b.height]).toEqual([0, 0, 1200]);
+    expect([b.tailShift, b.height]).toEqual([0, 1200]);
     expect(b.rows.map((r) => r.number)).toEqual(Array.from({ length: 31 }, (_, i) => i + 1));
     // positions read off the 737 export
     expect(b.rows[4].y).toBeCloseTo(291.66, 1);
@@ -32,7 +32,7 @@ describe('seat map layout', () => {
     // the design's A320 has nothing between its last row and the rear doors
     const rooms = { ...airbus.rooms, beforeRearDoors: [] };
     const a = layoutSeatMap({ ...airbus, rooms }, { business: 4, economy: 25 });
-    expect([a.wingShift, a.tailShift]).toEqual([0, 0]);
+    expect(a.tailShift).toBe(0);
     // positions read off the A320 export
     expect(a.rows[4].y).toBeCloseTo(302.09, 1);
     expect(a.rows.at(-1)!.y).toBeCloseTo(810.34, 1);
@@ -65,15 +65,30 @@ describe('seat map layout', () => {
   });
 
   it('grows and shrinks the plane with its rows, wings on the exits', () => {
-    const more = layoutSeatMap(boeing, { business: 4, economy: 34 });
+    const more = layoutSeatMap(boeing, { business: 4, economy: 36 });
     const fewer = layoutSeatMap(boeing, { business: 2, economy: 15 });
     expect(more.tailShift).toBeGreaterThan(more.wingShift);
     expect(more.wingShift).toBeGreaterThan(0);
     expect(fewer.tailShift).toBeLessThan(fewer.wingShift);
     expect(fewer.wingShift).toBeLessThan(0);
     for (const { exits, wingShift } of [more, fewer]) {
-      expect((exits[0] + exits[1]) / 2 - wingShift).toBeCloseTo(boeing.design.exitY, 1);
+      expect(exits[1] - wingShift).toBeCloseTo(boeing.wingExitY, 1);
     }
+  });
+
+  // Where the wings meet the body, front and back, as a share of the plane's length (the makers' airport planning documents).
+  it.each([
+    ['737-8', boeing, 31, 0.367, 0.537],
+    ['737-10', boeing, 36, 0.39, 0.543],
+    ['A318', airbus, 19, 0.331, 0.522],
+    ['A320', airbus, 28, 0.345, 0.503],
+    ['A321', airbus, 39, 0.387, 0.52],
+  ])('has the wings about where the real plane has them (%s)', (_, aircraft, rows, front, back) => {
+    const { wingShift, tailShift } = layoutSeatMap(aircraft, { business: 4, economy: rows - 4 });
+    const [root, nose, end] = aircraft === boeing ? [[441.5, 638.9], 0.7, 1199.3] : [[387.5, 559.3], -1.8, 1141.2];
+    const along = (y: number) => (y + wingShift - nose) / (end + tailShift - nose);
+    expect(Math.abs(along(root[0]) - front)).toBeLessThan(0.035);
+    expect(Math.abs(along(root[1]) - back)).toBeLessThan(0.035);
   });
 
   it.each([boeing, airbus])('never overlaps or drops anything at any count ($label)', (aircraft) => {
@@ -360,7 +375,7 @@ describe('wings and tail', () => {
     for (const economy of [15, cabins.economy.rows, cabins.economy.rows + 10]) {
       const layout = layoutSeatMap(aircraft, { business: 2, economy });
       const place = placeParts(aircraft, layout);
-      const exitY = (layout.exits[0] + layout.exits[1]) / 2;
+      const exitY = layout.exits[1];
       /** How far each point of some paths moves; across the plane they never do. */
       const moves = (list: Array<{ d: string }>, map: (d: string) => string) => {
         const points = (d: string) => {
@@ -375,10 +390,10 @@ describe('wings and tail', () => {
         });
       };
       for (const move of moves([...art.wings, ...art.engines], place.wings)) {
-        expect(move).toBeCloseTo(exitY - aircraft.design.exitY, 1);
+        expect(move).toBeCloseTo(exitY - aircraft.wingExitY, 1);
       }
       for (const move of moves([...art.tail, ...art.fin], place.tail)) expect(move).toBeCloseTo(layout.height - 1200, 1);
-      expect(layout.wingBottom - exitY).toBeCloseTo(aircraft.wingBottom - aircraft.design.exitY, 1);
+      expect(layout.wingBottom - exitY).toBeCloseTo(aircraft.wingBottom - aircraft.wingExitY, 1);
       expect(layout.exits[1]).toBeGreaterThan(layout.exits[0] + exits.gap);
     }
   });

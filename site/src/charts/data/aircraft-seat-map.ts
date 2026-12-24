@@ -1,5 +1,5 @@
 import type { AircraftSeatMapPayload } from '../../../../src/components/aircraft-seat-map/index.js';
-import { normalizeAircraftSeatMap } from '../../../../src/components/aircraft-seat-map/lib/index.js';
+import { normalizeAircraftSeatMap, resolveAircraft, rowsAheadOfExit } from '../../../../src/components/aircraft-seat-map/lib/index.js';
 
 /** Boeing's own two-class layout: 16 seats in business and 188 in economy (airport planning document D6-38A004, 2.4.5). */
 export const boeing: AircraftSeatMapPayload = {
@@ -60,24 +60,33 @@ export const airbusA318: AircraftSeatMapPayload = {
   back: ['lavatory', 'galley'],
 };
 
+/** The wings reach about this many rows behind the last exit over them. */
+const WING_ROWS = 5;
+
 const rowsOf = (data: AircraftSeatMapPayload) => normalizeAircraftSeatMap(data).layout.rows.map((row) => row.number);
 
 /**
- * A sample for the rows picked in the settings. Its exits stay as far along the plane, with the seats it removes beside
- * an exit door, and the seats it removes from its last row stay in the last row.
+ * A sample for the rows picked in the settings. Its overwing exits move as the map's usual ones do, its exit doors stay
+ * as far along the plane but behind the wings, with the seats it removes beside them, and the seats it removes from its
+ * last row stay in the last row.
  */
 export function withRows(data: AircraftSeatMapPayload, businessRows: number, economyRows: number): AircraftSeatMapPayload {
   if (businessRows === data.businessRows && economyRows === data.economyRows) return data;
   const from = rowsOf(data);
   const to = rowsOf({ ...data, businessRows, economyRows });
-  /** Rows that keep their distance to the first of them, which stays as far along. */
-  const move = (rows: number[] = []) => {
+  /** Rows that keep their distance to the first of them, which goes where `place` says. */
+  const move = (rows: number[] = [], place: (first: number) => number) => {
     const first = from.indexOf(rows[0]);
-    const start = Math.round((first / from.length) * to.length);
+    const start = Math.round(place(first));
     return new Map(rows.map((row) => [row, to[start + from.indexOf(row) - first]]));
   };
-  const exits = move(data.overwingExits);
-  const doors = move(data.exitDoors?.flatMap((row) => [row, row - 1]));
+  const aircraft = resolveAircraft(data.aircraft);
+  const further = rowsAheadOfExit(aircraft, to.length) - rowsAheadOfExit(aircraft, from.length);
+  const exits = move(data.overwingExits, (first) => first + further);
+  const behindWings = Math.max(...[...exits.values()].map((row) => to.indexOf(row))) + WING_ROWS;
+  const doors = move(data.exitDoors?.flatMap((row) => [row, row - 1]), (first) =>
+    Math.max((first / from.length) * to.length, behindWings),
+  );
   const moved = new Map([...doors, [from[from.length - 1], to[to.length - 1]]]);
   return {
     ...data,

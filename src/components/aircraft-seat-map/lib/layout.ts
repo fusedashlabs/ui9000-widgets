@@ -21,6 +21,8 @@ const REAR_ROOM = 20.6;
 /** The wings join the fuselage behind the front doors, and this far ahead of the tail cone. */
 const WINGS_FROM = 165;
 const WING_CLEARANCE = 62;
+/** Longer versions of both planes get this share of their extra length ahead of the wings (A321, 737-9, 737-10). */
+const STRETCH_AHEAD = 0.6;
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
@@ -56,16 +58,21 @@ interface Placed {
   end: number;
 }
 
+/** How many rows of so many are usually ahead of the first overwing exit, not rounded. */
+export function rowsAheadOfExit({ exits: { usual } }: SeatMapAircraft, rows: number): number {
+  return rows > usual.rows ? usual.ahead + (rows - usual.rows) * STRETCH_AHEAD : (rows / usual.rows) * usual.ahead;
+}
+
 /**
  * Walks down the cabin from the nose: a row at a time, the room between cabins, and the exits in front of their rows.
- * Unless the data lists the exits, the aircraft's share of the rows is in front of the first, and one row between the two.
+ * Unless the data lists the exits, there are two in the aircraft's usual place, with one row between them.
  */
 function placeRows(aircraft: SeatMapAircraft, rows: PlannedRow[], { overwingExits, exitDoors = [] }: SeatMapOpenings): Placed {
   const { exits, cabins, cabinGap } = aircraft;
   const boundary = rows.findIndex((row, i) => i > 0 && row.seatClass !== rows[i - 1].seatClass);
-  // Placed by share, an exit never takes the room between two cabins: it waits for the next row.
+  // In its usual place, an exit never takes the room between two cabins: it waits for the next row.
   const after = (i: number) => (i === boundary ? i + 1 : i);
-  const first = after(Math.max(1, Math.round(exits.share * rows.length)));
+  const first = after(Math.max(1, Math.round(rowsAheadOfExit(aircraft, rows.length))));
   const usual = [first, after(first + 1)];
   const placed: Placed = { rowY: [], exitY: [], doorY: [], dividerY: null, end: 0 };
   let y = aircraft.firstRowY;
@@ -90,12 +97,14 @@ function placeRows(aircraft: SeatMapAircraft, rows: PlannedRow[], { overwingExit
   return placed;
 }
 
-/** How far the wings move from where the design has them: with the overwing exits, clear of the front doors and the tail. */
+/**
+ * How far the wings move from where the design has them: with the overwing exit, clear of the front doors and the tail.
+ * The rear one, as a plane with a single exit (an A318) lacks the front one.
+ */
 function shiftWings(aircraft: SeatMapAircraft, exitY: number[], tailShift: number): number {
   const [top, bottom] = aircraft.wingRoot;
-  const middle = (exitY[0] + exitY[exitY.length - 1]) / 2;
   const furthest = aircraft.tailStart + tailShift - WING_CLEARANCE - bottom;
-  return Math.max(WINGS_FROM - top, Math.min(furthest, middle - aircraft.design.exitY));
+  return Math.max(WINGS_FROM - top, Math.min(furthest, exitY[exitY.length - 1] - aircraft.wingExitY));
 }
 
 /** Rows in each class → seats, exits, and how far the wings and the tail move to fit them. */

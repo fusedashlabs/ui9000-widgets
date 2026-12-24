@@ -135,15 +135,17 @@ export interface SeatMapAircraft {
     /** Room an exit row takes, and how far into it the exit's centre sits. */
     gap: number;
     center: number;
-    /** Unless the data lists the exits: the share of all rows in front of the first one. */
-    share: number;
+    /** Unless the data lists the exits: how many rows are ahead of the first one, on the real plane with this many. */
+    usual: { rows: number; ahead: number };
   };
   /** The rooms it has when the data does not say. */
   rooms: SeatMapRooms;
-  /** Where the design has the middle of its overwing exits, and its rear doors: wings and tail move from there. */
-  design: { exitY: number; rearDoorY: number };
+  /** Where the design has its rear doors: the tail moves from there. */
+  design: { rearDoorY: number };
   /** Where the wings join the fuselage, front to back. */
   wingRoot: [number, number];
+  /** Where the real plane has its rear overwing exit along the wings as drawn: they move to bring it to the cabin's. */
+  wingExitY: number;
   /** Where the fuselage outline starts to move with the wings, and with the tail. */
   split: { wing: number; tail: number };
   /** Lowest point of the wings, for the room left beside the tail. */

@@ -181,6 +181,13 @@ const CHART_CATEGORIES: Omit<CategoryEntry, 'section'>[] = [
     preview: { typeId: 'map', load: () => asStoryModule(import('../../src/stories/MapChart.stories.js')), story: 'Bubbles' },
   },
   {
+    id: 'anatomy',
+    label: 'Anatomy',
+    description: 'Place findings on the body: the status, restorations and gum measurements of every tooth.',
+    types: [type('Dental chart', ['teeth', 'tooth map', 'odontogram', 'periodontal', 'dentistry'])],
+    preview: { typeId: 'dental-chart', load: () => asStoryModule(import('../../src/stories/DentalChart.stories.js')), story: 'Default' },
+  },
+  {
     id: 'graph',
     label: 'Graph',
     description: 'Show how things connect: networks, and the goals, agents and resources of agent operations.',

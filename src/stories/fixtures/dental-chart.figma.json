@@ -1,0 +1,425 @@
+{
+  "numbering": "fdi",
+  "statuses": [
+    {
+      "id": "caries",
+      "label": "Caries",
+      "color": "#F2557F"
+    },
+    {
+      "id": "needs-treatment",
+      "label": "Needs treatment",
+      "color": "#FF8F3F"
+    }
+  ],
+  "teeth": [
+    {
+      "tooth": 18,
+      "missing": true
+    },
+    {
+      "tooth": 17,
+      "probingDepth": [
+        2,
+        1,
+        3
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ],
+      "status": "Caries"
+    },
+    {
+      "tooth": 16,
+      "probingDepth": [
+        3,
+        5,
+        6
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ],
+      "note": "Bleeding on probing at the mesial site."
+    },
+    {
+      "tooth": 15,
+      "probingDepth": [
+        3,
+        1,
+        3
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ],
+      "status": "Needs treatment"
+    },
+    {
+      "tooth": 14,
+      "probingDepth": [
+        3,
+        1,
+        3
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tooth": 13,
+      "probingDepth": [
+        2,
+        4,
+        6
+      ],
+      "gingivalMargin": [
+        1,
+        2,
+        1
+      ]
+    },
+    {
+      "tooth": 12,
+      "probingDepth": [
+        2,
+        2,
+        2
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tooth": 11,
+      "probingDepth": [
+        2,
+        1,
+        3
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tooth": 21,
+      "probingDepth": [
+        2,
+        1,
+        3
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ],
+      "restoration": "ceramic-crown"
+    },
+    {
+      "tooth": 22,
+      "probingDepth": [
+        2,
+        1,
+        3
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tooth": 23,
+      "probingDepth": [
+        5,
+        6,
+        3
+      ],
+      "gingivalMargin": [
+        1,
+        2,
+        2
+      ]
+    },
+    {
+      "tooth": 24,
+      "probingDepth": [
+        3,
+        2,
+        3
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ],
+      "status": "Caries"
+    },
+    {
+      "tooth": 25,
+      "probingDepth": [
+        2,
+        1,
+        2
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tooth": 26,
+      "probingDepth": [
+        3,
+        1,
+        3
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ],
+      "restoration": "ceramic-crown"
+    },
+    {
+      "tooth": 27,
+      "probingDepth": [
+        2,
+        1,
+        3
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tooth": 28,
+      "probingDepth": [
+        2,
+        2,
+        3
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tooth": 48,
+      "missing": true
+    },
+    {
+      "tooth": 47,
+      "probingDepth": [
+        3,
+        2,
+        2
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tooth": 46,
+      "probingDepth": [
+        4,
+        5,
+        3
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ],
+      "restoration": "metal-crown"
+    },
+    {
+      "tooth": 45,
+      "probingDepth": [
+        3,
+        1,
+        3
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ],
+      "status": "Caries"
+    },
+    {
+      "tooth": 44,
+      "probingDepth": [
+        2,
+        2,
+        3
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tooth": 43,
+      "probingDepth": [
+        2,
+        2,
+        2
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tooth": 42,
+      "probingDepth": [
+        3,
+        1,
+        3
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tooth": 41,
+      "probingDepth": [
+        3,
+        2,
+        3
+      ],
+      "gingivalMargin": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "tooth": 31,
+      "probingDepth": [
+        3,
+        4,
+        3
+      ],
+      "gingivalMargin": [
+        2,
+        2,
+        1
+      ]
+    },
+    {
+      "tooth": 32,
+      "probingDepth": [
+        2,
+        2,
+        3
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tooth": 33,
+      "probingDepth": [
+        2,
+        1,
+        3
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tooth": 34,
+      "probingDepth": [
+        2,
+        1,
+        3
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ],
+      "status": "Needs treatment"
+    },
+    {
+      "tooth": 35,
+      "probingDepth": [
+        2,
+        2,
+        3
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tooth": 36,
+      "probingDepth": [
+        2,
+        2,
+        3
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ],
+      "restoration": "implant"
+    },
+    {
+      "tooth": 37,
+      "probingDepth": [
+        2,
+        2,
+        2
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "tooth": 38,
+      "probingDepth": [
+        2,
+        2,
+        3
+      ],
+      "gingivalMargin": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -29,6 +29,7 @@ const CHART_ENTRIES = [
   'components/waterfall-chart/index.js',
   'components/sankey-chart/index.js',
   'components/advanced-sankey-chart/index.js',
+  'components/dental-chart/index.js',
   'components/flow-sankey-chart/index.js',
   'components/chord-flow-chart/index.js',
   'components/chord-network-chart/index.js',

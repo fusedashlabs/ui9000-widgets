@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **dental-chart** (`ui9000-dental-chart`, chartType `dentalChart`, Figma 4236:48531): a tooth map of the 32 permanent teeth, drawn in SVG. The front view shows every tooth with its roots and biting surface, grouped Molar / Premolar / Canine / Incisors; the arch view shows both arches from above. A status colours the crown (the data's colour, or the next one of the palette), ceramic and metal crowns and implants draw in their material, and a missing tooth is a dashed outline. Probing depth (blue) and gingival margin (red) run across the teeth, three buccal sites each, and pockets of 4 mm or deeper are filled. Tooth numbers in FDI, Universal or Palmer, read from `numbering` or detected from the data. Takes `{ teeth }`, a plain list of teeth, or FuseDash rows keyed by the first `arrangeBy` column. Emits `tooth-select` and `view-change`. Also at `@fusedashlabs/widgets/dental-chart` and `/lazy/dental-chart`.
+
 ## 0.14.0 — 2026-12-24
 
 ### Added

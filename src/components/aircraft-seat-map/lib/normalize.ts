@@ -105,12 +105,17 @@ export function normalizeAircraftSeatMap(input: unknown, picked?: ReadonlySet<st
     for (let row = 1; row <= business; row += 1) keptEmpty.add(`${row}${letters[1]}`).add(`${row}${letters[4]}`);
   }
   const accessible = seatIds(payload.accessible);
-  const removed = seatIds(payload.removed);
+  const { cabins, usualCabin } = aircraft;
+  const usual = asked.business === cabins.business.rows && asked.economy === cabins.economy.rows ? usualCabin : null;
+  const removed = seatIds(Array.isArray(payload.removed) ? payload.removed : usual?.removed);
   const layout = layoutSeatMap(
     aircraft,
     { business, economy },
     { booked, selected, restricted, keptEmpty, accessible, removed },
-    { overwingExits: rowNumbers(payload.overwingExits), exitDoors: rowNumbers(payload.exitDoors) },
+    {
+      overwingExits: rowNumbers(payload.overwingExits) ?? usual?.overwingExits,
+      exitDoors: rowNumbers(payload.exitDoors) ?? usual?.exitDoors,
+    },
   );
   const seats = layout.rows.flatMap((row) => row.seats);
 

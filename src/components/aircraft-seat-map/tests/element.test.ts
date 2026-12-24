@@ -16,14 +16,14 @@ async function mount(data: unknown, attrs: Record<string, string> = {}): Promise
 
 describe('ui9000-aircraft-seat-map', () => {
   it('draws every seat with its status and sums them up', async () => {
-    const root = await mount({ name: 'Flight 1204', aircraft: 'a320', booked: ['12A', '12B'], selected: ['15B'], removed: ['34A', '34B', '34C'] });
-    expect(root.querySelectorAll('.plane .seat')).toHaveLength(163);
+    const root = await mount({ name: 'Flight 1204', aircraft: 'a320', booked: ['12A', '12B'], selected: ['15B'], removed: ['33E', '33F'] });
+    expect(root.querySelectorAll('.plane .seat')).toHaveLength(158);
     expect(root.querySelectorAll('.plane .booked')).toHaveLength(2);
     expect(root.querySelector('[data-seat="15B"]')?.classList.contains('selected')).toBe(true);
     expect(root.querySelectorAll('.overwing-exit')).toHaveLength(2);
     expect(root.querySelector('.widget-title')?.textContent).toContain('Flight 1204');
     expect(root.querySelector('.plane')?.getAttribute('aria-label')).toBe(
-      'Seat map: Flight 1204 · 163 seats · 2 booked · 1 of 1 selected. 16 business, 147 economy.',
+      'Seat map: Flight 1204 · 158 seats · 2 booked · 1 of 1 selected. 16 business, 142 economy.',
     );
   });
 
@@ -36,7 +36,9 @@ describe('ui9000-aircraft-seat-map', () => {
   it('draws the exits, lavatories and galleys the data lists', async () => {
     const count = (root: ShadowRoot, selector: string) => root.querySelectorAll(`.plane ${selector}`).length;
     const drawn = (root: ShadowRoot) => ['.overwing-exit', '.exit-door', '.lavatory', '.galley'].map((s) => count(root, s));
-    for (const aircraft of ['737-max-10', 'a320']) expect(drawn(await mount({ aircraft }))).toEqual([2, 0, 3, 2]);
+    expect(drawn(await mount({ aircraft: '737-max-10' }))).toEqual([2, 1, 4, 3]);
+    expect(drawn(await mount({ aircraft: 'a320' }))).toEqual([2, 0, 3, 2]);
+    expect(drawn(await mount({ aircraft: 'a318' }))).toEqual([1, 0, 3, 2]);
     expect(
       drawn(
         await mount({
@@ -48,7 +50,7 @@ describe('ui9000-aircraft-seat-map', () => {
         }),
       ),
     ).toEqual([1, 1, 3, 3]);
-    expect(drawn(await mount({ overwingExits: [], front: [], beforeRearDoors: [], back: [] }))).toEqual([0, 0, 0, 0]);
+    expect(drawn(await mount({ overwingExits: [], exitDoors: [], front: [], beforeRearDoors: [], back: [] }))).toEqual([0, 0, 0, 0]);
   });
 
   it('names the plane only in the title, and reads out the name the data gives it', async () => {
@@ -236,7 +238,7 @@ describe('ui9000-aircraft-seat-map', () => {
 
   it('counts towards the seats there are to pick when maxSelected is higher', async () => {
     const line = async (data: object) => (await mount({ aircraft: 'a320', maxSelected: 300, ...data })).querySelector('.widget-subtitle')?.textContent;
-    expect(await line({ booked: ['7A', '12A', '12B'] })).toContain('166 seats · 2 booked · 0 of 164 selected');
+    expect(await line({ booked: ['7A', '12A', '12B'] })).toContain('157 seats · 2 booked · 0 of 155 selected');
   });
 
   it('moves the selection with maxSelected 1, in one event', async () => {

@@ -2,7 +2,7 @@
   "id": "aircraft-seat-map",
   "tag": "ui9000-aircraft-seat-map",
   "title": "Aircraft Seat Map",
-  "description": "A single-aisle plane from above (Boeing 737 MAX 10 or Airbus A320), laid out from its rows, which set the fuselage length: the wings follow the overwing exits, and wings and tail keep their size. Seats are available, booked or selected.",
+  "description": "A single-aisle plane from above (Boeing 737 MAX 10, Airbus A320 or A318), laid out from its rows, which set the fuselage length: the wings follow the overwing exits, and wings and tail keep their size. Seats are available, booked or selected.",
   "chartTypeKeys": ["aircraftSeatMap"],
   "stack": "lit",
   "lazyImport": "@ui9000/widgets/lazy/aircraft-seat-map",
@@ -22,13 +22,17 @@
         "type": "object",
         "properties": {
           "chartType": { "const": "aircraftSeatMap" },
-          "name": { "type": "string", "description": "Title in the header, such as the flight. Left out: the aircraft's name, so give one to a plane with other rows, such as Airbus A318." },
+          "name": { "type": "string", "description": "Title in the header, such as the flight. Left out: the aircraft's name, so give one to a plane with other rows, such as Airbus A319." },
           "subtitle": { "type": "string", "description": "Text at the start of the line under the title, before the counts, such as the plane or the route. Left out: only the counts." },
-          "aircraft": { "enum": ["737-max-10", "a320"], "default": "737-max-10" },
+          "aircraft": {
+            "enum": ["737-max-10", "a320", "a318"],
+            "default": "737-max-10",
+            "description": "Draws the real plane, with its rows, exits, rooms and missing seats: 204 seats on the 737 MAX 10, 157 on the A320, 107 on the A318. Each other field replaces that part. With another number of rows, its overwing exits move to fit and its exit doors and missing seats are left out."
+          },
           "businessRows": {
             "type": "integer",
             "minimum": 0,
-            "description": "Rows in business, 4 seats each (6 with six businessLetters). Left out: 4. 0: no business cabin."
+            "description": "Rows in business, 4 seats each (6 with six businessLetters). Left out: 4, or 2 on the A318. 0: no business cabin."
           },
           "businessLetters": {
             "type": "array",
@@ -46,7 +50,7 @@
           "economyRows": {
             "type": "integer",
             "minimum": 0,
-            "description": "Rows in economy, 6 seats each. 0: no economy cabin. Left out: 27 on the 737 MAX 10, 25 on the A320. The map draws 15 to 50 rows in all, both cabins together."
+            "description": "Rows in economy, 6 seats each. 0: no economy cabin. Left out: 32 on the 737 MAX 10, 24 on the A320, 17 on the A318. The map draws 15 to 50 rows in all, both cabins together."
           },
           "booked": {
             "type": "array",
@@ -82,35 +86,35 @@
           "removed": {
             "type": "array",
             "items": { "type": "string" },
-            "description": "Seats the plane does not have: left as a gap and out of every count. The other seats keep their numbers."
+            "description": "Seats the plane does not have: left as a gap and out of every count. The other seats keep their numbers. Left out: the aircraft's own. []: none."
           },
           "overwingExits": {
             "type": "array",
             "items": { "type": "integer" },
-            "description": "Row numbers with an overwing exit in front of them, e.g. [15, 16]. The wings follow them. Left out: two, placed by the number of rows. []: none."
+            "description": "Row numbers with an overwing exit in front of them, e.g. [15, 16]. The wings follow them. Left out: the aircraft's own, or as many placed by the number of rows. []: none."
           },
           "exitDoors": {
             "type": "array",
             "items": { "type": "integer" },
-            "description": "Row numbers with a full exit door in front of them, as long planes have behind the wing. Left out: none. List the window seats beside a door in removed."
+            "description": "Row numbers with a full exit door in front of them, as long planes have behind the wing. Left out: the aircraft's own, which only the 737 MAX 10 has. []: none. List the window seats beside a door in removed."
           },
           "front": {
             "type": "array",
             "items": { "enum": ["lavatory", "galley", null] },
             "maxItems": 2,
-            "description": "The rooms ahead of the front doors, left and right. null leaves a side empty. Left out: a lavatory and a galley."
+            "description": "The rooms ahead of the front doors, left and right. null leaves a side empty. Left out: the aircraft's own."
           },
           "beforeRearDoors": {
             "type": "array",
             "items": { "enum": ["lavatory", "galley", null] },
             "maxItems": 2,
-            "description": "The rooms between the last row and the rear doors, left and right of the aisle. A room goes beside the last row when removed takes out the seats on its side. []: none. Left out: two lavatories."
+            "description": "The rooms between the last row and the rear doors, left and right of the aisle. A room goes beside the last row when removed takes out the seats on its side. []: none. Left out: the aircraft's own."
           },
           "back": {
             "type": "array",
             "items": { "enum": ["lavatory", "galley", null] },
             "maxItems": 4,
-            "description": "The rooms behind the rear doors, left to right. []: none. Left out: a galley."
+            "description": "The rooms behind the rear doors, left to right. []: none. Left out: the aircraft's own."
           }
         }
       },

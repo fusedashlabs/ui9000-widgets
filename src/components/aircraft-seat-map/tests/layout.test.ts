@@ -17,7 +17,7 @@ const boeing = SEAT_MAP_AIRCRAFT['737-max-10'];
 const airbus = SEAT_MAP_AIRCRAFT.a320;
 
 describe('seat map layout', () => {
-  it('lands on the design with the usual rows, at the spacing the design has them', () => {
+  it('lands on the design with its rows, at the spacing it has them', () => {
     const spaced = (aircraft: typeof boeing, pitch: number) => {
       const { business, economy } = aircraft.cabins;
       return { ...aircraft, cabins: { business: { ...business, pitch }, economy } };
@@ -46,7 +46,7 @@ describe('seat map layout', () => {
 
   it.each([boeing, airbus])('centres the seats of both cabins on the row numbers ($label)', (aircraft) => {
     for (const businessLetters of [undefined, [...'ABCDEF']]) {
-      const { layout } = normalizeAircraftSeatMap({ aircraft: aircraft.id, businessLetters });
+      const { layout } = normalizeAircraftSeatMap({ aircraft: aircraft.id, businessLetters, removed: [] });
       for (const row of layout.rows) {
         row.seats.forEach(({ x }, i) => {
           const across = row.seats.at(-1 - i)!.x + 12;
@@ -63,8 +63,8 @@ describe('seat map layout', () => {
 
   it('fills every row, with either cabin alone too, until the data removes seats', () => {
     const last = (payload: object) => normalizeAircraftSeatMap({ aircraft: 'a320', ...payload }).layout.rows.at(-1)!.seats.map((s) => s.id);
-    expect(last({})).toEqual(['34A', '34B', '34C', '34D', '34E', '34F']);
-    expect(last({ removed: ['34A', '34B', '34C'] })).toEqual(['34D', '34E', '34F']);
+    expect(last({ economyRows: 25 })).toEqual(['34A', '34B', '34C', '34D', '34E', '34F']);
+    expect(last({ economyRows: 25, removed: ['34A', '34B', '34C'] })).toEqual(['34D', '34E', '34F']);
     expect(last({ businessRows: 15, economyRows: 0 })).toEqual(['15A', '15C', '15D', '15F']);
   });
 
@@ -128,11 +128,32 @@ describe('seat map layout', () => {
 
 describe('normalizeAircraftSeatMap', () => {
   it('uses the usual rows when none are given, and takes them as text', () => {
-    expect(normalizeAircraftSeatMap({ aircraft: 'a320' }).counts).toMatchObject({ business: 16, economy: 150, total: 166 });
-    expect(normalizeAircraftSeatMap({}).counts).toMatchObject({ business: 16, economy: 162, total: 178 });
+    // the airlines' and makers' own numbers
+    expect(normalizeAircraftSeatMap({ aircraft: 'a318' }).counts).toMatchObject({ business: 8, economy: 99, total: 107 });
+    expect(normalizeAircraftSeatMap({ aircraft: 'a320' }).counts).toMatchObject({ business: 16, economy: 141, total: 157 });
+    expect(normalizeAircraftSeatMap({}).counts).toMatchObject({ business: 16, economy: 188, total: 204 });
     expect(normalizeAircraftSeatMap({ businessRows: '2', economyRows: '20' }).counts.total).toBe(128);
     expect(normalizeAircraftSeatMap({ businessRows: 0, economyRows: 30 }).counts).toMatchObject({ business: 0, total: 180 });
-    expect(normalizeAircraftSeatMap({ businessRows: -4, economyRows: 'x' }).counts).toMatchObject({ business: 0, economy: 162 });
+    expect(normalizeAircraftSeatMap({ businessRows: -4, economyRows: 'x' }).counts).toMatchObject({ business: 0, economy: 192 });
+  });
+
+  it('gives an aircraft the exits and gaps of the real one only with its rows, unless the data has its own', () => {
+    const cabin = (payload: object) => {
+      const { layout, counts } = normalizeAircraftSeatMap(payload);
+      const before = (y: number) => layout.rows.find((row) => row.y > y)!.number;
+      const full = layout.rows.reduce((sum, row) => sum + (row.seats[0].seatClass === 'business' ? 4 : 6), 0);
+      return [layout.exits.map(before), layout.doors.map(before), full - counts.total];
+    };
+    expect(cabin({})).toEqual([[17, 18], [28], 4]);
+    expect(cabin({ aircraft: 'a320', businessRows: '4', economyRows: 24 })).toEqual([[15, 16], [], 3]);
+    expect(cabin({ aircraft: 'a318' })).toEqual([[15], [], 3]);
+    // each field on its own
+    expect(cabin({ removed: [] })).toEqual([[17, 18], [28], 0]);
+    expect(cabin({ overwingExits: [16], exitDoors: [] })).toEqual([[16], [], 4]);
+    expect(cabin({ removed: 'none', exitDoors: null })).toEqual(cabin({}));
+    // other rows: as many overwing exits, by the number of rows, and nothing else
+    expect(cabin({ economyRows: 28 })).toEqual([[15, 16], [], 0]);
+    expect(cabin({ aircraft: 'a318', economyRows: 18 })).toEqual([[14], [], 0]);
   });
 
   it('marks booked and selected seats, selected first, and ignores seats that are not there', () => {
@@ -153,7 +174,7 @@ describe('normalizeAircraftSeatMap', () => {
     const seats = model.layout.rows.flatMap((r) => r.seats);
     const status = (id: string) => seats.find((s) => s.id === id)?.status;
     expect(['12A', '12B', '12C', '12D', '10A'].map(status)).toEqual(['booked', 'restricted', undefined, 'available', 'restricted']);
-    expect(model.counts).toMatchObject({ total: 163, economy: 147, booked: 1, selected: 0, restricted: 2 });
+    expect(model.counts).toMatchObject({ total: 157, economy: 141, booked: 1, selected: 0, restricted: 2 });
     expect(model.layout.rows.find((r) => r.number === 14)!.seats.map((s) => s.id)).toEqual(['14B', '14C', '14D', '14E']);
     expect(model.layout.height).toBe(normalizeAircraftSeatMap({ aircraft: 'a320' }).layout.height);
   });
@@ -172,7 +193,8 @@ describe('normalizeAircraftSeatMap', () => {
     const limit = (payload: object, picked?: Set<string>) => normalizeAircraftSeatMap({ maxSelected: 300, ...payload }, picked).maxSelected;
     const { total } = normalizeAircraftSeatMap({}).counts;
     expect([limit({}), limit({ maxSelected: total - 1 })]).toEqual([total, total - 1]);
-    expect(limit({ booked: ['7A', '7B'], restricted: ['7C'], keptEmpty: ['7D'], removed: ['7E'] })).toBe(total - 5);
+    expect(limit({ booked: ['7A', '7B'], restricted: ['7C'], keptEmpty: ['7D'] })).toBe(total - 4);
+    expect(limit({ removed: ['7E'] })).toBe(limit({ removed: [] }) - 1);
     // a booked seat the data selects can be picked, and the viewer's own picks do not change the limit
     const data = { booked: ['7A', '7B'], selected: ['7B'] };
     expect([limit(data), limit(data, new Set()), limit(data, new Set(['8A', '8B']))]).toEqual([total - 1, total - 1, total - 1]);
@@ -275,6 +297,7 @@ describe('normalizeAircraftSeatMap', () => {
 
   it('reads aircraft names', () => {
     expect(resolveAircraft('Airbus A320-200').id).toBe('a320');
+    expect(resolveAircraft('Airbus A318').id).toBe('a318');
     expect(resolveAircraft('Boeing 737 MAX 10').id).toBe('737-max-10');
     expect(resolveAircraft(undefined).id).toBe('737-max-10');
   });
@@ -327,7 +350,7 @@ describe('exits and rooms from the data', () => {
 
   it('makes room ahead of the rear doors only when there is something in it', () => {
     for (const aircraft of ['737-max-10', 'a320']) {
-      const height = (beforeRearDoors: unknown[]) => layoutOf({ aircraft, beforeRearDoors }).height;
+      const height = (beforeRearDoors: unknown[]) => layoutOf({ aircraft, beforeRearDoors, removed: [] }).height;
       expect(height(['lavatory', null]) - height([])).toBeCloseTo(20.6, 1);
       expect(height([null, 'bar'])).toBe(height([]));
     }
@@ -335,7 +358,7 @@ describe('exits and rooms from the data', () => {
 
   it('puts a room beside a last row without seats on its side', () => {
     const height = (removed: string[], beforeRearDoors: unknown[]) => layoutOf({ aircraft: 'a320', removed, beforeRearDoors }).height;
-    const right = ['34D', '34E', '34F'];
+    const right = ['33D', '33E', '33F'];
     expect(height(right, [null, 'lavatory'])).toBe(height(right, []));
     expect(height(right, ['lavatory', null]) - height(right, [])).toBeCloseTo(20.6, 1);
     expect(height(right.slice(1), [null, 'lavatory']) - height(right, [])).toBeCloseTo(20.6, 1);
@@ -348,7 +371,7 @@ describe('exits and rooms from the data', () => {
     }).aircraft;
     expect(rooms).toEqual({
       front: ['galley', 'lavatory'],
-      beforeRearDoors: ['lavatory', 'lavatory'],
+      beforeRearDoors: ['lavatory', 'galley'],
       back: ['lavatory', null, null, 'galley'],
     });
   });

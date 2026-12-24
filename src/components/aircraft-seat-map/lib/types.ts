@@ -1,18 +1,24 @@
-export type AircraftId = '737-max-10' | 'a320';
+export type AircraftId = '737-max-10' | 'a320' | 'a318';
 export type SeatClass = 'business' | 'economy';
 /** `restricted`: only some people can have it, so it can't be picked. `keptEmpty`: nobody will sit there. */
 export type SeatStatus = 'available' | 'booked' | 'selected' | 'restricted' | 'keptEmpty';
 
-/** What the element takes in `data`. Everything is optional: a bare aircraft draws its usual cabin. */
+/**
+ * What the element takes in `data`. Everything is optional: a bare aircraft draws its real cabin, and each field replaces
+ * that part of it.
+ */
 export interface AircraftSeatMapPayload {
   chartType?: string;
   /** Title in the header. */
   name?: string;
   /** Text at the start of the line under the title, before the counts, such as the plane or the route. */
   subtitle?: string;
-  /** `737-max-10` (default) or `a320`; names such as "Airbus A320" work too. */
+  /**
+   * `737-max-10` (default), `a320` or `a318`; names such as "Airbus A320" work too. With another number of rows, its exit
+   * rows and missing seats would be out of place: the overwing exits then go by the number of rows, the others go.
+   */
   aircraft?: string;
-  /** Rows in business, 4 seats each (6 with six `businessLetters`). Left out: the aircraft's usual 4. 0: no business cabin. */
+  /** Rows in business, 4 seats each (6 with six `businessLetters`). Left out: the aircraft's usual 4, or 2 on the A318. 0: no business cabin. */
   businessRows?: number | string;
   /**
    * The seat letters in business, left to right. Four name the usual seats, e.g. `["A", "B", "E", "F"]`; six draw
@@ -51,17 +57,17 @@ export interface AircraftSeatMapPayload {
   /** Seats the plane does not have: a gap, left out of every count. The other seats keep their numbers. */
   removed?: string[];
   /**
-   * Row numbers with an overwing exit in front of them, e.g. `[15, 16]`; the wings follow. Left out: two, placed by the
-   * number of rows. `[]`: none.
+   * Row numbers with an overwing exit in front of them, e.g. `[15, 16]`; the wings follow. Left out: the aircraft's, or as
+   * many placed by the number of rows. `[]`: none.
    */
   overwingExits?: number[];
-  /** Row numbers with a full exit door in front of them, as long planes have behind the wing. Left out: none. */
+  /** Row numbers with a full exit door in front of them, as long planes have behind the wing. Left out: the aircraft's. */
   exitDoors?: number[];
-  /** The rooms ahead of the front doors, left and right. `null` leaves a side empty. Left out: a lavatory and a galley. */
+  /** The rooms ahead of the front doors, left and right. `null` leaves a side empty. Left out: the aircraft's. */
   front?: Array<SeatMapRoom | null>;
-  /** The rooms between the last row and the rear doors, left and right of the aisle. Left out: two lavatories. `[]`: none. */
+  /** The rooms between the last row and the rear doors, left and right of the aisle. Left out: the aircraft's. `[]`: none. */
   beforeRearDoors?: Array<SeatMapRoom | null>;
-  /** The rooms behind the rear doors, left to right, up to 4. Left out: a galley. */
+  /** The rooms behind the rear doors, left to right, up to 4. Left out: the aircraft's. */
   back?: Array<SeatMapRoom | null>;
 }
 
@@ -112,7 +118,7 @@ export interface SeatMapArtwork {
 }
 
 export interface SeatMapCabinPreset {
-  /** Rows the aircraft has in the design. */
+  /** Rows the real plane has. */
   rows: number;
   letters: string[];
   /** Left edge of each seat, in letter order. */
@@ -145,6 +151,8 @@ export interface SeatMapAircraft {
   };
   /** The rooms it has when the data does not say. */
   rooms: SeatMapRooms;
+  /** What goes with the rows in `cabins`, unless the data says otherwise. With other rows it would be out of place. */
+  usualCabin: { overwingExits: number[]; exitDoors: number[]; removed: string[] };
   /** Where the design has its rear doors: the tail moves from there. */
   design: { rearDoorY: number };
   /** Where the wings join the fuselage, front to back. */

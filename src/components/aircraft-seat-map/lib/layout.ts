@@ -44,7 +44,7 @@ function planRows(aircraft: SeatMapAircraft, rowCounts: Record<SeatClass, number
 
 /** The rows that have an exit in front of them, as the data lists them. */
 export interface SeatMapOpenings {
-  /** Left out: two, by the number of rows. */
+  /** Left out: as many as the aircraft has, by the number of rows. */
   overwingExits?: number[];
   exitDoors?: number[];
 }
@@ -65,7 +65,7 @@ export function rowsAheadOfExit({ exits: { usual } }: SeatMapAircraft, rows: num
 
 /**
  * Walks down the cabin from the nose: a row at a time, the room between cabins, and the exits in front of their rows.
- * Unless the data lists the exits, there are two in the aircraft's usual place, with one row between them.
+ * Unless they are listed, the overwing exits go in the aircraft's usual place, with one row between two.
  */
 function placeRows(aircraft: SeatMapAircraft, rows: PlannedRow[], { overwingExits, exitDoors = [] }: SeatMapOpenings): Placed {
   const { exits, cabins, cabinGap } = aircraft;
@@ -73,7 +73,7 @@ function placeRows(aircraft: SeatMapAircraft, rows: PlannedRow[], { overwingExit
   // In its usual place, an exit never takes the room between two cabins: it waits for the next row.
   const after = (i: number) => (i === boundary ? i + 1 : i);
   const first = after(Math.max(1, Math.round(rowsAheadOfExit(aircraft, rows.length))));
-  const usual = [first, after(first + 1)];
+  const usual = [first, after(first + 1)].slice(0, aircraft.usualCabin.overwingExits.length);
   const placed: Placed = { rowY: [], exitY: [], doorY: [], dividerY: null, end: 0 };
   let y = aircraft.firstRowY;
 

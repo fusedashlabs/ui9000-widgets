@@ -5,6 +5,12 @@ import type { SeatMapAircraft, SeatMapRooms, AircraftId } from './types.js';
 const BUSINESS = ['A', 'C', 'D', 'F'];
 const ECONOMY = ['A', 'B', 'C', 'D', 'E', 'F'];
 
+/**
+ * Seat pitch is the distance from one row to the next. This is 36 inches, Airbus's typical one in front. The design has
+ * the rows closer, on the Boeing as close as in economy: six seats a row then look like economy too.
+ */
+const BUSINESS_SEAT_PITCH = 27.8;
+
 /** The most common rooms, whichever the plane: Boeing draws its 737-800 this way, and Airbus its typical A320. */
 const ROOMS: SeatMapRooms = { front: ['lavatory', 'galley'], beforeRearDoors: ['lavatory', 'lavatory'], back: ['galley'] };
 
@@ -12,6 +18,7 @@ const ROOMS: SeatMapRooms = { front: ['lavatory', 'galley'], beforeRearDoors: ['
  * The two planes, measured from the design: with these rows, and its exits and rooms, the layout lands exactly on it.
  * Except the seats, which the design has about 2 to the left: here they are centred on `centerX`, as the row numbers are.
  * And the wings, which go where the real planes have them (Boeing's D6-38A004 and Airbus's AC A320, sections 2.2 and 2.7).
+ * And the business rows, which are as far apart as Airbus has them (section 2.4).
  */
 export const SEAT_MAP_AIRCRAFT: Record<AircraftId, SeatMapAircraft> = {
   '737-max-10': {
@@ -23,7 +30,7 @@ export const SEAT_MAP_AIRCRAFT: Record<AircraftId, SeatMapAircraft> = {
     firstRowY: 186.66,
     cabinGap: 22.04,
     cabins: {
-      business: { rows: 4, letters: BUSINESS, x: [552.52, 578.44, 609.56, 635.48], pitch: 20.741 },
+      business: { rows: 4, letters: BUSINESS, x: [552.52, 578.44, 609.56, 635.48], pitch: BUSINESS_SEAT_PITCH },
       economy: { rows: 27, letters: ECONOMY, x: [552.52, 565.48, 578.45, 609.55, 622.52, 635.48], pitch: 20.741 },
     },
     exits: { x: [550.35, 635.25], size: 14.26, gap: 16.85, center: 4.38, usual: { rows: 36, ahead: 16 } },
@@ -44,7 +51,7 @@ export const SEAT_MAP_AIRCRAFT: Record<AircraftId, SeatMapAircraft> = {
     firstRowY: 186.78,
     cabinGap: 19.23,
     cabins: {
-      business: { rows: 4, letters: BUSINESS, x: [549.73, 577.71, 611.29, 639.27], pitch: 24.022 },
+      business: { rows: 4, letters: BUSINESS, x: [549.73, 577.71, 611.29, 639.27], pitch: BUSINESS_SEAT_PITCH },
       economy: {
         rows: 25,
         letters: ECONOMY,

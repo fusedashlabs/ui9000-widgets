@@ -17,9 +17,13 @@ const boeing = SEAT_MAP_AIRCRAFT['737-max-10'];
 const airbus = SEAT_MAP_AIRCRAFT.a320;
 
 describe('seat map layout', () => {
-  it('lands on the design with the usual rows', () => {
+  it('lands on the design with the usual rows, at the spacing the design has them', () => {
+    const spaced = (aircraft: typeof boeing, pitch: number) => {
+      const { business, economy } = aircraft.cabins;
+      return { ...aircraft, cabins: { business: { ...business, pitch }, economy } };
+    };
     // the design's 737 has two rows between its overwing exits, real ones have one
-    const b = layoutSeatMap(boeing, { business: 4, economy: 27 }, {}, { overwingExits: [17, 19] });
+    const b = layoutSeatMap(spaced(boeing, 20.741), { business: 4, economy: 27 }, {}, { overwingExits: [17, 19] });
     expect([b.tailShift, b.height]).toEqual([0, 1200]);
     expect(b.rows.map((r) => r.number)).toEqual(Array.from({ length: 31 }, (_, i) => i + 1));
     // positions read off the 737 export
@@ -31,7 +35,7 @@ describe('seat map layout', () => {
 
     // the design's A320 has nothing between its last row and the rear doors
     const rooms = { ...airbus.rooms, beforeRearDoors: [] };
-    const a = layoutSeatMap({ ...airbus, rooms }, { business: 4, economy: 25 });
+    const a = layoutSeatMap({ ...spaced(airbus, 24.022), rooms }, { business: 4, economy: 25 });
     expect(a.tailShift).toBe(0);
     // positions read off the A320 export
     expect(a.rows[4].y).toBeCloseTo(302.09, 1);

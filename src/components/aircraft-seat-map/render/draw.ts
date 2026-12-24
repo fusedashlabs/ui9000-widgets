@@ -2,6 +2,8 @@ import { nothing, svg } from 'lit';
 
 import { placeParts, SEAT_WIDTH, type AircraftSeatMapModel, type SeatMapRow, type SeatMapSeat, type SeatStatus } from '../lib/index.js';
 import type { SeatMapCabinEnd, SeatMapShape } from '../lib/types.js';
+import { engineStep } from '../../../motion/tag.js';
+import { DUR, STAGGER } from '../../../motion/tokens.js';
 
 const shapes = (list: SeatMapShape[], place: (d: string) => string = (d) => d) =>
   list.map(({ className, d }) => svg`<path class=${className} d=${place(d)}></path>`);
@@ -55,9 +57,26 @@ export interface SeatControls {
   describe: (seat: SeatMapSeat) => string;
 }
 
-function seatRow(row: SeatMapRow, index: number, centerX: number, controls: SeatControls | null) {
-  return svg`<g class="row" data-m="cell" data-m-i=${index}>
-    <text class="row-number" x=${centerX} y=${row.y + 9.5}>${row.number}</text>
+/** Where the cabin floor starts, about the same on both planes. */
+const FLOOR_TOP = 100;
+
+/**
+ * The plane arrives closed, then opens from nose to tail: the cabin is a `link` wiped in from the top (motion/engine.ts),
+ * and each row of seats comes in as the edge passes it. Returns when that is for a row, in ms from the start of the wipe,
+ * less the engine's own step from row to row.
+ */
+function rowDelay(model: AircraftSeatMapModel, row: SeatMapRow, index: number): number {
+  const { aircraft, layout } = model;
+  const share = (row.y - FLOOR_TOP) / (aircraft.tailStart + layout.tailShift - FLOOR_TOP);
+  // The edge is soft over 22% of the way, and slows down as EASE.draw does (close to a cubic).
+  const done = Math.min(1, Math.max(0, (share + 0.11) / 1.22));
+  const at = DUR.link * (1 - Math.cbrt(1 - done));
+  return Math.round(at - index * engineStep(layout.rows.length, STAGGER.cell, 620));
+}
+
+function seatRow(model: AircraftSeatMapModel, row: SeatMapRow, index: number, controls: SeatControls | null) {
+  return svg`<g class="row" data-m="cell" data-m-i=${index} data-m-d=${rowDelay(model, row, index)}>
+    <text class="row-number" x=${model.aircraft.centerX} y=${row.y + 9.5}>${row.number}</text>
     ${row.seats.map(
       (seat) => svg`<g
         class=${seatClass(seat.status)}
@@ -96,12 +115,14 @@ export function drawSeatMap(model: AircraftSeatMapModel, label: string, controls
     <path class="body line" d=${place.fuselage(art.fuselage)}></path>
     ${shapes(art.cockpit)}
     ${shapes(art.fin, place.tail)}
-    <path class="floor" d=${place.floor(art.floor)}></path>
-    ${cabinEnd(art.front)}
-    <g transform=${down(layout.tailShift)}>${cabinEnd(art.aft)}</g>
-    ${divider(model)}
-    ${layout.letters.map((letter) => svg`<text class="letter" x=${letter.x} y=${letter.y}>${letter.text}</text>`)}
-    ${layout.exits.map((y) => overwingExit(model, y))}
-    ${layout.rows.map((row, i) => seatRow(row, i, aircraft.centerX, controls))}
+    <g data-m="link" data-m-o="top" data-m-d="0">
+      <path class="floor" d=${place.floor(art.floor)}></path>
+      ${cabinEnd(art.front)}
+      <g transform=${down(layout.tailShift)}>${cabinEnd(art.aft)}</g>
+      ${divider(model)}
+      ${layout.letters.map((letter) => svg`<text class="letter" x=${letter.x} y=${letter.y}>${letter.text}</text>`)}
+      ${layout.exits.map((y) => overwingExit(model, y))}
+    </g>
+    ${layout.rows.map((row, i) => seatRow(model, row, i, controls))}
   </g></svg>`;
 }

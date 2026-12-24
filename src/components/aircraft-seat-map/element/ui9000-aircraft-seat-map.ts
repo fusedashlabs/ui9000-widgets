@@ -60,6 +60,10 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 export class Ui9000AircraftSeatMap extends Ui9000ChartElement {
   static override styles = [chartShellStyles, zoomControlsStyles, seatMapStyles];
 
+  /** Text before the counts under the title, over the data's `subtitle` as `chart-title` is over its `name`. */
+  @property({ type: String, attribute: 'chart-subtitle' })
+  chartSubtitle = '';
+
   @property({ converter: flagConverter, attribute: 'show-legend' })
   showLegend = true;
 
@@ -215,12 +219,13 @@ export class Ui9000AircraftSeatMap extends Ui9000ChartElement {
   }
 
   /**
-   * "178 seats · 8 booked". No plane: its rows and exits may be another one's than the aircraft it is drawn from, so only
-   * the data can name it, in the title.
+   * "Boston to Miami · 178 seats · 8 booked": the host's own text first. The plane is not added: its rows and exits may be
+   * another one's than the aircraft it is drawn from, so only the host can name it.
    */
   private summary(): string {
-    const { counts, layout, maxSelected, requestedRows, raised } = this._model;
-    const line = [
+    const { counts, layout, maxSelected, requestedRows, raised, subtitle } = this._model;
+    return [
+      this.chartSubtitle.trim() || subtitle,
       plural(counts.total, 'seat'),
       requestedRows > layout.rows.length ? `showing ${layout.rows.length} of ${requestedRows} rows` : '',
       raised ? `at least ${MIN_ROWS} rows` : '',
@@ -233,7 +238,6 @@ export class Ui9000AircraftSeatMap extends Ui9000ChartElement {
     ]
       .filter(Boolean)
       .join(' · ');
-    return line.charAt(0).toUpperCase() + line.slice(1);
   }
 
   /**

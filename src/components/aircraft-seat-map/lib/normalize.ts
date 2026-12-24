@@ -126,6 +126,7 @@ export function normalizeAircraftSeatMap(input: unknown, picked?: ReadonlySet<st
   return {
     empty: !isRecord(input),
     title: text(payload.name),
+    subtitle: text(payload.subtitle),
     aircraft,
     layout,
     counts: {

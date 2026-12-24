@@ -8,6 +8,8 @@ export interface AircraftSeatMapPayload {
   chartType?: string;
   /** Title in the header. */
   name?: string;
+  /** Text at the start of the line under the title, before the counts, such as the plane or the route. */
+  subtitle?: string;
   /** `737-max-10` (default) or `a320`; names such as "Airbus A320" work too. */
   aircraft?: string;
   /** Rows in business, 4 seats each (6 with six `businessLetters`). Left out: the aircraft's usual 4. 0: no business cabin. */
@@ -198,6 +200,7 @@ export interface SeatMapLayout {
 export interface AircraftSeatMapModel {
   empty: boolean;
   title: string;
+  subtitle: string;
   aircraft: SeatMapAircraft;
   layout: SeatMapLayout;
   /** Seats in each class, and by status. */

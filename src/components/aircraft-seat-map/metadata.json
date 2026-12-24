@@ -22,7 +22,8 @@
         "type": "object",
         "properties": {
           "chartType": { "const": "aircraftSeatMap" },
-          "name": { "type": "string", "description": "Title in the header, such as the flight. Left out: the aircraft's name. A title that names another plane by the same maker, such as Airbus A318, replaces the aircraft's name in the line under it too." },
+          "name": { "type": "string", "description": "Title in the header, such as the flight. Left out: the aircraft's name, so give one to a plane with other rows, such as Airbus A318." },
+          "subtitle": { "type": "string", "description": "Text at the start of the line under the title, before the counts, such as the plane or the route. Left out: only the counts." },
           "aircraft": { "enum": ["737-max-10", "a320"], "default": "737-max-10" },
           "businessRows": {
             "type": "integer",
@@ -40,7 +41,7 @@
           "blockMiddleBusinessSeats": {
             "type": "boolean",
             "default": true,
-            "description": "With six businessLetters: the middle seats in business are kept empty, as airlines do: drawn as an outline, apart from restricted seats, and never selected. false opens them for sale."
+            "description": "With six businessLetters: the middle seats in business are kept empty, as airlines do: drawn as an outline, apart from restricted and booked seats, and never selected. false opens them for sale."
           },
           "economyRows": {
             "type": "integer",
@@ -71,7 +72,7 @@
           "keptEmpty": {
             "type": "array",
             "items": { "type": "string" },
-            "description": "Seats nobody will sit in, such as a middle seat sold as extra room or a broken one: drawn as an outline, counted in the total. Added to the ones blockMiddleBusinessSeats keeps empty."
+            "description": "Seats nobody will sit in, such as a middle seat sold as extra room or a broken one: drawn as an outline, counted in the total. Added to the ones blockMiddleBusinessSeats keeps empty. One that is in booked as well shows as booked."
           },
           "accessible": {
             "type": "array",
@@ -113,6 +114,7 @@
           }
         }
       },
+      "chartSubtitle": { "type": "string", "description": "Overrides the data's subtitle." },
       "showLegend": { "type": "boolean", "default": true },
       "showTooltip": { "type": "boolean", "default": true },
       "selectable": { "type": "boolean", "default": true, "description": "Clicking a free seat selects it or lets it go; each click sends one ui9000-select with id, seatClass, selected and seats (all selected)." },

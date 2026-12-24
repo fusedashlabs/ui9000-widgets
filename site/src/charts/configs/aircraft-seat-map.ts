@@ -18,6 +18,9 @@ function limitNotice(limit: number, seats: number): string {
   return limit < 1 ? 'No selection limit' : '';
 }
 
+/** There is always a title to hide: without a name in the data, the aircraft's. */
+const [titleControl, showHeaderControl] = headerControls(() => 'aircraft', 'Empty: the name in the data, or else the aircraft’s.');
+
 const aircraftSeatMap: ChartConfig = {
   id: 'aircraft-seat-map',
   title: 'Aircraft seat map',
@@ -128,11 +131,19 @@ const aircraftSeatMap: ChartConfig = {
     { property: 'showLegend', type: 'boolean', default: true, group: 'Display', description: 'What the marks and seat colours mean.', falseAttribute: true },
     { property: 'showTooltip', type: 'boolean', default: true, group: 'Display', description: 'The seat, its class and its status when hovering it.', falseAttribute: true },
     { property: 'showZoom', type: 'boolean', default: true, group: 'Display', description: 'Buttons to zoom in, out and back. Zoomed in, drag to pan or scroll to move along the plane; Ctrl or Cmd with the wheel, a pinch and a double click zoom too.', falseAttribute: true },
-    // there is always a title to hide: without a name in the data, the aircraft's
-    ...headerControls(() => 'aircraft', 'Empty: the name in the data, or else the aircraft’s.'),
+    titleControl,
+    {
+      property: 'chartSubtitle',
+      type: 'string',
+      default: '',
+      group: 'Header',
+      description: 'Text under the title, before the counts, such as the plane or the route. Empty: the subtitle in the data, if it has one.',
+    },
+    showHeaderControl,
   ],
   dataFields: {
     name: 'Title in the header when chart-title is not set. Neither: the aircraft’s name, so give one to a plane of your own, such as Airbus A318.',
+    subtitle: 'Text at the start of the line under the title, before the counts, when chart-subtitle is not set. Absent: only the counts.',
     aircraft: '737-max-10 or a320.',
     businessRows: 'Rows in business, 4 seats each, or 6 with six businessLetters. Absent: 4.',
     businessLetters: 'The seat letters in business, left to right, used in the lists of seats too. Four, such as A, B, E, F, rename the usual seats; six draw six seats a row, as in economy. Absent: A, C, D, F.',

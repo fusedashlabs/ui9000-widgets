@@ -67,6 +67,20 @@ describe('ui9000-aircraft-seat-map', () => {
     expect(texts(await mount(short, off))).toEqual(['', line, 'Seat map: 98 seats']);
   });
 
+  it('starts the line under the title with the subtitle, from the attribute or the data', async () => {
+    const line = async (data: object, attrs = {}) => {
+      const root = await mount({ economyRows: 11, booked: ['4C'], ...data }, attrs);
+      expect(root.querySelector('.plane')?.getAttribute('aria-label')).toContain(root.querySelector('.widget-subtitle')!.textContent!.trim());
+      return root.querySelector('.widget-subtitle')?.textContent?.trim();
+    };
+    const counts = '82 seats · 1 booked · 0 of 1 selected';
+    expect(await line({ subtitle: ' to Boston ' })).toBe(`to Boston · ${counts}`);
+    expect(await line({ subtitle: 'to Boston' }, { 'chart-subtitle': 'Gate B12', 'show-header': 'false' })).toBe(`Gate B12 · ${counts}`);
+    expect(await line({ subtitle: 'to Boston' }, { 'chart-subtitle': '' })).toBe(`to Boston · ${counts}`);
+    for (const subtitle of [undefined, '', '  ', 7, ['x']]) expect(await line({ subtitle })).toContain(counts);
+    expect(await line({ subtitle: null })).toBe(counts);
+  });
+
   it('has a legend, off with show-legend="false"', async () => {
     expect((await mount({})).querySelectorAll('.legend li')).toHaveLength(6);
     expect((await mount({}, { 'show-legend': 'false' })).querySelector('.legend')).toBeNull();

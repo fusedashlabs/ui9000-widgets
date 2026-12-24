@@ -16,6 +16,12 @@ export const seatMapStyles = css`
     --toggle-shadow: 0 2px 4px 0 #141c2c0f, 0 4px 8px 2px #141c2c0f;
   }
 
+  /* A long subtitle takes a second line: cut short, it would hide the counts after it. */
+  .widget-heading > .widget-subtitle {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .widget-body {
     position: relative;
     display: flex;

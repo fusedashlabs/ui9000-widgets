@@ -1,0 +1,41 @@
+export {
+  Ui9000DentalChart,
+  registerDentalChart,
+  type DentalToothSelectDetail,
+  type DentalViewChangeDetail,
+} from './element/ui9000-dental-chart.js';
+export {
+  DENTAL_COLORS,
+  layoutArch,
+  layoutFront,
+  renderArchSvg,
+  renderFrontSvg,
+  type ArchLayout,
+  type DentalSvgHandlers,
+  type FrontLayout,
+} from './render/index.js';
+export {
+  DENTAL_STATUS_PALETTE,
+  detectNumbering,
+  fdiToPalmer,
+  fdiToUniversal,
+  formatRestoration,
+  formatSites,
+  normalizeDentalData,
+  palmerToFdi,
+  parseTooth,
+  toothName,
+  universalToFdi,
+  type DentalFusePayload,
+  type DentalGraphPayload,
+  type DentalInput,
+  type DentalModel,
+  type DentalNumbering,
+  type DentalRestoration,
+  type DentalSites,
+  type DentalStatus,
+  type DentalToothDatum,
+  type DentalToothInput,
+  type DentalView,
+} from './lib/index.js';
+export { default as dentalChartMetadata } from './metadata.json';

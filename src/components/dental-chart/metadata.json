@@ -1,0 +1,297 @@
+{
+  "id": "dental-chart",
+  "tag": "ui9000-dental-chart",
+  "title": "Dental Chart",
+  "description": "Tooth map in SVG: the 32 permanent teeth from the front (crowns, roots and biting surfaces, grouped Molar / Premolar / Canine / Incisors) or both arches from above. Each tooth carries a status colour, a ceramic or metal crown, an implant or a gap; probing depth and gingival margin draw as lines with the pockets between them filled. FDI, Universal or Palmer numbering. Click selects a tooth. Figma 4236:48531.",
+  "chartTypeKeys": [
+    "dentalChart",
+    "teethChart",
+    "toothChart"
+  ],
+  "source": "figma:4236-48531",
+  "stack": "lit",
+  "lazyImport": "@ui9000/widgets/lazy/dental-chart",
+  "entry": "@ui9000/widgets/dental-chart",
+  "usageConditions": {
+    "host": "mcp-chat",
+    "mapsExcluded": true,
+    "needs": "One row per tooth, keyed by its number.",
+    "notFor_general": "Only for teeth: per-tooth status, restorations or periodontal measurements."
+  },
+  "allowedActions": [
+    "hover",
+    "select",
+    "resize"
+  ],
+  "propsSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "data": {
+        "oneOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "tooth"
+              ],
+              "properties": {
+                "tooth": {
+                  "oneOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "status": {
+                  "type": "string"
+                },
+                "restoration": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "ceramic-crown",
+                    "metal-crown",
+                    "implant"
+                  ]
+                },
+                "missing": {
+                  "type": "boolean"
+                },
+                "probingDepth": {
+                  "oneOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 1,
+                      "maxItems": 3
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "gingivalMargin": {
+                  "oneOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "minItems": 1,
+                      "maxItems": 3
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "teeth"
+            ],
+            "properties": {
+              "numbering": {
+                "type": "string",
+                "enum": [
+                  "fdi",
+                  "universal",
+                  "palmer"
+                ]
+              },
+              "statuses": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "color": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "teeth": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "tooth"
+                  ],
+                  "properties": {
+                    "tooth": {
+                      "oneOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "restoration": {
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "ceramic-crown",
+                        "metal-crown",
+                        "implant"
+                      ]
+                    },
+                    "missing": {
+                      "type": "boolean"
+                    },
+                    "probingDepth": {
+                      "oneOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "number"
+                          },
+                          "minItems": 1,
+                          "maxItems": 3
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "gingivalMargin": {
+                      "oneOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "number"
+                          },
+                          "minItems": 1,
+                          "maxItems": 3
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "note": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "data"
+            ],
+            "properties": {
+              "arrangeBy": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "numbering": {
+                "type": "string",
+                "enum": [
+                  "fdi",
+                  "universal",
+                  "palmer"
+                ]
+              },
+              "statuses": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "color": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "view": {
+        "type": "string",
+        "enum": [
+          "front",
+          "arch"
+        ]
+      },
+      "numbering": {
+        "type": "string",
+        "enum": [
+          "fdi",
+          "universal",
+          "palmer"
+        ]
+      },
+      "selectedTooth": {
+        "type": "string"
+      },
+      "showTooltip": {
+        "type": "boolean"
+      },
+      "showLegend": {
+        "type": "boolean"
+      },
+      "showToolbar": {
+        "type": "boolean"
+      }
+    }
+  }
+}

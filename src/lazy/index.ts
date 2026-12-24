@@ -18,6 +18,7 @@ export type ChartKind =
   | 'sankey-chart'
   | 'flow-sankey-chart'
   | 'advanced-sankey-chart'
+  | 'dental-chart'
   | 'chord-flow-chart'
   | 'chord-network-chart'
   | 'arc-diagram-chart'
@@ -145,6 +146,10 @@ const loaders: Record<ChartKind, () => Promise<LazyChartModule>> = {
   'advanced-sankey-chart': async () => {
     const mod = await import('../components/advanced-sankey-chart/index.js');
     return { register: mod.registerAdvancedSankeyChart };
+  },
+  'dental-chart': async () => {
+    const mod = await import('../components/dental-chart/index.js');
+    return { register: mod.registerDentalChart };
   },
   'flow-sankey-chart': async () => {
     const mod = await import('../components/flow-sankey-chart/index.js');
@@ -435,6 +440,10 @@ export async function loadSankeyChart(): Promise<LazyChartModule> {
 
 export async function loadAdvancedSankeyChart(): Promise<LazyChartModule> {
   return loadChart('advanced-sankey-chart');
+}
+
+export async function loadDentalChart(): Promise<LazyChartModule> {
+  return loadChart('dental-chart');
 }
 
 export async function loadFlowSankeyChart(): Promise<LazyChartModule> {

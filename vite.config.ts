@@ -65,6 +65,7 @@ const entries = {
     __dirname,
     'src/components/advanced-sankey-chart/index.ts',
   ),
+  'components/dental-chart/index': resolve(__dirname, 'src/components/dental-chart/index.ts'),
   'components/flow-sankey-chart/index': resolve(
     __dirname,
     'src/components/flow-sankey-chart/index.ts',
@@ -226,6 +227,7 @@ const entries = {
     __dirname,
     'src/lazy/advanced-sankey-chart.ts',
   ),
+  'lazy/dental-chart': resolve(__dirname, 'src/lazy/dental-chart.ts'),
   'lazy/flow-sankey-chart': resolve(
     __dirname,
     'src/lazy/flow-sankey-chart.ts',

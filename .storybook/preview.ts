@@ -84,6 +84,7 @@ const preview: Preview = {
           'Change',
           ['Dot Strip'],
           'Spatial',
+          'Anatomy',
           'Graph',
           'Headline',
           ['KPIs', 'Status gauge'],

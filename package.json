@@ -104,6 +104,10 @@
       "types": "./dist/components/advanced-sankey-chart/index.d.ts",
       "import": "./dist/components/advanced-sankey-chart/index.js"
     },
+    "./dental-chart": {
+      "types": "./dist/components/dental-chart/index.d.ts",
+      "import": "./dist/components/dental-chart/index.js"
+    },
     "./flow-sankey-chart": {
       "types": "./dist/components/flow-sankey-chart/index.d.ts",
       "import": "./dist/components/flow-sankey-chart/index.js"
@@ -327,6 +331,10 @@
     "./lazy/advanced-sankey-chart": {
       "types": "./dist/lazy/advanced-sankey-chart.d.ts",
       "import": "./dist/lazy/advanced-sankey-chart.js"
+    },
+    "./lazy/dental-chart": {
+      "types": "./dist/lazy/dental-chart.d.ts",
+      "import": "./dist/lazy/dental-chart.js"
     },
     "./lazy/flow-sankey-chart": {
       "types": "./dist/lazy/flow-sankey-chart.d.ts",

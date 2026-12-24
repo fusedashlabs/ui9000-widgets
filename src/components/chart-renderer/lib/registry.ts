@@ -35,6 +35,7 @@ import radarMeta from '../../radar-chart/metadata.json';
 import radialBarMeta from '../../radial-bar-chart/metadata.json';
 import sankeyMeta from '../../sankey-chart/metadata.json';
 import advancedSankeyMeta from '../../advanced-sankey-chart/metadata.json';
+import dentalMeta from '../../dental-chart/metadata.json';
 import flowSankeyMeta from '../../flow-sankey-chart/metadata.json';
 import chordFlowMeta from '../../chord-flow-chart/metadata.json';
 import chordNetworkMeta from '../../chord-network-chart/metadata.json';
@@ -110,6 +111,7 @@ const METADATA: ChartMetadataLike[] = [
   sankeyMeta,
   flowSankeyMeta,
   advancedSankeyMeta,
+  dentalMeta,
   chordFlowMeta,
   chordNetworkMeta,
   arcDiagramMeta,

@@ -21,6 +21,7 @@ export {
   loadSankeyChart,
   loadFlowSankeyChart,
   loadAdvancedSankeyChart,
+  loadDentalChart,
   loadChordFlowChart,
   loadChordNetworkChart,
   loadArcDiagramChart,
@@ -129,6 +130,7 @@ import {
   registerAdvancedSankeyChart,
   Ui9000AdvancedSankeyChart,
 } from './components/advanced-sankey-chart/index.js';
+import { registerDentalChart, Ui9000DentalChart } from './components/dental-chart/index.js';
 import {
   registerChordFlowChart,
   Ui9000ChordFlowChart,
@@ -348,6 +350,8 @@ export {
   registerFlowSankeyChart,
   Ui9000AdvancedSankeyChart,
   registerAdvancedSankeyChart,
+  Ui9000DentalChart,
+  registerDentalChart,
   Ui9000ChordFlowChart,
   registerChordFlowChart,
   Ui9000ChordNetworkChart,
@@ -471,6 +475,7 @@ export function registerAllCharts(): void {
   registerSankeyChart();
   registerFlowSankeyChart();
   registerAdvancedSankeyChart();
+  registerDentalChart();
   registerChordFlowChart();
   registerChordNetworkChart();
   registerArcDiagramChart();
@@ -721,6 +726,20 @@ export {
   type AdvancedSankeyNodeDatum,
   advancedSankeyChartMetadata,
 } from './components/advanced-sankey-chart/index.js';
+
+export {
+  normalizeDentalData,
+  layoutFront as layoutDentalFront,
+  layoutArch as layoutDentalArch,
+  type DentalInput,
+  type DentalModel,
+  type DentalNumbering,
+  type DentalToothDatum,
+  type DentalToothInput,
+  type DentalToothSelectDetail,
+  type DentalView,
+  dentalChartMetadata,
+} from './components/dental-chart/index.js';
 
 export {
   normalizeChordFlowData,

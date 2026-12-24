@@ -23,7 +23,7 @@ describe('ui9000-aircraft-seat-map', () => {
     expect(root.querySelectorAll('.overwing-exit')).toHaveLength(2);
     expect(root.querySelector('.widget-title')?.textContent).toContain('Flight 1204');
     expect(root.querySelector('.plane')?.getAttribute('aria-label')).toBe(
-      'Seat map: Airbus A320 · 163 seats · 2 booked · 1 of 1 selected. 16 business, 147 economy.',
+      'Seat map: Flight 1204 · 163 seats · 2 booked · 1 of 1 selected. 16 business, 147 economy.',
     );
   });
 
@@ -51,15 +51,20 @@ describe('ui9000-aircraft-seat-map', () => {
     expect(drawn(await mount({ overwingExits: [], front: [], beforeRearDoors: [], back: [] }))).toEqual([0, 0, 0, 0]);
   });
 
-  it('names the plane once: in the title when that names one, else under it', async () => {
-    const header = (root: ShadowRoot) => root.querySelector('.widget-subtitle')?.textContent?.trim();
-    const label = (root: ShadowRoot) => root.querySelector('.plane')?.getAttribute('aria-label');
-    const short = await mount({ name: 'Airbus A318', aircraft: 'a320', businessRows: 2, economyRows: 15 });
-    expect(header(short)).toBe('98 seats · 0 of 1 selected');
-    expect(label(short)).toContain('Seat map: Airbus A318 · 98 seats');
-    const flight = await mount({ name: 'Flight 1204', aircraft: 'a320' });
-    expect(header(flight)).toBe('Airbus A320 · 166 seats · 0 of 1 selected');
-    expect(label(flight)).toContain('Seat map: Airbus A320 · 166 seats');
+  it('names the plane only in the title, and reads out the name the data gives it', async () => {
+    const texts = (root: ShadowRoot) => [
+      root.querySelector('.widget-title')?.textContent?.trim() ?? '',
+      root.querySelector('.widget-subtitle')?.textContent?.trim(),
+      root.querySelector('.plane')?.getAttribute('aria-label')?.split(' · 0 of')[0],
+    ];
+    const short = { aircraft: 'a320', businessRows: 2, economyRows: 15 };
+    const line = '98 seats · 0 of 1 selected';
+    const off = { 'show-header': 'false' };
+    expect(texts(await mount({ ...short, name: 'Airbus A318' }))).toEqual(['Airbus A318', line, 'Seat map: Airbus A318 · 98 seats']);
+    expect(texts(await mount({ ...short, name: 'Flight 1204' }))).toEqual(['Flight 1204', line, 'Seat map: Flight 1204 · 98 seats']);
+    expect(texts(await mount({ ...short, name: 'Airbus A318' }, off))).toEqual(['', line, 'Seat map: Airbus A318 · 98 seats']);
+    expect(texts(await mount(short, { ...off, 'chart-title': 'Airbus A318' }))).toEqual(['', line, 'Seat map: Airbus A318 · 98 seats']);
+    expect(texts(await mount(short, off))).toEqual(['', line, 'Seat map: 98 seats']);
   });
 
   it('has a legend, off with show-legend="false"', async () => {

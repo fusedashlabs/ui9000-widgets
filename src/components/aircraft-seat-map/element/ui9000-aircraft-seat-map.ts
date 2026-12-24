@@ -9,6 +9,7 @@ import { subscribeHostTheme } from '../../../element/theme-watch.js';
 import { chartShellStyles, Ui9000ChartElement } from '../../../element/ui9000-chart-base.js';
 import { renderZoomButtons, zoomControlsStyles } from '../../../element/zoom-controls.js';
 import { parseJsonAttr } from '../../../utils/chart-helpers.js';
+import { resolveHeaderTitle } from '../../../utils/chart-shell.js';
 import {
   GALLEY_ICON,
   isForSale,
@@ -213,17 +214,13 @@ export class Ui9000AircraftSeatMap extends Ui9000ChartElement {
     return super.headerTitle() || (this._model.empty ? '' : this._model.aircraft.label);
   }
 
-  /** The title when it names a plane by the same maker, such as "Airbus A318" for a short A320; the aircraft otherwise. */
-  private planeName(title: string): string {
-    const { label } = this._model.aircraft;
-    return title.includes(label.split(' ')[0]) ? title : label;
-  }
-
-  /** "Boeing 737 MAX 10 · 178 seats · 8 booked"; without the plane when the title names it already. */
-  private summary(plane = ''): string {
+  /**
+   * "178 seats · 8 booked". No plane: its rows and exits may be another one's than the aircraft it is drawn from, so only
+   * the data can name it, in the title.
+   */
+  private summary(): string {
     const { counts, layout, maxSelected, requestedRows, raised } = this._model;
     const line = [
-      plane,
       plural(counts.total, 'seat'),
       requestedRows > layout.rows.length ? `showing ${layout.rows.length} of ${requestedRows} rows` : '',
       raised ? `at least ${MIN_ROWS} rows` : '',
@@ -363,12 +360,13 @@ export class Ui9000AircraftSeatMap extends Ui9000ChartElement {
   override render() {
     const title = this.headerTitle();
     const { empty, counts } = this._model;
-    const plane = this.planeName(title);
+    // Read out with the header off too.
+    const name = resolveHeaderTitle(this.chartTitle, this.dataJson, true);
     const legendSpace = this.showLegend && !this._legendBeside ? this._legendHeight + LEGEND_MARGIN : 0;
     const colors = seatMapPalette(this.themeMode(), readThemeFromElement(this), this.styleId());
     return html`
       <div class="widget-shell" part="shell" style=${styleMap(colors)}>
-        ${this.renderShellHeader(title, { subtitle: empty ? undefined : this.summary(plane === title ? '' : plane) })}
+        ${this.renderShellHeader(title, { subtitle: empty ? undefined : this.summary() })}
         ${empty
           ? html`<div class="empty" part="empty">${dsText('No data', { size: 'md' })}</div>`
           : html`<div
@@ -379,7 +377,7 @@ export class Ui9000AircraftSeatMap extends Ui9000ChartElement {
               @pointermove=${this.onPointerMove} @pointerleave=${() => this.closeTooltip()}>
               ${drawSeatMap(
                 this._model,
-                `Seat map: ${this.summary(plane)}. ${counts.business} business, ${counts.economy} economy.`,
+                `Seat map: ${name ? `${name} · ` : ''}${this.summary()}. ${counts.business} business, ${counts.economy} economy.`,
                 this.selectable
                   ? {
                       tabStop: this._tabStop,

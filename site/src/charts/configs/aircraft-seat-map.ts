@@ -131,7 +131,7 @@ const aircraftSeatMap: ChartConfig = {
     ...HEADER_CONTROLS,
   ],
   dataFields: {
-    name: 'Title in the header when chart-title is not set. Neither: the aircraft’s name. Naming another plane by the same maker, such as Airbus A318, leaves the aircraft out of the line under it.',
+    name: 'Title in the header when chart-title is not set. Neither: the aircraft’s name, so give one to a plane of your own, such as Airbus A318.',
     aircraft: '737-max-10 or a320.',
     businessRows: 'Rows in business, 4 seats each, or 6 with six businessLetters. Absent: 4.',
     businessLetters: 'The seat letters in business, left to right, used in the lists of seats too. Four, such as A, B, E, F, rename the usual seats; six draw six seats a row, as in economy. Absent: A, C, D, F.',

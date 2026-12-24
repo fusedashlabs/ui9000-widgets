@@ -1,6 +1,9 @@
 /* Chart page: centre column (title, chart, then the sections' accordion) and the right column (settings, code). */
 
 .chart-layout {
+  --aside-top: calc(var(--site-topbar-offset) + var(--site-space-6));
+  /* The window's height below the header, with a margin above and below. */
+  --window-room: calc(100vh - var(--aside-top) - var(--site-space-4));
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
   grid-template-areas:
@@ -142,6 +145,22 @@
 
 .chart-stage.is-auto-height > * {
   height: auto;
+}
+
+/*
+ * A tall chart's stage (stageHeight: 'fit'): as tall as its content, but no taller than the right column, so all of it
+ * can be on the screen, under the header. In a window lower than about 770px the page scrolls instead: with less than
+ * 656px, the seat map's legend would drop under the plane and leave little of it. A grid, as its row gives the chart a
+ * height to fill once the limit applies.
+ */
+.chart-stage.is-fit {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  max-height: max(var(--window-room), 656px);
+}
+
+.chart-stage.is-fit > * {
+  height: 100%;
 }
 
 /* When to use */
@@ -312,7 +331,6 @@
  * and Settings keeps at least 180px.
  */
 .chart-aside {
-  --aside-top: calc(var(--site-topbar-offset) + var(--site-space-6));
   grid-area: aside;
   align-self: start;
   position: sticky;
@@ -320,7 +338,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--site-space-4);
-  height: calc(100vh - var(--aside-top) - var(--site-space-4));
+  height: var(--window-room);
   min-width: 0;
 }
 

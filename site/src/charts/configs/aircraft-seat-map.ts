@@ -25,7 +25,7 @@ const aircraftSeatMap: ChartConfig = {
   description: 'A plane’s cabin from above, laid out from its rows, with each seat available, booked or selected.',
   tag: 'ui9000-aircraft-seat-map',
   keywords: ['airplane', 'aircraft', 'plane', 'cabin', 'flight', 'boeing', 'airbus', 'seating'],
-  stageHeight: 'auto',
+  stageHeight: 'fit',
   load: async () => {
     const [{ registerAircraftSeatMap }, { seatsToPick, withLetters, withRows }] = await Promise.all([
       import('../../../../src/components/aircraft-seat-map/element/ui9000-aircraft-seat-map.js'),

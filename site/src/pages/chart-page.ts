@@ -101,7 +101,7 @@ export class SiteChartPage extends LightElement {
 
   /**
    * The stage's size (chart-page.css): a chart that needs more room than the usual height sets its own (`stageHeight`),
-   * a card its width (`stageWidth`) and `auto` height; a preset can override both.
+   * a card its width (`stageWidth`) and `auto` height, a tall one `fit`; a preset can override both.
    */
   private get stage(): { className: string; style: string } {
     const preset = this.config.presets.find((p) => p.id === this.chartState?.presetId) ?? this.config.presets[0];
@@ -114,6 +114,7 @@ export class SiteChartPage extends LightElement {
       style.push(`--stage-chart-width: ${width}px`);
     }
     if (height === 'auto') classes.push('is-auto-height');
+    else if (height === 'fit') classes.push('is-auto-height', 'is-fit');
     else if (height) style.push(`--stage-chart-height: ${height}px`);
     return { className: classes.join(' '), style: style.join('; ') };
   }

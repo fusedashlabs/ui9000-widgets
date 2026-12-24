@@ -23,9 +23,9 @@ export interface ChartConfig {
   keywords: string[];
   /**
    * The chart's height in px, for a chart that needs more room than the usual 420, or `auto`: as tall as its content
-   * (a card). A preset can set its own.
+   * (a card). `fit`: as `auto`, but never taller than the window has room for under the header. A preset can set its own.
    */
-  stageHeight?: number | 'auto';
+  stageHeight?: number | 'auto' | 'fit';
   /** The chart's width in px, for a card drawn at a set width: the stage shrinks to it, centred. A preset can set its own. */
   stageWidth?: number;
   /**
@@ -88,7 +88,7 @@ export interface PresetConfig {
   /** Settings the preset starts from; the rest stay at the control defaults. */
   values?: ControlValues;
   /** The stage's size for this preset's data, over the config's (a KPI grid needs more height than one KPI). */
-  stageHeight?: number | 'auto';
+  stageHeight?: number | 'auto' | 'fit';
   stageWidth?: number;
 }
 

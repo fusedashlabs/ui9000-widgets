@@ -23,9 +23,9 @@ export interface ChartConfig {
   keywords: string[];
   /**
    * The chart's height in px, for a chart that needs more room than the usual 420, or `auto`: as tall as its content
-   * (a card). A preset can set its own.
+   * (a card). `fit`: as `auto`, but never taller than the window has room for under the header. A preset can set its own.
    */
-  stageHeight?: number | 'auto';
+  stageHeight?: number | 'auto' | 'fit';
   /** The chart's width in px, for a card drawn at a set width: the stage shrinks to it, centred. A preset can set its own. */
   stageWidth?: number;
   /**
@@ -40,6 +40,11 @@ export interface ChartConfig {
   /** In panel order. A control's `group` starts a titled group; controls without one come first, untitled. */
   controls: ControlConfig[];
   /**
+   * A notice beside a group's heading while the settings call for one, by group title; empty shows none. It gets the
+   * values, and the highest ones the data allows (`dataMax`).
+   */
+  groupNotice?: Record<string, GroupNotice>;
+  /**
    * Element properties that exist but are left out of the panel because they change nothing on this chart in
    * any state. Kept here so they can come back once the bug in src/ is fixed.
    */
@@ -53,9 +58,18 @@ export interface ChartConfig {
   whenToUse: { useFor: string[]; avoid: string[] };
 }
 
+export type GroupNotice = (values: ControlValues, maxima: Record<string, number>) => string;
+
 export interface ChartRuntime {
   /** Series in a preset's data, counted by the chart's own normalizer (for hiddenWhen and inertWhen). */
   countSeries?: (data: unknown) => number;
+  /** A preset's data for the settings, for a field that has to follow one of them (seat numbers in the last row). */
+  sampleData?: (data: unknown, values: ControlValues) => unknown;
+  /**
+   * The highest value of a number setting that the data limits, by property (the seats there are to pick), from the data
+   * the chart gets. The panel, the chart and the code stop there; the URL keeps a higher choice, for when it fits again.
+   */
+  dataMax?: Record<string, (data: unknown) => number>;
   /**
    * Data roles from the chart's metadata.json, listed under When to use. Loaded here, not imported by the config:
    * a static import would put the whole metadata file in the site shell.
@@ -74,7 +88,7 @@ export interface PresetConfig {
   /** Settings the preset starts from; the rest stay at the control defaults. */
   values?: ControlValues;
   /** The stage's size for this preset's data, over the config's (a KPI grid needs more height than one KPI). */
-  stageHeight?: number | 'auto';
+  stageHeight?: number | 'auto' | 'fit';
   stageWidth?: number;
 }
 
@@ -94,6 +108,13 @@ export interface ControlConfig {
   options?: string[];
   /** Labels for options whose value reads badly in words (`disabled` → "None"). Others: the value in words. */
   optionLabels?: Record<string, string>;
+  /** Limits of a number: a value outside them is not applied. */
+  min?: number;
+  max?: number;
+  /** A limit that depends on the other settings, at or below `max`: the panel offers no more than this. */
+  maxFor?: (values: ControlValues) => number;
+  /** The same for the lowest value, at or above `min`. */
+  minFor?: (values: ControlValues) => number;
   /** The element's own default, so the code block can leave it out. */
   default: ControlValue;
   /** Defaults to the property name in words: `showGrid` → "Show grid". */

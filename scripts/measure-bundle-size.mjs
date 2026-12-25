@@ -54,6 +54,7 @@ const CHART_ENTRIES = [
   'components/incidents-review-card/index.js',
   'components/status-gauge-widget/index.js',
   'components/power-path-card/index.js',
+  'components/aircraft-seat-map/index.js',
   'components/component-asset-card/index.js',
   'components/goals-perimeter/index.js',
   'components/bipartite-graph/index.js',

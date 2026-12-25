@@ -1,6 +1,7 @@
 import { html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { LightElement } from '../lib/light-element.js';
+import type { GroupNotice } from '../charts/types.js';
 import type { ControlSpec, ControlValue, ControlValues } from '../lib/controls.js';
 import { icons } from './icons.js';
 import { presetIcon, type PresetIconId } from './preset-icons.js';
@@ -38,6 +39,10 @@ export class SiteSettingsPanel extends LightElement {
   @property({ attribute: false }) values: ControlValues = {};
   /** Controls that have no effect in the current state. Not rendered. */
   @property({ attribute: false }) hiddenSettings: string[] = [];
+  /** A notice beside a group's heading, by group title (see ChartConfig). */
+  @property({ attribute: false }) groupNotice: Partial<Record<string, GroupNotice>> = {};
+  /** The highest value of each number setting the data limits, by name (see ChartRuntime). */
+  @property({ attribute: false }) maxima: Record<string, number> = {};
   /** Prefix for input ids, unique per page. */
   @property() idPrefix = 'setting';
   /** Sample data to start from; the first setting. */
@@ -214,13 +219,22 @@ export class SiteSettingsPanel extends LightElement {
             class="input surface-inset"
             type="number"
             inputmode="decimal"
-            min=${control.min ?? nothing}
-            max=${control.max ?? nothing}
+            min=${control.minFor?.(this.values) ?? control.min ?? nothing}
+            max=${this.maxima[control.name] ?? control.maxFor?.(this.values) ?? control.max ?? nothing}
             step=${control.step ?? 'any'}
             .value=${String(value ?? '')}
             @input=${(e: Event) => {
+              // Typed past a limit: take the limit, so the box never shows a number the chart does not have. Too high at
+              // once, as more digits only make it higher; too low on leaving the box, as it may be half typed.
               const input = e.target as HTMLInputElement;
+              if (input.validity.rangeOverflow) input.value = input.max;
               if (input.value !== '' && input.validity.valid) this.emit(control.name, Number(input.value));
+            }}
+            @change=${(e: Event) => {
+              const input = e.target as HTMLInputElement;
+              if (!input.validity.rangeUnderflow) return;
+              input.value = input.min;
+              this.emit(control.name, Number(input.value));
             }}
           />
         </div>`;
@@ -243,6 +257,18 @@ export class SiteSettingsPanel extends LightElement {
     }
   }
 
+  /** The status element is there before its text, so a screen reader reads the notice out when it appears. */
+  private renderGroupHeading(group: string) {
+    const notice = this.groupNotice[group];
+    const text = notice?.(this.values, this.maxima);
+    return html`<div class="settings-group">
+      <h3 class="settings-group-title">${group}</h3>
+      ${notice
+        ? html`<span class="settings-group-notice" role="status">${text ? html`<span class="badge badge-accent">${text}</span>` : nothing}</span>`
+        : nothing}
+    </div>`;
+  }
+
   protected override render() {
     const titleId = `${this.idPrefix}-title`;
     const shown = this.controls.filter((c) => !this.hiddenSettings.includes(c.name));
@@ -258,7 +284,7 @@ export class SiteSettingsPanel extends LightElement {
           ${this.renderPresets()} ${shown.map((control, i) => [
             // A group's heading comes before its first shown control, so a group with every control hidden has none.
             control.group && control.group !== shown[i - 1]?.group
-              ? html`<h3 class="settings-group">${control.group}</h3>`
+              ? this.renderGroupHeading(control.group)
               : nothing,
             this.renderControl(control),
           ])}

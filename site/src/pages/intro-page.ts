@@ -51,7 +51,7 @@ export class SiteIntroPage extends LightElement {
               : html`<span class="badge">Soon</span>`}
           </div>
           <p class="category-text">${category.description}</p>
-          <p class="category-types"><span class="visually-hidden">${category.section === 'cards' ? 'Cards' : 'Chart types'}: </span>${category.types
+          <p class="category-types"><span class="visually-hidden">${{ charts: 'Chart types', cards: 'Cards', industry: 'Visuals' }[category.section]}: </span>${category.types
               .map((t) => t.label)
               .join(' · ')}</p>
         </div>
@@ -107,7 +107,7 @@ export class SiteIntroPage extends LightElement {
           // `categories` stays the Charts grid's id, so `#/introduction/categories` links still land on it.
           (section, i) => html`<section class="doc-section" aria-labelledby=${i ? `${section.id}-categories` : 'categories'}>
             <h2 class="section-title" id=${i ? `${section.id}-categories` : 'categories'} tabindex="-1">
-              ${section.id === 'charts' ? 'Chart' : 'Card'} categories
+              ${{ charts: 'Chart', cards: 'Card', industry: 'Industry' }[section.id]} categories
             </h2>
             <p class="section-lead">${section.lead}</p>
             <ul class="category-grid">

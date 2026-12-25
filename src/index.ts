@@ -218,6 +218,7 @@ import {
   registerPowerPathCard,
   Ui9000PowerPathCard,
 } from './components/power-path-card/index.js';
+import { registerAircraftSeatMap, Ui9000AircraftSeatMap } from './components/aircraft-seat-map/index.js';
 import {
   registerComponentAssetCard,
   Ui9000ComponentAssetCard,
@@ -400,6 +401,8 @@ export {
   registerStatusGaugeWidget,
   Ui9000PowerPathCard,
   registerPowerPathCard,
+  Ui9000AircraftSeatMap,
+  registerAircraftSeatMap,
   Ui9000ComponentAssetCard,
   registerComponentAssetCard,
   Ui9000GoalsPerimeterChart,
@@ -500,6 +503,7 @@ export function registerAllCharts(): void {
   registerLossIndicator();
   registerStatusGaugeWidget();
   registerPowerPathCard();
+  registerAircraftSeatMap();
   registerComponentAssetCard();
   registerGoalsPerimeterChart();
   registerBipartiteGraph();
@@ -1053,6 +1057,16 @@ export {
   type PowerPathThresholds,
   powerPathCardMetadata,
 } from './components/power-path-card/index.js';
+
+export {
+  normalizeAircraftSeatMap,
+  type SeatClass,
+  type AircraftId,
+  type AircraftSeatMapModel,
+  type AircraftSeatMapPayload,
+  type SeatStatus,
+  aircraftSeatMapMetadata,
+} from './components/aircraft-seat-map/index.js';
 
 export {
   normalizeComponentAsset,

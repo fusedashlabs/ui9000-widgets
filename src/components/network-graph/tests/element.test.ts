@@ -12,6 +12,7 @@ beforeAll(async () => {
       observed.push(cb);
     }
     observe(): void {}
+    unobserve(): void {}
     disconnect(): void {
       observed = observed.filter((c) => c !== this.cb);
     }
@@ -177,6 +178,70 @@ describe('ui9000-network-graph', () => {
       return { el, root, graphX, placeFor: () => (el as unknown as Placing).placeConnections() };
     }
 
+    it('raises the list above the legend under it, and lowers it when the legend shrinks', async () => {
+      const { el, root } = await opened(150);
+      const panel = root.querySelector<HTMLElement>('.connections-panel')!;
+      const legend = root.querySelector('.graph-legend')!;
+      const fit = (): void => (el as unknown as { fitConnectionsToOverlays: () => void }).fitConnectionsToOverlays();
+      place(panel, 740, 64, 252, 472);
+      // The legend open, its top at 300: 300 up from the foot, then 12 and the 40 the list scrolls past its box.
+      place(legend, 700, 300, 292, 292);
+      fit();
+      expect(panel.style.bottom).toBe('352px');
+      // Closed, its top at 548: the list still clears its header, 52 + 52 up.
+      place(legend, 800, 548, 192, 44);
+      fit();
+      expect(panel.style.bottom).toBe('104px');
+      // A legend beside the list, not under it, leaves it be.
+      place(legend, 400, 300, 292, 292);
+      fit();
+      expect(panel.style.bottom).toBe('64px');
+      el.remove();
+    });
+
+    it('shows the connections toggle as an icon when its label has no room beside the view toggle', async () => {
+      const { el, root } = await opened(150);
+      const update = async (): Promise<void> => {
+        (el as unknown as { requestUpdate: () => void }).requestUpdate();
+        await el.updateComplete;
+        await el.updateComplete;
+      };
+      const toggle = (): HTMLElement => root.querySelector<HTMLElement>('.connections-toggle')!;
+      place(root.querySelector('.view-toggle'), 8, 8, 192, 48);
+      // The label (its text measured about 114 wide without a canvas) needs about 306 with the buttons.
+      place(root.querySelector('.zoom-controls'), 300, 8, 300, 40);
+      await update();
+      expect(toggle().hasAttribute('data-icon')).toBe(false);
+      place(root.querySelector('.zoom-controls'), 300, 8, 150, 40);
+      await update();
+      expect(toggle().hasAttribute('data-icon')).toBe(true);
+      expect(toggle().getAttribute('title')).toBe('Connections list');
+      // Still the checkbox, named by its text, for the keyboard and screen readers.
+      expect(toggle().querySelector('input[type="checkbox"]')).not.toBeNull();
+      expect(toggle().textContent?.trim()).toBe('Connections list');
+      el.remove();
+    });
+
+    it('fades the list where rows are hidden: its foot while more lie below, its head once scrolled', async () => {
+      const { el, root } = await opened(150);
+      const list = root.querySelector<HTMLElement>('.connections-scroll')!;
+      const metrics = (scrollTop: number, clientHeight: number, scrollHeight: number): void => {
+        for (const [key, value] of Object.entries({ scrollTop, clientHeight, scrollHeight })) {
+          Object.defineProperty(list, key, { configurable: true, value });
+        }
+        list.dispatchEvent(new Event('scroll'));
+      };
+      metrics(0, 300, 300);
+      expect([list.hasAttribute('data-more'), list.hasAttribute('data-scrolled')]).toEqual([false, false]);
+      metrics(0, 300, 500);
+      expect([list.hasAttribute('data-more'), list.hasAttribute('data-scrolled')]).toEqual([true, false]);
+      metrics(100, 300, 500);
+      expect([list.hasAttribute('data-more'), list.hasAttribute('data-scrolled')]).toEqual([true, true]);
+      metrics(200, 300, 500);
+      expect([list.hasAttribute('data-more'), list.hasAttribute('data-scrolled')]).toEqual([false, true]);
+      el.remove();
+    });
+
     it('puts the list on the side away from the selected node, mirrored on the left', async () => {
       const right = await opened(800);
       await right.placeFor();
@@ -193,7 +258,7 @@ describe('ui9000-network-graph', () => {
       // The node just left of the middle: the list goes right, over the node's tag.
       const { el, root, graphX, placeFor } = await opened(460);
       place(root.querySelector('.connections-box'), 640, 100, 250, 400);
-      place(root.querySelector('.connections-list'), 600, 140, 290, 360);
+      place(root.querySelector('.connections-scroll'), 600, 140, 290, 360);
       const before = graphX();
       await placeFor();
       // The tag's right edge (620) clears the rings' edge (600) by 24: 44 to the left.
@@ -201,7 +266,7 @@ describe('ui9000-network-graph', () => {
 
       const clear = await opened(100);
       place(clear.root.querySelector('.connections-box'), 640, 100, 250, 400);
-      place(clear.root.querySelector('.connections-list'), 600, 140, 290, 360);
+      place(clear.root.querySelector('.connections-scroll'), 600, 140, 290, 360);
       const still = clear.graphX();
       await clear.placeFor();
       expect(clear.graphX()).toBe(still);
@@ -213,7 +278,7 @@ describe('ui9000-network-graph', () => {
       const covered = async () => {
         const graph = await opened(460);
         place(graph.root.querySelector('.connections-box'), 640, 100, 250, 400);
-        place(graph.root.querySelector('.connections-list'), 600, 140, 290, 360);
+        place(graph.root.querySelector('.connections-scroll'), 600, 140, 290, 360);
         const before = graph.graphX();
         await graph.placeFor();
         expect(graph.graphX()).toBeCloseTo(before - 44, 0);
@@ -252,7 +317,7 @@ describe('ui9000-network-graph', () => {
         const other = [...graph.root.querySelectorAll('.chart-root g.node')].find((g) => !g.querySelector('.node-tag'));
         place(other!.querySelector('.node-background'), otherLeft, 300, 40, 40);
         place(graph.root.querySelector('.connections-box'), 640, 100, 250, 400);
-        place(graph.root.querySelector('.connections-list'), 600, 140, 290, 360);
+        place(graph.root.querySelector('.connections-scroll'), 600, 140, 290, 360);
         const before = graph.graphX();
         await graph.placeFor();
         graph.el.remove();
@@ -579,6 +644,27 @@ describe('ui9000-network-graph', () => {
       el.remove();
     });
 
+    it('lists every link on the card, with no button to show more', async () => {
+      const spokes = Array.from({ length: 8 }, (_, index) => ({ id: `s${index}`, label: `Spoke ${index}`, type: 'Office' }));
+      const el = await mount({
+        data: [
+          {
+            nodes: [{ id: 'hub', label: 'Hub', type: 'Office', selected: true }, ...spokes],
+            links: spokes.map((spoke) => ({ source: 'hub', target: spoke.id, type: 'primary' })),
+          },
+        ],
+      });
+      const hub = [...el.shadowRoot.querySelectorAll('g.node')].find((node) => node.textContent?.includes('Hub'));
+      hub?.querySelector('.node-plus')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await el.updateComplete;
+
+      expect(text(el, '.node-card .card-name strong')).toBe('Hub');
+      const rows = el.shadowRoot.querySelectorAll('.node-card section[aria-label="Connections"] tbody tr');
+      expect(rows).toHaveLength(8);
+      expect(el.shadowRoot.querySelector('.view-all')).toBeNull();
+      el.remove();
+    });
+
     it('opens a focus view from the node, with a card for its links', async () => {
       const el = await mount(panelsFixture);
       const plus = el.shadowRoot.querySelector('g.node .node-plus') as SVGElement;
@@ -599,6 +685,103 @@ describe('ui9000-network-graph', () => {
       expect(el.shadowRoot.querySelector('.focus-overlay')).toBeNull();
       expect(el.shadowRoot.querySelector('.sidebar')).not.toBeNull();
 
+      el.remove();
+    });
+
+    it('keeps "All topics" in the focus view picker, and it clears the topic', async () => {
+      const el = await mount(panelsFixture);
+      (el.shadowRoot.querySelector('g.node .node-plus') as SVGElement).dispatchEvent(
+        new MouseEvent('click', { bubbles: true }),
+      );
+      await el.updateComplete;
+      const host = el as unknown as { _topicName: string | null };
+      const open = async (): Promise<HTMLElement[]> => {
+        (el.shadowRoot.querySelector('[data-picker="topic"] .picker-btn') as HTMLElement).click();
+        await el.updateComplete;
+        return [...el.shadowRoot.querySelectorAll<HTMLElement>('[data-picker="topic"] .menu-item')];
+      };
+      const picked = (await open()).find((item) => item.textContent?.trim() !== 'All topics')!;
+      const name = picked.textContent!.trim();
+      picked.click();
+      await el.updateComplete;
+      expect(host._topicName).toBe(name);
+
+      const all = (await open()).find((item) => item.textContent?.trim() === 'All topics');
+      expect(all).toBeDefined();
+      all!.click();
+      await el.updateComplete;
+      expect(host._topicName).toBeNull();
+      el.remove();
+    });
+
+    it('offers in the focus view only the topics of its linked nodes, and the picked one faded', async () => {
+      const data = structuredClone(networkFixture) as { data: Array<{ nodes: Array<Record<string, unknown>> }> };
+      // Fifth Third Bancorp is linked to Citigroup alone, an investment_bank.
+      data.data[0].nodes[1].selected = true;
+      const el = await mount(data);
+      const host = el as unknown as { _topicName: string | null; requestUpdate: () => void };
+      host._topicName = 'asset_management';
+      host.requestUpdate();
+      await el.updateComplete;
+      (el.shadowRoot.querySelector('.node-tag')!.closest('g.node')!.querySelector('.node-plus') as SVGElement).dispatchEvent(
+        new MouseEvent('click', { bubbles: true }),
+      );
+      await el.updateComplete;
+      (el.shadowRoot.querySelector('[data-picker="topic"] .picker-btn') as HTMLElement).click();
+      await el.updateComplete;
+      const items = [...el.shadowRoot.querySelectorAll<HTMLElement>('[data-picker="topic"] .menu-item')].map(
+        (item) => `${item.textContent?.trim()}${item.hasAttribute('data-muted') ? ' (muted)' : ''}`,
+      );
+      expect(items).toEqual(['All topics', 'investment_bank', 'asset_management (muted)']);
+      el.remove();
+    });
+
+    it('unfolds the narrow details on the first pick of a focus view, and leaves them be after', async () => {
+      const el = await mount(panelsFixture);
+      const layout = el.shadowRoot.querySelector('.network-layout') as HTMLElement;
+      Object.defineProperty(layout, 'clientWidth', { value: 600, configurable: true });
+      for (const cb of observed) cb();
+      await flush();
+      await el.updateComplete;
+      const host = el as unknown as { _detailsOpen: boolean };
+      const openView = async (): Promise<void> => {
+        (el.shadowRoot.querySelector('g.node .node-plus') as SVGElement).dispatchEvent(
+          new MouseEvent('click', { bubbles: true }),
+        );
+        await el.updateComplete;
+        const canvas = el.shadowRoot.querySelector('.focus-canvas') as HTMLElement;
+        Object.defineProperty(canvas, 'clientWidth', { value: 600, configurable: true });
+        Object.defineProperty(canvas, 'clientHeight', { value: 480, configurable: true });
+        for (const cb of observed) cb();
+        await flush();
+        await el.updateComplete;
+      };
+      const pick = async (index: number): Promise<void> => {
+        el.shadowRoot.querySelectorAll('.focus-item')[index].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await el.updateComplete;
+      };
+      await openView();
+      expect(host._detailsOpen).toBe(false);
+      await pick(0);
+      expect(host._detailsOpen).toBe(true);
+      // The card's name and role are in the folded panel's header.
+      expect(el.shadowRoot.querySelector('.compact-subtitle')?.textContent?.trim()).toBeTruthy();
+
+      // Folded again by the viewer: the next pick leaves it folded.
+      (el.shadowRoot.querySelector('.compact-header') as HTMLElement).click();
+      await el.updateComplete;
+      expect(host._detailsOpen).toBe(false);
+      await pick(1);
+      expect(host._detailsOpen).toBe(false);
+
+      // A new focus view starts over.
+      (el.shadowRoot.querySelector('.focus-overlay') as HTMLElement).dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+      await el.updateComplete;
+      await openView();
+      await pick(0);
+      expect(host._detailsOpen).toBe(true);
       el.remove();
     });
 
@@ -808,6 +991,43 @@ describe('ui9000-network-graph', () => {
 
       await uncheck('Partner');
       expect(ring('Payments').hasAttribute('data-faded')).toBe(false);
+
+      el.remove();
+    });
+
+    it('brings a selection the legend hid back with its type, unless another was picked meanwhile', async () => {
+      const data = structuredClone(networkFixture) as { data: Array<{ nodes: Array<Record<string, unknown>> }> };
+      data.data[0].nodes[1].selected = true;
+      const el = await mount(data);
+      const toggle = async (type: string): Promise<void> => {
+        [...el.shadowRoot.querySelectorAll<HTMLLabelElement>('label.legend-type')]
+          .find((row) => row.textContent?.includes(type))!
+          .querySelector('input')!
+          .click();
+        await el.updateComplete;
+      };
+      const tagged = (): string | undefined =>
+        el.shadowRoot.querySelector('.chart-root .node-tag > text')?.textContent ?? undefined;
+      await openLegend(el);
+      expect(tagged()).toContain('Fifth Third Bancorp');
+
+      // Fifth Third Bancorp is a super_regional_bank.
+      await toggle('super_regional_bank');
+      expect(tagged()).toBeUndefined();
+      await toggle('super_regional_bank');
+      expect(tagged()).toContain('Fifth Third Bancorp');
+
+      // A node picked while it is hidden is the one that stays.
+      await toggle('super_regional_bank');
+      const other = [...el.shadowRoot.querySelectorAll<SVGGElement>('.chart-root g.node')].find(
+        (node) => node.style.opacity !== '0' && !node.textContent?.includes('Fifth Third'),
+      )!;
+      other.querySelector('.node-drag-area')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await el.updateComplete;
+      const picked = tagged();
+      expect(picked).toBeDefined();
+      await toggle('super_regional_bank');
+      expect(tagged()).toBe(picked);
 
       el.remove();
     });

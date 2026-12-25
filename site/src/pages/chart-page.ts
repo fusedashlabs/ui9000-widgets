@@ -13,11 +13,12 @@ import {
   paramsFromState,
   presetValues,
   stateFromParams,
+  withinMaxima,
   type AvailabilityContext,
   type ChartPreset,
   type ChartState,
 } from '../lib/chart-state.js';
-import { chartControls, humanize, type ControlSpec } from '../lib/controls.js';
+import { chartControls, humanize, type ControlSpec, type ControlValues } from '../lib/controls.js';
 import { describeData, type FieldRow } from '../lib/data-format.js';
 import { LightElement } from '../lib/light-element.js';
 import { parseHash, replaceParams } from '../lib/router.js';
@@ -52,9 +53,12 @@ export class SiteChartPage extends LightElement {
   /** Set once the element and every preset's data have loaded. */
   @state() private runtime: ChartRuntime | null = null;
 
+  /** The viewer changed the selection inside the chart (seat map): Reset puts it back too. */
+  @state() private selectionChanged = false;
+
   private controls: ControlSpec[] = [];
   private presets: ChartPreset[] = [];
-  private chart?: HTMLElement;
+  private chart?: HTMLElement & { selectionChanged?: boolean; resetSelection?: () => void };
   /** Presets shown during this visit: the first time one is picked, the chart replays its entrance with it. */
   private readonly seenPresets = new Set<string>();
   /** Query string this page last wrote, so its own URL updates are not read back as navigation. */
@@ -90,14 +94,14 @@ export class SiteChartPage extends LightElement {
     this.runtime = runtime ?? {};
   }
 
-  /** "chart" or "card", from the section the page is in. */
+  /** "chart", "card" or "visual", from the section the page is in. */
   private get noun(): string {
-    return this.category?.section === 'cards' ? 'card' : 'chart';
+    return { charts: 'chart', cards: 'card', industry: 'visual' }[this.category?.section ?? 'charts'];
   }
 
   /**
    * The stage's size (chart-page.css): a chart that needs more room than the usual height sets its own (`stageHeight`),
-   * a card its width (`stageWidth`) and `auto` height; a preset can override both.
+   * a card its width (`stageWidth`) and `auto` height, a tall one `fit`; a preset can override both.
    */
   private get stage(): { className: string; style: string } {
     const preset = this.config.presets.find((p) => p.id === this.chartState?.presetId) ?? this.config.presets[0];
@@ -110,6 +114,7 @@ export class SiteChartPage extends LightElement {
       style.push(`--stage-chart-width: ${width}px`);
     }
     if (height === 'auto') classes.push('is-auto-height');
+    else if (height === 'fit') classes.push('is-auto-height', 'is-fit');
     else if (height) style.push(`--stage-chart-height: ${height}px`);
     return { className: classes.join(' '), style: style.join('; ') };
   }
@@ -136,9 +141,28 @@ export class SiteChartPage extends LightElement {
     return [...new Set([...this.hiddenIn(this.chartState), ...inertControls(this.controls, this.context(this.chartState))])];
   }
 
-  /** What the chart and the snippet get (see effectiveValues). */
-  private get applied() {
+  /** The settings that have an effect (see effectiveValues), before the data's limits. */
+  private get effective(): ControlValues {
     return effectiveValues(this.controls, this.chartState.values, this.hiddenSettings);
+  }
+
+  /** The preset's data, for the settings where the chart has a field that follows them. */
+  private get sample(): unknown {
+    const { data } = this.preset;
+    return this.runtime?.sampleData?.(data, this.effective) ?? data;
+  }
+
+  /** The highest value of each number setting the data limits (see ChartRuntime). */
+  private get maxima(): Record<string, number> {
+    const limits = Object.entries(this.runtime?.dataMax ?? {});
+    if (!limits.length) return {};
+    const data = dataWithControls(this.controls, this.effective, this.sample);
+    return Object.fromEntries(limits.map(([name, max]) => [name, max(data)]));
+  }
+
+  /** What the chart and the snippet get. */
+  private get applied(): ControlValues {
+    return withinMaxima(this.effective, this.maxima);
   }
 
   /** Writes the settings into the link; a `?section=` there stays, as long as its section is open. */
@@ -164,6 +188,8 @@ export class SiteChartPage extends LightElement {
   }
 
   private choosePreset(preset: ChartPreset): void {
+    this.chart?.resetSelection?.();
+    this.selectionChanged = false;
     this.commit({ presetId: preset.id, values: presetValues(this.controls, preset) });
   }
 
@@ -198,6 +224,7 @@ export class SiteChartPage extends LightElement {
     if (!this.chart) {
       this.chart = document.createElement(this.config.tag);
       this.chart.setAttribute('aria-label', label);
+      this.chart.addEventListener('ui9000-select', () => (this.selectionChanged = this.chart?.selectionChanged ?? false));
       for (const s of this.config.setup ?? []) this.chart.setAttribute(s.attribute, s.value());
       stage.append(this.chart);
       // the first draw plays the entrance anyway
@@ -207,7 +234,7 @@ export class SiteChartPage extends LightElement {
       this.seenPresets.add(this.preset.id);
       this.replayEntrance();
     }
-    applyState(this.chart, this.controls, this.applied, this.preset.data);
+    applyState(this.chart, this.controls, this.applied, this.sample);
     this.chart.setAttribute('aria-label', label);
     const section = this.linkedSection;
     if (!section) this.openedSection = null;
@@ -245,7 +272,7 @@ export class SiteChartPage extends LightElement {
 
   private dataFormatSection(): AccordionSection {
     const { config, preset } = this;
-    const format = describeData(dataWithControls(this.controls, this.applied, preset.data), config.dataFields, config.dataShape);
+    const format = describeData(dataWithControls(this.controls, this.applied, this.sample), config.dataFields, config.dataShape);
     return {
       id: 'data-format',
       headingId: `${config.id}-data-format`,
@@ -368,9 +395,9 @@ export class SiteChartPage extends LightElement {
         <div class="chart-main">${header}<div class="chart-stage-area"><div class=${this.stage.className} style=${this.stage.style} aria-busy="true"></div></div></div>
       </article>`;
     }
-    const { preset } = this;
+    const { preset, maxima } = this;
     const values = this.chartState.values;
-    const snippet = embedSnippet(config.tag, this.controls, this.applied, preset.data, config.setup);
+    const snippet = embedSnippet(config.tag, this.controls, this.applied, this.sample, config.setup);
     return html`
       <article class="page chart-layout">
         <div class="chart-main">
@@ -379,15 +406,17 @@ export class SiteChartPage extends LightElement {
           <div class="chart-stage-area"><div class=${this.stage.className} style=${this.stage.style}></div></div>
         </div>
 
-        <aside class="chart-aside" aria-label=${this.noun === 'card' ? 'Card settings and code' : 'Chart settings and code'}>
+        <aside class="chart-aside" aria-label=${`${this.noun[0].toUpperCase()}${this.noun.slice(1)} settings and code`}>
           <site-settings-panel
             .controls=${this.controls}
-            .values=${values}
+            .values=${withinMaxima(values, maxima)}
+            .maxima=${maxima}
             .hiddenSettings=${this.hiddenSettings}
+            .groupNotice=${config.groupNotice ?? {}}
             .presets=${config.presets}
             .presetId=${preset.id}
             .idPrefix=${`${config.id}-setting`}
-            ?dirty=${differsFromPreset(this.controls, preset, values, this.hiddenSettings)}
+            ?dirty=${this.selectionChanged || differsFromPreset(this.controls, preset, values, this.hiddenSettings)}
             @preset-change=${this.onPresetChange}
             @preset-replay=${this.onPresetReplay}
             @setting-change=${this.onSettingChange}

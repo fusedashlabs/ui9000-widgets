@@ -511,6 +511,13 @@ const ICONS = {
     [8, 5], [13, 9], [17, 4], [21, 10], [26, 6], [30, 12], [34, 7],
   ].map(([x, y]) => dot(x, y, 1.6, SECOND))}`,
 
+  /** Parallel coordinates with a distribution: bins beside each axis, two lines over them. */
+  'parallel-bins': svg`${[5, 15, 25, 35].map(
+    (x, a) => svg`<path d="M${x} 2V22" stroke-width="1" opacity=${GUIDE} />${[2, 4, 6, 3, 1].map((w, i) =>
+      tile(a === 3 ? x - w * 0.8 : x, 3 + i * 3.8, w * 0.8, 3.8, FILL),
+    )}`,
+  )}${poly([[5, 5], [15, 14], [25, 7], [35, 18]])}${poly([[5, 18], [15, 6], [25, 16], [35, 5]], SECOND)}`,
+
   /** Map, Choropleth: countries filled by their value. */
   'map-fill': svg`${REGIONS.map((r, i) => shape(r, [1, 0.45, 0.7, 0.3, 0.85][i]))}`,
 

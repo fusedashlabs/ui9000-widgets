@@ -197,3 +197,14 @@ export const scatterAndArea = byTemperature('Demand and heating by temperature',
   { type: 'line', field: 'demand', groupBy: 'dayType', label: 'Average', data: AVERAGE_BY_TEMPERATURE },
   { type: 'bubble', field: 'demand', size: 'imports', label: 'Bubbles', color: 2, data: BUBBLE_DAYS },
 ]);
+
+/** The same days as rows for Parallel coordinates: enough of them for a distribution on every axis. */
+export const gridDaysParallel = {
+  chartType: 'parallelCoordinatesChart',
+  name: 'A year of grid days',
+  orientation: 'vertical',
+  xAxe: ['day'],
+  yAxe: ['dimensions'],
+  uniqueValues: { dimensions: ['temperature', 'demand', 'wind', 'solar', 'imports', 'price'] },
+  data: GRID_DAYS.filter((_, i) => i % 4 === 0).map(({ month: _month, dayType: _type, ...row }) => row),
+};

@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/web-components';
 
 import '../components/parallel-coordinates-chart/index.js';
 import type { ParallelCoordinatesOrientation } from '../components/parallel-coordinates-chart/lib/types.js';
+import { gridDaysParallel } from './fixtures/combined.js';
 import fusedashFixture from './fixtures/parallel-coordinates.fusedash.json';
 
 type ParallelCoordinatesArgs = {
@@ -10,6 +11,7 @@ type ParallelCoordinatesArgs = {
   orientation: ParallelCoordinatesOrientation;
   showLegend: boolean;
   showTooltip: boolean;
+  showDistribution: boolean;
   colorKey: string;
 };
 
@@ -38,6 +40,7 @@ const meta: Meta<ParallelCoordinatesArgs> = {
     orientation: 'horizontal',
     showLegend: true,
     showTooltip: true,
+    showDistribution: false,
     colorKey: '',
   },
   render: (args) => html`
@@ -48,6 +51,7 @@ const meta: Meta<ParallelCoordinatesArgs> = {
         orientation=${args.orientation}
         ?show-legend=${args.showLegend}
         ?show-tooltip=${args.showTooltip}
+        ?show-distribution=${args.showDistribution}
         color-key=${args.colorKey}
       ></ui9000-parallel-coordinates-chart>
     </div>
@@ -65,6 +69,11 @@ export const Horizontal: Story = {
 export const Vertical: Story = {
   name: 'Vertical',
   args: { orientation: 'vertical' },
+};
+
+export const WithDistribution: Story = {
+  name: 'With distribution',
+  args: { data: gridDaysParallel, orientation: 'vertical', showDistribution: true },
 };
 
 export const ChatRows: Story = {

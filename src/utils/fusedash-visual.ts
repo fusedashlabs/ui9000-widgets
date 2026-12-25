@@ -24,6 +24,7 @@ export const FD_LIGHT = {
   biasVarianceLabelFill: '#6b7280',
   parallelAxisStroke: '#939ba7',
   parallelAxisLabelFill: '#5f6877',
+  parallelDistribution: '#E5E7EB',
   sankeyNodeRule: '#D3DBE3',
   sankeyNodeRuleActive: '#939BA7',
   flowSankeyStageLabelFill: '#8C8579',
@@ -51,6 +52,7 @@ export const FD_DARK = {
   biasVarianceLabelFill: '#A4A9B1',
   parallelAxisStroke: '#444B57',
   parallelAxisLabelFill: '#A4A9B1',
+  parallelDistribution: '#2D333D',
   sankeyNodeRule: '#444B57',
   sankeyNodeRuleActive: '#A4A9B1',
   flowSankeyStageLabelFill: '#A4A9B1',
@@ -418,6 +420,9 @@ export const FD = {
   parallelLegendWidth: 10,
   parallelLegendTickLabelWidth: 44,
   parallelLegendRadius: 6,
+  /** Longest distribution bar: a share of the gap to the next axis (vertical), or px under the axis (horizontal) */
+  parallelDistributionShare: 0.35,
+  parallelDistributionHeight: 24,
   /** Resting / dimmed / hovered polyline stroke */
   parallelLineWidth: 1,
   parallelLineWidthHovered: 5,

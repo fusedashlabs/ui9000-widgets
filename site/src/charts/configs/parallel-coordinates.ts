@@ -18,6 +18,13 @@ const parallelCoordinates: ChartConfig = {
       icon: 'parallel',
       data: () => import('../../../../src/stories/fixtures/parallel-coordinates.fusedash.json').then((m) => m.default),
     },
+    {
+      id: 'distribution',
+      label: 'With distribution',
+      icon: 'parallel-bins',
+      data: () => import('../../../../src/stories/fixtures/combined.js').then((m) => m.gridDaysParallel),
+      values: { orientation: 'vertical', showDistribution: true },
+    },
   ],
   controls: [
     {
@@ -27,6 +34,12 @@ const parallelCoordinates: ChartConfig = {
       // The element's own default is '' (the payload's orientation, else horizontal): horizontal with this data.
       default: 'horizontal',
       description: 'Axes side by side across the width (horizontal) or stacked down the page (vertical).',
+    },
+    {
+      property: 'showDistribution',
+      type: 'boolean',
+      default: false,
+      description: 'How many items fall where along each axis, as a small histogram behind the lines.',
     },
     { property: 'showLegend', type: 'boolean', default: true, description: 'Legend above the plot, one entry per group.' },
     { property: 'showTooltip', type: 'boolean', default: true, description: 'The item’s values in a tooltip when hovering its line.' },

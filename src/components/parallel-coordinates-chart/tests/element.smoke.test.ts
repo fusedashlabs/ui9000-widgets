@@ -71,6 +71,14 @@ describe('ui9000-parallel-coordinates-chart', () => {
     expect(without.shadowRoot?.querySelector('.color-legend')).toBeNull();
   });
 
+  it('draws the distribution when asked, and not for "false"', async () => {
+    const bins = async (attrs: Record<string, string>) =>
+      (await mount(attrs)).shadowRoot?.querySelectorAll('.distribution-bin').length;
+    expect(await bins({})).toBe(0);
+    expect(await bins({ 'show-distribution': '' })).toBeGreaterThan(0);
+    expect(await bins({ 'show-distribution': 'false' })).toBe(0);
+  });
+
   it('defines the element exactly once', () => {
     const first = customElements.get('ui9000-parallel-coordinates-chart');
     registerParallelCoordinatesChart();

@@ -19,6 +19,11 @@ import { renderParallelCoordinatesChart } from '../render/draw.js';
 import { parallelCoordinatesStyles } from './styles.js';
 import { dsText } from '../../../element/ds-text.js';
 
+/** A switch that `="false"` turns off too; a plain `type: Boolean` reads any attribute that is there as on. */
+const flagConverter = {
+  fromAttribute: (value: string | null): boolean => value !== null && value !== 'false',
+};
+
 @customElement('ui9000-parallel-coordinates-chart')
 export class Ui9000ParallelCoordinatesChart extends Ui9000ChartElement {
   static override styles = [parallelCoordinatesStyles, chartShellStyles];
@@ -33,6 +38,10 @@ export class Ui9000ParallelCoordinatesChart extends Ui9000ChartElement {
 
   @property({ type: Boolean, attribute: 'show-tooltip' })
   showTooltip = true;
+
+  /** Shows how the rows spread along each axis, as a small histogram behind the lines. */
+  @property({ converter: flagConverter, attribute: 'show-distribution' })
+  showDistribution = false;
 
   /** Axis whose value colours the lines; clicking an axis changes it. */
   @property({ type: String, attribute: 'color-key' })
@@ -114,6 +123,7 @@ export class Ui9000ParallelCoordinatesChart extends Ui9000ChartElement {
       themeMode: this.themeMode(),
       orientation: model.orientation,
       showLegend: this.showLegend,
+      showDistribution: this.showDistribution,
       colorKey,
       ...this.axisLabelHandlers(),
       onColorKeyChange: (key) => {

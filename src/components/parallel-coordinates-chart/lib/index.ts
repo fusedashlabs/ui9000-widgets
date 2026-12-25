@@ -11,5 +11,5 @@ export {
   normalizeParallelCoordinatesData,
   resolveParallelFormatting,
 } from './normalize.js';
-export { axisExtent, axisExtents, tickCountForSpan } from './domain.js';
+export { axisExtent, axisExtents, distributionBinCount, tickCountForSpan } from './domain.js';
 export { AXIS_TITLE_MAX, formatAxisTick, formatTooltipValue } from './format.js';

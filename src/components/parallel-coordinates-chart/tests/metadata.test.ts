@@ -35,6 +35,7 @@ describe('metadata', () => {
       'orientation',
       'showLegend',
       'showTooltip',
+      'showDistribution',
       'colorKey',
     ]);
   });

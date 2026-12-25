@@ -93,6 +93,11 @@
       "orientation": { "enum": ["horizontal", "vertical"] },
       "showLegend": { "type": "boolean", "default": true },
       "showTooltip": { "type": "boolean", "default": true },
+      "showDistribution": {
+        "type": "boolean",
+        "default": false,
+        "description": "A small histogram of the rows along each axis, behind the lines."
+      },
       "colorKey": { "type": "string" }
     },
     "required": ["data"]

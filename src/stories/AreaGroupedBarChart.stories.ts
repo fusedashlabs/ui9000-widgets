@@ -13,7 +13,7 @@ type AreaGroupedBarChartArgs = {
 };
 
 const meta: Meta<AreaGroupedBarChartArgs> = {
-  title: 'Comparison/Area and bars',
+  title: 'Combined/Area and bars',
   component: 'ui9000-area-grouped-bar-chart',
   tags: ['autodocs'],
   parameters: {

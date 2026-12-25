@@ -15,6 +15,7 @@ const CHART_ENTRIES = [
   'components/line-chart/index.js',
   'components/area-chart/index.js',
   'components/area-grouped-bar-chart/index.js',
+  'components/combined-chart/index.js',
   'components/lollipop/index.js',
   'components/step-line-chart/index.js',
   'components/spark-line-chart/index.js',

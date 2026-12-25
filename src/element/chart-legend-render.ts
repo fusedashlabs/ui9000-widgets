@@ -1,11 +1,13 @@
-import { html, nothing, type TemplateResult } from 'lit';
+import { html, nothing, svg, type TemplateResult } from 'lit';
 
 import { dsText } from './ds-text.js';
 
 export type ChartLegendSwatch =
   | { kind: 'line'; color: string }
   | { kind: 'swatch'; color: string; opacity?: number }
-  | { kind: 'dashed-line'; color: string };
+  | { kind: 'dashed-line'; color: string }
+  /** A small circle in a large one: what the size of a mark means. */
+  | { kind: 'size'; color: string };
 
 export type ChartLegendEntry = {
   label: string;
@@ -19,6 +21,11 @@ function renderSwatch(swatch: ChartLegendSwatch): TemplateResult {
       class="legend-swatch"
       style="background:${swatch.color};opacity:${opacity}"
     ></span>`;
+  }
+  if (swatch.kind === 'size') {
+    return html`<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke=${swatch.color} aria-hidden="true">
+      ${svg`<circle cx="7" cy="7" r="6.5" /><circle cx="7" cy="10.5" r="3" />`}
+    </svg>`;
   }
   if (swatch.kind === 'dashed-line') {
     return html`<span

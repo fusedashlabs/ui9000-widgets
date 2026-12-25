@@ -31,6 +31,12 @@ export function axisExtents(
   return map;
 }
 
+/** Bins of an axis's distribution: more with more rows, up to 30, each at least 6px thick while 6 or more of them fit. */
+export function distributionBinCount(rows: number, span: number): number {
+  const wanted = Math.min(30, Math.ceil(Math.sqrt(Math.max(0, rows)) * 1.5));
+  return Math.max(6, Math.min(wanted, Math.floor(span / 6)));
+}
+
 /**
  * Ticks an axis can show without its labels colliding — the client leans on
  * d3's default count, which overruns at chat widths.

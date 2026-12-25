@@ -6,6 +6,7 @@ export {
   loadLineChart,
   loadAreaChart,
   loadAreaGroupedBarChart,
+  loadCombinedChart,
   loadLollipop,
   loadStepLineChart,
   loadSparkLineChart,
@@ -73,6 +74,7 @@ import {
   registerAreaGroupedBarChart,
   Ui9000AreaGroupedBarChart,
 } from './components/area-grouped-bar-chart/index.js';
+import { registerCombinedChart, Ui9000CombinedChart } from './components/combined-chart/index.js';
 import { registerLollipop, Ui9000Lollipop } from './components/lollipop/index.js';
 import {
   registerStepLineChart,
@@ -320,6 +322,8 @@ export {
   registerAreaChart,
   Ui9000AreaGroupedBarChart,
   registerAreaGroupedBarChart,
+  Ui9000CombinedChart,
+  registerCombinedChart,
   Ui9000Lollipop,
   registerLollipop,
   Ui9000StepLineChart,
@@ -459,6 +463,7 @@ export function registerAllCharts(): void {
   registerLineChart();
   registerAreaChart();
   registerAreaGroupedBarChart();
+  registerCombinedChart();
   registerLollipop();
   registerStepLineChart();
   registerSparkLineChart();
@@ -572,6 +577,17 @@ export {
   type AreaGroupedBarModel,
   areaGroupedBarChartMetadata,
 } from './components/area-grouped-bar-chart/index.js';
+
+export {
+  normalizeCombinedData,
+  renderCombinedChart,
+  type CombinedChartInput,
+  type CombinedLayerInput,
+  type CombinedLayerType,
+  type CombinedModel,
+  type CombinedPayload,
+  combinedChartMetadata,
+} from './components/combined-chart/index.js';
 
 export {
   normalizeLollipopData,

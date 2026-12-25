@@ -16,14 +16,47 @@ export const parallelCoordinatesStyles = css`
     min-height: 0;
     display: flex;
     flex-direction: column;
+    position: relative;
   }
-  /* Horizontal stacks a 72px band per dimension, so the plot outgrows the frame. */
+  /* Horizontal stacks its axes, so with many of them the plot outgrows the frame. */
   .chart-scroll {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
     position: relative;
+    scrollbar-width: thin;
+  }
+  /*
+   * While the plot scrolls, it fades out towards each edge with more beyond it, and an arrow says there is more below.
+   * The plot itself fades, not a layer over it: in a dashboard the card has no surface of its own to fade to.
+   */
+  .chart-scroll[data-scrolls] {
+    --fade: linear-gradient(
+      to bottom,
+      transparent,
+      #000 var(--fade-above, 0px),
+      #000 calc(100% - var(--fade-below, 0px)),
+      transparent
+    );
+    -webkit-mask-image: var(--fade);
+    mask-image: var(--fade);
+  }
+  .scroll-more {
+    position: absolute;
+    bottom: 6px;
+    left: calc(50% - 5px);
+    width: 9px;
+    height: 9px;
+    border: solid var(--ui9000-color-text, #111827);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+  }
+  .chart-scroll[data-more-below] + .scroll-more {
+    opacity: 1;
   }
   .chart-scroll[data-orientation='vertical'] {
     overflow-y: hidden;

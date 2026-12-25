@@ -6,11 +6,14 @@ import { line } from 'd3-shape';
 import { motion } from '../../../motion/tag.js';
 import type { ChartDimensions, WidgetTheme } from '../../../types/index.js';
 import { decorateManualAxisLabel, type AxisLabelTooltipHandlers } from '../../../utils/axis-labels.js';
+import { binValues } from '../../../utils/bins.js';
 import { FD, fdColors } from '../../../utils/fusedash-visual.js';
 import {
   AXIS_TITLE_MAX,
   axisExtents,
+  distributionBinCount,
   formatAxisTick,
+  layoutAxisTitles,
   tickCountForSpan,
   type ParallelCoordinatesModel,
   type ParallelCoordinatesOrientation,
@@ -20,6 +23,8 @@ import {
 /** Below this the axes have no room for ticks — the element shows empty state. */
 const MIN_WIDTH = 120;
 const MIN_HEIGHT = 60;
+/** Height of the second row of titles over vertical axes. */
+const TITLE_ROW = 14;
 
 let gradientSeq = 0;
 
@@ -38,6 +43,8 @@ export interface RenderParallelCoordinatesOptions extends AxisLabelTooltipHandle
   orientation: ParallelCoordinatesOrientation;
   /** Draws the colour ramp for the active axis in the right gutter. */
   showLegend: boolean;
+  /** Draws a small histogram of the rows' values along each axis. */
+  showDistribution?: boolean;
   /** Axis driving line colour; falls back to `model.colorKey`. */
   colorKey?: string;
   onRowHover?: (payload: ParallelCoordinatesHover) => void;
@@ -95,6 +102,7 @@ export function renderParallelCoordinatesChart(
     themeMode = 'light',
     orientation,
     showLegend,
+    showDistribution = false,
     onRowHover,
     onRowLeave,
     onColorKeyChange,
@@ -115,9 +123,20 @@ export function renderParallelCoordinatesChart(
   const plotRight = Math.max(margin.left, plotWidth - margin.right);
 
   const vertical = orientation === 'vertical';
-  // Horizontal grows one band per axis and scrolls; vertical fits the frame.
-  const coordinateHeight = FD.parallelAxisSpacing * axes.length;
-  const innerHeight = height - margin.top - margin.bottom;
+  const lastIndex = axes.length - 1;
+  // Side by side, titles can need a second row; the plot makes room for it.
+  const titles = vertical
+    ? layoutAxisTitles(axes, (plotRight - margin.left) / Math.max(1, lastIndex), width - margin.left - plotRight)
+    : null;
+  const titleRoom = titles?.rows === 2 ? TITLE_ROW : 0;
+  // Horizontal gives each axis a band. Axes that don't all fit move closer together, and only once they are as close as they
+  // can be does the plot outgrow the frame and scroll. Vertical always fits the frame.
+  const closest = FD.parallelAxisMinStep * Math.max(1, lastIndex) + margin.top + margin.bottom;
+  const coordinateHeight = Math.min(
+    FD.parallelAxisSpacing * axes.length,
+    Math.max(closest, height - margin.top - margin.bottom * 2),
+  );
+  const innerHeight = height - margin.top - margin.bottom - titleRoom;
   const plotBottom = vertical
     ? innerHeight - margin.bottom - FD.parallelColorScaleHeight
     : coordinateHeight - margin.bottom;
@@ -156,15 +175,12 @@ export function renderParallelCoordinatesChart(
 
   const root = svg
     .append('g')
-    .attr('transform', `translate(${margin.left},${margin.top})`);
+    .attr('transform', `translate(${margin.left},${margin.top + titleRoom})`);
 
   // --- axes -----------------------------------------------------------------
-  const lastIndex = axes.length - 1;
   const axisSpan = vertical ? plotBottom - margin.top : plotRight - margin.left;
   const tickCount = tickCountForSpan(axisSpan);
-  // Vertical titles must fit the gap to the neighbouring axis.
   const bandStep = axes.length > 1 ? Math.abs(Number(bandScale.step())) : plotRight;
-  const titleSlot = vertical ? Math.max(0, bandStep - 8) : plotWidth;
 
   const axisGroups = root
     .append('g')
@@ -201,20 +217,54 @@ export function renderParallelCoordinatesChart(
     .append('text')
     .attr('class', 'axis-title')
     .attr('x', margin.left)
-    .attr('y', vertical ? 0 : -10)
+    .attr('y', (_key, index) => (vertical ? ((lastIndex - index) % 2 ? -titleRoom : 0) : -10))
     .attr('text-anchor', (_key, index) =>
       vertical && index === lastIndex ? 'end' : 'start',
     )
     .attr('fill', fdColors(themeMode).parallelAxisLabelFill);
 
-  axisTitles.each(function (key) {
+  axisTitles.each(function (key, index) {
     decorateManualAxisLabel(select(this), key, {
-      maxLength: AXIS_TITLE_MAX,
-      slotWidth: titleSlot,
+      ...(titles ? { maxLength: titles.lengths[index] } : { maxLength: AXIS_TITLE_MAX, slotWidth: plotWidth }),
       onAxisLabelHover: options.onAxisLabelHover,
       onAxisLabelLeave: options.onAxisLabelLeave,
     });
   });
+
+  // --- distribution ----------------------------------------------------------
+  // Behind the axes and the lines, on the side of the axis its ticks hang from. The fullest bin of every axis is as long: on
+  // one scale for all, an axis where most rows share a value would flatten the others.
+  if (showDistribution) {
+    const bins = distributionBinCount(rows.length, axisSpan);
+    const longest = vertical ? bandStep * FD.parallelDistributionShare : FD.parallelDistributionHeight;
+    const layer = root.insert('g', ':first-child').attr('class', 'distribution').attr('pointer-events', 'none');
+    axes.forEach((key, index) => {
+      const values = rows.flatMap((row) => row.values[key] ?? []);
+      const axisBins = binValues(values, extents.get(key) as [number, number], bins);
+      const most = Math.max(1, ...axisBins.map((bin) => bin.count));
+      const scale = valueScales.get(key) as AxisScale;
+      const at = Number(bandScale(key));
+      const mirrored = vertical && index === lastIndex;
+      const group = layer.append('g').attr('class', 'distribution-axis').attr('data-axis', key);
+      // Each histogram grows out of its axis in one piece.
+      motion(group, 'bar', { ...(vertical ? { o: 'left', ax: at } : { o: 'top', ay: at }), i: index });
+      for (const bin of axisBins) {
+        if (!bin.count) continue;
+        // However full the fullest bin is, a single row still shows.
+        const length = Math.max(1, (bin.count / most) * longest);
+        const [a, b] = [scale(bin.x0), scale(bin.x1)];
+        group
+          .append('rect')
+          .attr('class', 'distribution-bin')
+          .attr('x', vertical ? (mirrored ? at - length : at) : a)
+          .attr('y', vertical ? b : at)
+          .attr('width', vertical ? length : b - a)
+          .attr('height', vertical ? a - b : length)
+          .attr('fill', fdColors(themeMode).parallelDistribution)
+          .attr('shape-rendering', 'crispEdges');
+      }
+    });
+  }
 
   // --- polylines ------------------------------------------------------------
   const plot = root.append('g').attr('class', 'plot').attr('fill', 'none');

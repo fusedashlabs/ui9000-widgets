@@ -1,0 +1,92 @@
+{
+  "id": "combined-chart",
+  "tag": "ui9000-combined-chart",
+  "title": "Combined Chart",
+  "description": "Several plots over one horizontal axis. The payload lists the layers and the show-… switches pick which ones overlap: lines, areas, bars and box plots over categories, or scatter, bubbles, histogram, lines and areas over numbers. A layer can be read on a second value axis on the right; a histogram always is, since it counts rows.",
+  "chartTypeKeys": ["combinedChart", "comboChart"],
+  "source": "ui9000-widgets",
+  "stack": "d3",
+  "lazyImport": "@ui9000/widgets/lazy/combined-chart",
+  "entry": "@ui9000/widgets/combined-chart",
+  "usageConditions": {
+    "host": "mcp-chat",
+    "mapsExcluded": true,
+    "needs": "Two or more plots that share a horizontal axis. Bars and boxes need categories; scatter, bubbles and histogram need numbers; lines and areas run along either."
+  },
+  "allowedActions": ["hover", "resize"],
+  "propsSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "data": {
+        "type": "object",
+        "required": ["xAxe"],
+        "properties": {
+          "name": { "type": "string", "description": "Title in the header." },
+          "xAxe": {
+            "description": "Field with the horizontal position.",
+            "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }]
+          },
+          "xType": {
+            "enum": ["category", "number"],
+            "description": "Default: from the first layer that needs one kind (bar and box: category; scatter, bubble and histogram: number)."
+          },
+          "layers": {
+            "type": "array",
+            "description": "The plots, in legend order. Without it, the first yAxe field is an area and the others are bars split by groupBy.",
+            "items": {
+              "type": "object",
+              "required": ["type"],
+              "properties": {
+                "type": { "enum": ["line", "area", "bar", "box", "scatter", "bubble", "histogram"] },
+                "field": {
+                  "type": "string",
+                  "description": "Field with the value. Histogram: the field to count, xAxe by default. Box: raw values; when the rows already carry q1, median, q3 and the whisker ends (smallestNonOutlier and biggestNonOutlier, or min and max), those are drawn and the field only gives the label and unit."
+                },
+                "x": { "type": "string", "description": "Field with the horizontal position, when it is not xAxe." },
+                "size": {
+                  "type": "string",
+                  "description": "Bubble only: field with the size, which the area of the bubble follows. Default: the value itself. A negative size is an empty circle."
+                },
+                "groupBy": { "type": "string", "description": "Field that splits the layer into one series per value. Not for a histogram." },
+                "axis": { "enum": ["left", "right"], "description": "Value axis: left, or right for a histogram." },
+                "label": { "type": "string" },
+                "color": {
+                  "description": "Step in the palette (1-based) or a CSS colour.",
+                  "oneOf": [{ "type": "string" }, { "type": "number" }]
+                },
+                "aggregate": {
+                  "enum": ["sum", "mean"],
+                  "description": "Rows that share a position: bars add them up, lines and areas average them, unless this says otherwise."
+                },
+                "bins": { "type": "integer", "minimum": 1, "maximum": 200, "description": "Histogram only." },
+                "data": {
+                  "type": "array",
+                  "items": { "type": "object" },
+                  "description": "The layer's own rows, when they are not the payload's."
+                }
+              }
+            }
+          },
+          "axisDetails": { "type": "object", "description": "Label and unit per field." },
+          "uniqueValues": { "type": "object", "description": "Order of the categories and of the groups, per field." },
+          "formatting": { "type": "array", "items": { "type": "object" }, "description": "Colour per group or value field: key, and the step in the palette." },
+          "markers": { "type": "array", "items": { "type": "object" }, "description": "Marker shape per group or value field." },
+          "data": { "type": "array", "items": { "type": "object" }, "description": "The rows every layer reads, unless it has its own." }
+        }
+      },
+      "showLines": { "type": "boolean", "default": true },
+      "showAreas": { "type": "boolean", "default": true },
+      "showBars": { "type": "boolean", "default": true },
+      "showBoxes": { "type": "boolean", "default": true },
+      "showScatter": { "type": "boolean", "default": true },
+      "showBubbles": { "type": "boolean", "default": true },
+      "showHistogram": { "type": "boolean", "default": true },
+      "showValues": { "type": "boolean", "default": false },
+      "showGrid": { "type": "boolean", "default": true },
+      "showLegend": { "type": "boolean", "default": true },
+      "showTooltip": { "type": "boolean", "default": true }
+    },
+    "required": ["data"]
+  }
+}

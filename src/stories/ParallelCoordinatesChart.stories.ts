@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/web-components';
 
 import '../components/parallel-coordinates-chart/index.js';
 import type { ParallelCoordinatesOrientation } from '../components/parallel-coordinates-chart/lib/types.js';
+import { gridDaysParallel } from './fixtures/combined.js';
 import fusedashFixture from './fixtures/parallel-coordinates.fusedash.json';
 
 type ParallelCoordinatesArgs = {
@@ -10,7 +11,10 @@ type ParallelCoordinatesArgs = {
   orientation: ParallelCoordinatesOrientation;
   showLegend: boolean;
   showTooltip: boolean;
+  showDistribution: boolean;
   colorKey: string;
+  /** Height of the box around the chart, in px. */
+  height: number;
 };
 
 const meta: Meta<ParallelCoordinatesArgs> = {
@@ -38,16 +42,19 @@ const meta: Meta<ParallelCoordinatesArgs> = {
     orientation: 'horizontal',
     showLegend: true,
     showTooltip: true,
+    showDistribution: false,
     colorKey: '',
+    height: 420,
   },
   render: (args) => html`
-    <div style="width:100%;height:420px;background:#fff;">
+    <div style="width:100%;height:${args.height}px;background:#fff;">
       <ui9000-parallel-coordinates-chart
         style="display:block;width:100%;height:100%;"
         data=${JSON.stringify(args.data)}
         orientation=${args.orientation}
         ?show-legend=${args.showLegend}
         ?show-tooltip=${args.showTooltip}
+        ?show-distribution=${args.showDistribution}
         color-key=${args.colorKey}
       ></ui9000-parallel-coordinates-chart>
     </div>
@@ -65,6 +72,17 @@ export const Horizontal: Story = {
 export const Vertical: Story = {
   name: 'Vertical',
   args: { orientation: 'vertical' },
+};
+
+export const WithDistribution: Story = {
+  name: 'With distribution',
+  args: { data: gridDaysParallel, orientation: 'vertical', showDistribution: true },
+};
+
+/** Too short for six axes, even at their closest: the plot scrolls, and fades out where there is more. */
+export const ShortCard: Story = {
+  name: 'Short card',
+  args: { data: gridDaysParallel, orientation: 'horizontal', showDistribution: true, height: 310 },
 };
 
 export const ChatRows: Story = {

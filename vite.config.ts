@@ -8,6 +8,7 @@ const entries = {
   'components/bar-chart/index': resolve(__dirname, 'src/components/bar-chart/index.ts'),
   'components/line-chart/index': resolve(__dirname, 'src/components/line-chart/index.ts'),
   'components/area-chart/index': resolve(__dirname, 'src/components/area-chart/index.ts'),
+  'components/combined-chart/index': resolve(__dirname, 'src/components/combined-chart/index.ts'),
   'components/area-grouped-bar-chart/index': resolve(
     __dirname,
     'src/components/area-grouped-bar-chart/index.ts',
@@ -203,6 +204,7 @@ const entries = {
   'lazy/bar-chart': resolve(__dirname, 'src/lazy/bar-chart.ts'),
   'lazy/line-chart': resolve(__dirname, 'src/lazy/line-chart.ts'),
   'lazy/area-chart': resolve(__dirname, 'src/lazy/area-chart.ts'),
+  'lazy/combined-chart': resolve(__dirname, 'src/lazy/combined-chart.ts'),
   'lazy/area-grouped-bar-chart': resolve(
     __dirname,
     'src/lazy/area-grouped-bar-chart.ts',

@@ -2,6 +2,7 @@ export type ChartKind =
   | 'line-chart'
   | 'area-chart'
   | 'area-grouped-bar-chart'
+  | 'combined-chart'
   | 'lollipop'
   | 'step-line-chart'
   | 'spark-line-chart'
@@ -82,6 +83,10 @@ const loaders: Record<ChartKind, () => Promise<LazyChartModule>> = {
   'area-chart': async () => {
     const mod = await import('../components/area-chart/index.js');
     return { register: mod.registerAreaChart };
+  },
+  'combined-chart': async () => {
+    const mod = await import('../components/combined-chart/index.js');
+    return { register: mod.registerCombinedChart };
   },
   'area-grouped-bar-chart': async () => {
     const mod = await import('../components/area-grouped-bar-chart/index.js');
@@ -376,6 +381,10 @@ export async function loadLineChart(): Promise<LazyChartModule> {
 
 export async function loadAreaChart(): Promise<LazyChartModule> {
   return loadChart('area-chart');
+}
+
+export async function loadCombinedChart(): Promise<LazyChartModule> {
+  return loadChart('combined-chart');
 }
 
 export async function loadAreaGroupedBarChart(): Promise<LazyChartModule> {

@@ -70,7 +70,6 @@ const CHART_CATEGORIES: Omit<CategoryEntry, 'section'>[] = [
       type('Lollipop', ['dot plot', 'stem']),
       type('Line', ['trend', 'time series']),
       type('Area', ['filled line', 'volume']),
-      type('Area and bars', ['combo', 'mixed']),
       type('Radial bar', ['circular bar', 'ring']),
       type('Polar area', ['rose', 'nightingale', 'coxcomb']),
     ],
@@ -118,6 +117,20 @@ const CHART_CATEGORIES: Omit<CategoryEntry, 'section'>[] = [
     description: 'Show the relationship between two numerical variables; bubble size adds a third.',
     types: [type('Scatter', ['correlation', 'xy', 'dots']), type('Bubble', ['size', 'third measure'])],
     preview: { typeId: 'scatter', load: () => asStoryModule(import('../../src/stories/ScatterPlot.stories.js')), story: 'Default' },
+  },
+  {
+    id: 'combined',
+    label: 'Combined',
+    description: 'Lay several plots over one horizontal axis: lines, areas, bars, boxes, dots and histograms.',
+    types: [
+      type('Combined chart', ['combo', 'mixed', 'overlay', 'layers', 'dual axis', 'line and bars', 'box plot and line', 'scatter and histogram', 'bubbles and lines']),
+      type('Area and bars', ['combo', 'mixed']),
+    ],
+    preview: {
+      typeId: 'combined-chart',
+      load: () => asStoryModule(import('../../src/stories/CombinedChart.stories.js')),
+      story: 'LinesAndBars',
+    },
   },
   {
     id: 'two-way-magnitude',

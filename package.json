@@ -48,6 +48,10 @@
       "types": "./dist/components/area-grouped-bar-chart/index.d.ts",
       "import": "./dist/components/area-grouped-bar-chart/index.js"
     },
+    "./combined-chart": {
+      "types": "./dist/components/combined-chart/index.d.ts",
+      "import": "./dist/components/combined-chart/index.js"
+    },
     "./lollipop": {
       "types": "./dist/components/lollipop/index.d.ts",
       "import": "./dist/components/lollipop/index.js"
@@ -275,6 +279,10 @@
     "./lazy/area-grouped-bar-chart": {
       "types": "./dist/lazy/area-grouped-bar-chart.d.ts",
       "import": "./dist/lazy/area-grouped-bar-chart.js"
+    },
+    "./lazy/combined-chart": {
+      "types": "./dist/lazy/combined-chart.d.ts",
+      "import": "./dist/lazy/combined-chart.js"
     },
     "./lazy/lollipop": {
       "types": "./dist/lazy/lollipop.d.ts",

@@ -4,7 +4,7 @@ import type { ChartConfig } from '../types.js';
 const areaAndBars: ChartConfig = {
   id: 'area-and-bars',
   title: 'Area and bars',
-  category: 'comparison',
+  category: 'combined',
   description: 'One measure as a line with a filled area, and a second measure as grouped bars, on the same horizontal axis.',
   tag: 'ui9000-area-grouped-bar-chart',
   // Not "dual axis": the line and the bars share one value axis.

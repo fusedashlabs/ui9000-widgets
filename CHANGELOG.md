@@ -4,7 +4,12 @@
 
 ### Added
 
+- **combined-chart** (`ui9000-combined-chart`, chartType `combinedChart`): several plots over one horizontal axis. The payload lists the `layers` (`line`, `area`, `bar`, `box`, `scatter`, `bubble`, `histogram`), and `show-lines`, `show-areas`, `show-bars`, `show-boxes`, `show-scatter`, `show-bubbles` and `show-histogram` pick which ones overlap; each also turns off with `="false"`. Bars and boxes stand on categories, dots, bubbles and histograms on numbers, and lines and areas run along either; a layer that cannot stand on the chart's axis is named in a note instead of being dropped silently. A layer can set `axis: 'right'` for a second value axis, which a histogram has by default because it counts rows. A bubble layer's `size` names the field its bubbles' area follows, and the legend says which. Turning a layer off never changes the other layers' colours or the horizontal axis, and a group has the same colour in every layer. `show-values` writes the values of lines, areas and bars on the plot and leaves out those with no room. Also at `@fusedashlabs/widgets/combined-chart` and `/lazy/combined-chart`.
 - **dental-chart** (`ui9000-dental-chart`, chartType `dentalChart`, Figma 4236:48531): a tooth map of the 32 permanent teeth, drawn in SVG. The front view shows every tooth with its roots and biting surface, grouped Molar / Premolar / Canine / Incisors; the arch view shows both arches from above. A status colours the crown (the data's colour, or the next one of the palette), ceramic and metal crowns and implants draw in their material, and a missing tooth is a dashed outline. Probing depth (blue) and gingival margin (red) run across the teeth, three buccal sites each, and pockets of 4 mm or deeper are filled. Tooth numbers in FDI, Universal or Palmer, read from `numbering` or detected from the data. Takes `{ teeth }`, a plain list of teeth, or FuseDash rows keyed by the first `arrangeBy` column. Emits `tooth-select` and `view-change`. Also at `@fusedashlabs/widgets/dental-chart` and `/lazy/dental-chart`.
+
+### Changed
+
+- **Docs**: a new Combined category under Charts holds the combined chart and Area and bars, which moves there from Comparison. Its page address and its element are unchanged; only its Storybook address changes.
 
 ## 0.14.0 — 2026-12-24
 

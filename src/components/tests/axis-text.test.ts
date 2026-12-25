@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import areaFixture from '../../stories/fixtures/area.fusedash.json';
 import areaGroupedFixture from '../../stories/fixtures/area-grouped-bar.fusedash.json';
+import { linesAndBars, scatterAndHistogram } from '../../stories/fixtures/combined.js';
 import bubbleFixture from '../../stories/fixtures/bubble.fusedash.json';
 import histogramFixture from '../../stories/fixtures/histogram.fusedash.json';
 import lineFixture from '../../stories/fixtures/line.fusedash.json';
@@ -23,6 +24,7 @@ beforeAll(async () => {
     import('../area-chart/element/ui9000-area-chart.js'),
     import('../area-grouped-bar-chart/element/ui9000-area-grouped-bar-chart.js'),
     import('../bubble-chart/element/ui9000-bubble-chart.js'),
+    import('../combined-chart/element/ui9000-combined-chart.js'),
     import('../histogram-chart/element/ui9000-histogram-chart.js'),
     import('../line-chart/element/ui9000-line-chart.js'),
     import('../lollipop/element/ui9000-lollipop.js'),
@@ -60,6 +62,8 @@ const CHARTS = [
   ['ui9000-area-chart', areaFixture],
   ['ui9000-area-grouped-bar-chart', areaGroupedFixture],
   ['ui9000-bubble-chart', bubbleFixture],
+  ['ui9000-combined-chart', linesAndBars],
+  ['ui9000-combined-chart', scatterAndHistogram],
   ['ui9000-histogram-chart', histogramFixture],
   ['ui9000-line-chart', lineFixture],
   ['ui9000-lollipop', lolliFixture],

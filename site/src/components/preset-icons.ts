@@ -478,6 +478,39 @@ const ICONS = {
     (x, i) => svg`${bar(x, FLOOR, FLOOR - [8, 11, 7][i], 3)}${bar(x + 4, FLOOR, FLOOR - [5, 8, 10][i], 3, SECOND)}`,
   )}${line([10, 7, 9, 4, 6, 3])}`,
 
+  /** Combined, Lines and bars: two lines, the lower one through low bars. */
+  'lines-bars': svg`${guide()}${[4, 6, 5, 8, 6, 4].map((h, i) => bar(XS[i] - 1.5, FLOOR, FLOOR - h, 3, SECOND))}${line([11, 9, 10, 6, 5, 3], 1, true)}${line(
+    [18, 16, 17, 14, 16, 17],
+  )}`,
+
+  /** Combined, Box plot and line: boxes with a line through them. */
+  'boxes-line': svg`${guide()}${[
+    [10, 13, 18, 20],
+    [6, 10, 15, 19],
+    [4, 8, 13, 17],
+    [2, 5, 10, 14],
+  ].map(([hi, q3, q1, lo], i) => boxWhisker(5 + i * 8.5, hi, q3, q1, lo, 5, SECOND))}${poly([[7.5, 15.5], [16, 12.5], [24.5, 10.5], [33, 7.5]], 1, 1.75)}`,
+
+  /** Combined, Scatter and lines: dots with a line through them. */
+  'dots-line': svg`${guide()}${[
+    [6, 18], [9, 12], [13, 16], [17, 9], [21, 13], [25, 6], [29, 11], [34, 4],
+  ].map(([x, y]) => dot(x, y, 1.4, SECOND))}${line([17, 14.5, 12.5, 10, 8, 6])}`,
+
+  /** Combined, Bubbles and lines: circles of different sizes behind a rising line. */
+  'bubbles-line': svg`${guide()}${[
+    [8, 16, 2.5], [14, 9, 3.5], [21, 14, 2], [26, 6, 3], [33, 12, 4],
+  ].map(([x, y, r]) => dot(x, y, r, SECOND))}${line([17, 14.5, 12.5, 10, 8, 6])}`,
+
+  /** Combined, Scatter and histogram: dots over touching bins. */
+  'dots-bins': svg`${guide()}${[3, 6, 10, 12, 8, 5, 2].map((h, i) => bar(4 + i * 4.57, FLOOR, FLOOR - h, 4.57, FILL))}${[
+    [6, 16], [10, 11], [14, 14], [18, 6], [22, 10], [26, 5], [30, 9], [34, 4],
+  ].map(([x, y]) => dot(x, y))}`,
+
+  /** Combined, Scatter and area: dots over a filled curve that falls. */
+  'dots-area': svg`${guide()}${fill([12, 13, 15, 17, 18.5, 19])}${line([12, 13, 15, 17, 18.5, 19])}${[
+    [8, 5], [13, 9], [17, 4], [21, 10], [26, 6], [30, 12], [34, 7],
+  ].map(([x, y]) => dot(x, y, 1.6, SECOND))}`,
+
   /** Map, Choropleth: countries filled by their value. */
   'map-fill': svg`${REGIONS.map((r, i) => shape(r, [1, 0.45, 0.7, 0.3, 0.85][i]))}`,
 

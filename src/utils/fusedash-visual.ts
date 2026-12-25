@@ -279,6 +279,9 @@ export const FD = {
   bubbleBaseMargin: { top: 10, right: 1, bottom: 21, left: 40 },
   bubbleMaxRadius: 30,
   bubbleNegativeFill: '#DADAE1',
+  /** The Bubble chart's own fade, see-through so bubbles that overlap can be told apart. */
+  bubbleFillTopOpacity: 0.1,
+  bubbleFillBottomOpacity: 0.3,
   scatterMarkerSize: 40,
   scatterReferenceLine: '#56546D',
   /** BiasVarianceTradeoffChart — the client widget carries its own frame/palette */

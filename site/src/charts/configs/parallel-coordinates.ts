@@ -34,7 +34,7 @@ const parallelCoordinates: ChartConfig = {
       options: ['horizontal', 'vertical'],
       // The element's own default is '' (the payload's orientation, else horizontal): horizontal with this data.
       default: 'horizontal',
-      description: 'Axes side by side across the width (horizontal) or stacked down the page (vertical).',
+      description: 'Axes stacked down the page (horizontal) or side by side across the width (vertical).',
     },
     {
       property: 'showDistribution',
@@ -42,7 +42,7 @@ const parallelCoordinates: ChartConfig = {
       default: false,
       description: 'How many items fall where along each axis, as a small histogram behind the lines.',
     },
-    { property: 'showLegend', type: 'boolean', default: true, falseAttribute: true, description: 'Legend above the plot, one entry per group.' },
+    { property: 'showLegend', type: 'boolean', default: true, falseAttribute: true, description: 'Colour scale on the right, for the axis that colours the lines (click an axis to change it).' },
     { property: 'showTooltip', type: 'boolean', default: true, falseAttribute: true, description: 'The item’s values in a tooltip when hovering its line.' },
     ...HEADER_CONTROLS,
   ],
@@ -51,7 +51,7 @@ const parallelCoordinates: ChartConfig = {
     orientation: 'Horizontal or vertical axes, when the orientation attribute is not set.',
     xAxe: 'Field of a row with the item id.',
     yAxe: 'The metric fields: one axis each.',
-    formatting: 'Colour per group.',
+    formatting: 'The two ends of the colour scale, under the keys defaultMin and defaultMax.',
     uniqueValues: 'The axes, in order.',
     data: 'The rows: one line each.',
   },

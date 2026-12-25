@@ -12,6 +12,10 @@
 
 - **Docs**: a new Combined category under Charts holds the combined chart and Area and bars, which moves there from Comparison. Its page address and its element are unchanged; only its Storybook address changes.
 
+### Fixed
+
+- **parallel-coordinates-chart**: the titles of vertical axes no longer run into each other. The last title ends at its axis, so it shares a gap with the one before; where the two do not fit, the titles now take turns on two rows, and a title is cut by its measured width. `show-legend="false"` and `show-tooltip="false"` now turn them off; any value used to read as on.
+
 ## 0.14.0 — 2026-12-24
 
 ### Added

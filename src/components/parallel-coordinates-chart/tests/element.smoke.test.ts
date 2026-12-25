@@ -61,14 +61,18 @@ describe('ui9000-parallel-coordinates-chart', () => {
     const withLegend = await mount();
     expect(withLegend.shadowRoot?.querySelector('.color-legend')).not.toBeNull();
 
-    // Boolean attributes are presence-based, so the flag is driven as a
-    // property here — `show-legend="false"` would still read as true.
     const without = await mount();
     (without as Ui9000ParallelCoordinatesChart).showLegend = false;
     await (without as unknown as { updateComplete: Promise<unknown> }).updateComplete;
     await new Promise((r) => requestAnimationFrame(r));
 
     expect(without.shadowRoot?.querySelector('.color-legend')).toBeNull();
+  });
+
+  it('turns the colour ramp and the tooltip off with "false"', async () => {
+    const el = (await mount({ 'show-legend': 'false', 'show-tooltip': 'false' })) as Ui9000ParallelCoordinatesChart;
+    expect([el.showLegend, el.showTooltip]).toEqual([false, false]);
+    expect(el.shadowRoot?.querySelector('.color-legend')).toBeNull();
   });
 
   it('draws the distribution when asked, and not for "false"', async () => {

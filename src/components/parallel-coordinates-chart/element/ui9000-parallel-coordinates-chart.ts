@@ -33,10 +33,10 @@ export class Ui9000ParallelCoordinatesChart extends Ui9000ChartElement {
   orientation: ParallelCoordinatesOrientation | '' = '';
 
   /** Shows the colour ramp for the active axis in the right gutter. */
-  @property({ type: Boolean, attribute: 'show-legend' })
+  @property({ converter: flagConverter, attribute: 'show-legend' })
   showLegend = true;
 
-  @property({ type: Boolean, attribute: 'show-tooltip' })
+  @property({ converter: flagConverter, attribute: 'show-tooltip' })
   showTooltip = true;
 
   /** Shows how the rows spread along each axis, as a small histogram behind the lines. */

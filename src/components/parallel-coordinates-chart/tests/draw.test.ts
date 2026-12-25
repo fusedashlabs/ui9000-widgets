@@ -171,6 +171,25 @@ describe('renderParallelCoordinatesChart', () => {
     expect(draw({ height: 20 }).querySelector('svg')).toBeNull();
   });
 
+  it('puts titles on two rows when the last two do not fit, inside the same frame', () => {
+    const read = (width: number) => {
+      const svg = draw({ orientation: 'vertical', width }).querySelector('svg') as SVGSVGElement;
+      const top = Number(/,(.*?)\)/.exec(svg.querySelector(':scope > g')?.getAttribute('transform') ?? '')?.[1]);
+      const ys = [...svg.querySelectorAll('.line-path')].flatMap((p) =>
+        [...(p.getAttribute('d') ?? '').matchAll(/,([\d.]+)/g)].map((m) => Number(m[1])),
+      );
+      return {
+        rows: [...svg.querySelectorAll('.axis-title')].map((t) => top + Number(t.getAttribute('y'))),
+        bottom: Math.round(top + Math.max(...ys)),
+      };
+    };
+    const wide = read(760);
+    const narrow = read(300);
+    expect(wide.rows).toEqual([10, 10, 10, 10]);
+    expect(narrow.rows).toEqual([10, 24, 10, 24]);
+    expect(narrow.bottom).toBe(wide.bottom);
+  });
+
   it('draws no distribution unless asked', () => {
     expect(draw().querySelectorAll('.distribution')).toHaveLength(0);
   });

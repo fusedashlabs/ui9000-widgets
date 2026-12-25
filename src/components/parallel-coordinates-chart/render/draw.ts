@@ -13,6 +13,7 @@ import {
   axisExtents,
   distributionBinCount,
   formatAxisTick,
+  layoutAxisTitles,
   tickCountForSpan,
   type ParallelCoordinatesModel,
   type ParallelCoordinatesOrientation,
@@ -22,6 +23,8 @@ import {
 /** Below this the axes have no room for ticks — the element shows empty state. */
 const MIN_WIDTH = 120;
 const MIN_HEIGHT = 60;
+/** Height of the second row of titles over vertical axes. */
+const TITLE_ROW = 14;
 
 let gradientSeq = 0;
 
@@ -120,9 +123,15 @@ export function renderParallelCoordinatesChart(
   const plotRight = Math.max(margin.left, plotWidth - margin.right);
 
   const vertical = orientation === 'vertical';
+  const lastIndex = axes.length - 1;
+  // Side by side, titles can need a second row; the plot makes room for it.
+  const titles = vertical
+    ? layoutAxisTitles(axes, (plotRight - margin.left) / Math.max(1, lastIndex), width - margin.left - plotRight)
+    : null;
+  const titleRoom = titles?.rows === 2 ? TITLE_ROW : 0;
   // Horizontal grows one band per axis and scrolls; vertical fits the frame.
   const coordinateHeight = FD.parallelAxisSpacing * axes.length;
-  const innerHeight = height - margin.top - margin.bottom;
+  const innerHeight = height - margin.top - margin.bottom - titleRoom;
   const plotBottom = vertical
     ? innerHeight - margin.bottom - FD.parallelColorScaleHeight
     : coordinateHeight - margin.bottom;
@@ -161,15 +170,12 @@ export function renderParallelCoordinatesChart(
 
   const root = svg
     .append('g')
-    .attr('transform', `translate(${margin.left},${margin.top})`);
+    .attr('transform', `translate(${margin.left},${margin.top + titleRoom})`);
 
   // --- axes -----------------------------------------------------------------
-  const lastIndex = axes.length - 1;
   const axisSpan = vertical ? plotBottom - margin.top : plotRight - margin.left;
   const tickCount = tickCountForSpan(axisSpan);
-  // Vertical titles must fit the gap to the neighbouring axis.
   const bandStep = axes.length > 1 ? Math.abs(Number(bandScale.step())) : plotRight;
-  const titleSlot = vertical ? Math.max(0, bandStep - 8) : plotWidth;
 
   const axisGroups = root
     .append('g')
@@ -206,16 +212,15 @@ export function renderParallelCoordinatesChart(
     .append('text')
     .attr('class', 'axis-title')
     .attr('x', margin.left)
-    .attr('y', vertical ? 0 : -10)
+    .attr('y', (_key, index) => (vertical ? ((lastIndex - index) % 2 ? -titleRoom : 0) : -10))
     .attr('text-anchor', (_key, index) =>
       vertical && index === lastIndex ? 'end' : 'start',
     )
     .attr('fill', fdColors(themeMode).parallelAxisLabelFill);
 
-  axisTitles.each(function (key) {
+  axisTitles.each(function (key, index) {
     decorateManualAxisLabel(select(this), key, {
-      maxLength: AXIS_TITLE_MAX,
-      slotWidth: titleSlot,
+      ...(titles ? { maxLength: titles.lengths[index] } : { maxLength: AXIS_TITLE_MAX, slotWidth: plotWidth }),
       onAxisLabelHover: options.onAxisLabelHover,
       onAxisLabelLeave: options.onAxisLabelLeave,
     });

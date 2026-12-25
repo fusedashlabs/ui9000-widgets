@@ -41,8 +41,8 @@ const parallelCoordinates: ChartConfig = {
       default: false,
       description: 'How many items fall where along each axis, as a small histogram behind the lines.',
     },
-    { property: 'showLegend', type: 'boolean', default: true, description: 'Legend above the plot, one entry per group.' },
-    { property: 'showTooltip', type: 'boolean', default: true, description: 'The item’s values in a tooltip when hovering its line.' },
+    { property: 'showLegend', type: 'boolean', default: true, falseAttribute: true, description: 'Legend above the plot, one entry per group.' },
+    { property: 'showTooltip', type: 'boolean', default: true, falseAttribute: true, description: 'The item’s values in a tooltip when hovering its line.' },
     ...HEADER_CONTROLS,
   ],
   dataFields: {

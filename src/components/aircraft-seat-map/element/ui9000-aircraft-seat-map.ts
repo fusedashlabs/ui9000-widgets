@@ -52,6 +52,8 @@ const STATUS_LABEL: Record<SeatStatus, string> = {
 const LEGEND_GAP = 8;
 /** Space between the plane and a legend under it, as the legend's margin in the styles. */
 const LEGEND_MARGIN = 12;
+/** Up to this width, as on a phone held upright, the tail comes too close to the legend to stand beside it. */
+const NARROW_CARD = 420;
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -85,11 +87,14 @@ export class Ui9000AircraftSeatMap extends Ui9000ChartElement {
   @state()
   private _legendOpen = true;
 
-  /** The legend fits in the corner beside the tail; otherwise it goes under the plane. */
+  /**
+   * How much of the legend's height the plane leaves free under it: none with the legend in the corner beside the tail,
+   * half when the wing would be in its way there, all of it in a narrow card, where the legend goes under the plane.
+   */
   @state()
-  private _legendBeside = true;
+  private _legendShare: 0 | 0.5 | 1 = 0;
 
-  /** Height of the open legend, in pixels: what the plane leaves free when the legend is under it. */
+  /** Height of the open legend, in pixels. */
   @state()
   private _legendHeight = 0;
 
@@ -163,6 +168,11 @@ export class Ui9000AircraftSeatMap extends Ui9000ChartElement {
     if (changed.has('_model') && !this._model.empty) this.motion.after(this.shadowRoot!);
   }
 
+  /** Pixels the plane leaves free under it for the legend. */
+  private legendSpace(share: number = this._legendShare): number {
+    return share * (this._legendHeight + LEGEND_MARGIN);
+  }
+
   /** Beside the tail when the space under the wing, at the size the plane is drawn, is taller than the legend. */
   private placeLegend(): void {
     const body = this.renderRoot.querySelector<HTMLElement>('.widget-body');
@@ -177,12 +187,17 @@ export class Ui9000AircraftSeatMap extends Ui9000ChartElement {
       return;
     }
     const { layout } = this._model;
-    const scale = Math.min(body.offsetWidth / 1200, body.offsetHeight / layout.height);
     // Layout sizes: the card may still be scaling in.
+    const { offsetWidth: width, offsetHeight: height } = body;
     // Folded, it keeps the room it takes when open: the zoomed plane has use for it, and the card does not jump.
     if (this._legendOpen) this._legendHeight = legend.offsetHeight;
-    this._legendBeside = (layout.height - layout.wingBottom) * scale >= this._legendHeight + LEGEND_GAP;
-    const free = this._legendOpen || this._legendBeside ? 0 : this._legendHeight + LEGEND_MARGIN;
+    const clearsWing = (share: number) => {
+      const space = this.legendSpace(share);
+      const scale = Math.min(width / 1200, (height - space) / layout.height);
+      return (layout.height - layout.wingBottom) * scale + space >= this._legendHeight + LEGEND_GAP;
+    };
+    this._legendShare = clearsWing(0) ? 0 : width > NARROW_CARD && clearsWing(0.5) ? 0.5 : 1;
+    const free = this._legendOpen ? 0 : this.legendSpace();
     const pixels = this.renderRoot.querySelector<SVGSVGElement>('.plane')?.getScreenCTM?.()?.a;
     this._view?.setRoom(pixels ? free / pixels : 0);
   }
@@ -333,7 +348,7 @@ export class Ui9000AircraftSeatMap extends Ui9000ChartElement {
     const statuses: SeatStatus[] = ['available', 'booked', 'selected'];
     if (this._model.counts.restricted) statuses.push('restricted');
     if (this._model.counts.keptEmpty) statuses.push('keptEmpty');
-    return html`<div class="legend ${this._legendBeside ? 'beside' : ''} ${this._legendOpen ? '' : 'folded'}">
+    return html`<div class="legend ${this._legendShare < 1 ? 'beside' : ''} ${this._legendOpen ? '' : 'folded'}">
       <button
         id="legend-plane"
         type="button"
@@ -366,7 +381,7 @@ export class Ui9000AircraftSeatMap extends Ui9000ChartElement {
     const { empty, counts } = this._model;
     // Read out with the header off too.
     const name = resolveHeaderTitle(this.chartTitle, this.dataJson, true);
-    const legendSpace = this.showLegend && !this._legendBeside ? this._legendHeight + LEGEND_MARGIN : 0;
+    const legendSpace = this.showLegend ? this.legendSpace() : 0;
     const colors = seatMapPalette(this.themeMode(), readThemeFromElement(this), this.styleId());
     return html`
       <div class="widget-shell" part="shell" style=${styleMap(colors)}>

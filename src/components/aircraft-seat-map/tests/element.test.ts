@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Ui9000AircraftSeatMap } from '../index.js';
 import '../index.js';
@@ -15,6 +15,8 @@ async function mount(data: unknown, attrs: Record<string, string> = {}): Promise
 }
 
 describe('ui9000-aircraft-seat-map', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('draws every seat with its status and sums them up', async () => {
     const root = await mount({ name: 'Flight 1204', aircraft: 'a320', booked: ['12A', '12B'], selected: ['15B'], removed: ['33E', '33F'] });
     expect(root.querySelectorAll('.plane .seat')).toHaveLength(158);
@@ -100,6 +102,27 @@ describe('ui9000-aircraft-seat-map', () => {
     title.click();
     await el.updateComplete;
     expect(root.querySelectorAll('.legend li')).toHaveLength(6);
+  });
+
+  it('makes room for half the legend when the wing is in its way, and for all of it only in a narrow card', async () => {
+    const placed = async (width: number, height: number) => {
+      // jsdom has no layout: the sizes of the card's body and of the legend.
+      const size = (body: number, legend: number) =>
+        function (this: HTMLElement) {
+          return this.classList.contains('widget-body') ? body : this.classList.contains('legend') ? legend : 0;
+        };
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(size(width, 130));
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(size(height, 252));
+      const root = await mount({ aircraft: 'a320' });
+      await (root.host as Ui9000AircraftSeatMap).updateComplete;
+      const space = root.querySelector<HTMLElement>('.widget-body')!.style.getPropertyValue('--legend-space');
+      return [space, root.querySelector('.legend')!.classList.contains('beside')];
+    };
+    expect(await placed(886, 882)).toEqual(['0px', true]);
+    expect(await placed(572, 574)).toEqual(['132px', true]);
+    expect(await placed(340, 603)).toEqual(['264px', false]);
+    // Too low for the half step: the wing would still be in the way.
+    expect(await placed(886, 330)).toEqual(['264px', false]);
   });
 
   it('has zoom buttons, off with show-zoom="false"', async () => {

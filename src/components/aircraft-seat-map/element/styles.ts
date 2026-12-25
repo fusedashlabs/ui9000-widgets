@@ -42,7 +42,7 @@ export const seatMapStyles = css`
     width: 100%;
     max-height: 100%;
     min-height: 0;
-    /* Room for a legend underneath: the whole plane stays above it, a zoomed one runs on behind it. */
+    /* Room for the legend, half its height or all of it: the whole plane stays above, a zoomed one runs on behind it. */
     padding-bottom: var(--legend-space, 0px);
     overflow: visible;
     font-family: inherit;
@@ -106,7 +106,7 @@ export const seatMapStyles = css`
   .plane .seat:focus { outline: none; }
   .plane .seat:focus-visible .seat-base { stroke: var(--sm-focus); stroke-width: 1.5; }
 
-  /* In the corner beside the tail; under the plane when it would cover the wing there. */
+  /* In the corner beside the tail; under the plane in a narrow card. */
   .legend {
     position: relative;
     box-sizing: border-box;

@@ -24,6 +24,9 @@ const flagConverter = {
   fromAttribute: (value: string | null): boolean => value !== null && value !== 'false',
 };
 
+/** How far the plot fades out towards an edge with more beyond it, in px. */
+const SCROLL_FADE = 40;
+
 @customElement('ui9000-parallel-coordinates-chart')
 export class Ui9000ParallelCoordinatesChart extends Ui9000ChartElement {
   static override styles = [parallelCoordinatesStyles, chartShellStyles];
@@ -106,6 +109,7 @@ export class Ui9000ParallelCoordinatesChart extends Ui9000ChartElement {
     this._empty = model.axes.length === 0 || model.rows.length === 0;
     if (this._empty) {
       root.replaceChildren();
+      this.syncScrollCue();
       return;
     }
 
@@ -143,6 +147,19 @@ export class Ui9000ParallelCoordinatesChart extends Ui9000ChartElement {
       onRowLeave: this.showTooltip ? () => this.closeTooltip() : undefined,
     });
     this.motion.after(root, snap);
+    this.syncScrollCue();
+  }
+
+  /** Marks the edges with more of the plot beyond them. Near an end the fade shrinks with what is left to scroll. */
+  private syncScrollCue(): void {
+    const scroll = this.shadowRoot?.querySelector<HTMLElement>('.chart-scroll');
+    if (!scroll) return;
+    const above = scroll.scrollTop;
+    const below = scroll.scrollHeight - scroll.clientHeight - above;
+    scroll.toggleAttribute('data-scrolls', above + below > 1);
+    scroll.toggleAttribute('data-more-below', below > 1);
+    scroll.style.setProperty('--fade-above', `${Math.min(SCROLL_FADE, Math.max(0, above))}px`);
+    scroll.style.setProperty('--fade-below', `${Math.min(SCROLL_FADE, Math.max(0, below))}px`);
   }
 
   override render() {
@@ -153,9 +170,10 @@ export class Ui9000ParallelCoordinatesChart extends Ui9000ChartElement {
         ${this.renderShellHeader(title)}
         <div class="widget-body">
           <div class="chart-body" part="chart-body">
-            <div class="chart-scroll" part="scroll" data-orientation=${orientation}>
+            <div class="chart-scroll" part="scroll" data-orientation=${orientation} @scroll=${() => this.syncScrollCue()}>
               <div class="chart-root" part="chart" ?hidden=${this._empty}></div>
             </div>
+            <div class="scroll-more" aria-hidden="true"></div>
           </div>
           ${this._empty
             ? html`<div class="empty" part="empty">${dsText('No data', { size: 'md' })}</div>`

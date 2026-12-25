@@ -13,6 +13,8 @@ type ParallelCoordinatesArgs = {
   showTooltip: boolean;
   showDistribution: boolean;
   colorKey: string;
+  /** Height of the box around the chart, in px. */
+  height: number;
 };
 
 const meta: Meta<ParallelCoordinatesArgs> = {
@@ -42,9 +44,10 @@ const meta: Meta<ParallelCoordinatesArgs> = {
     showTooltip: true,
     showDistribution: false,
     colorKey: '',
+    height: 420,
   },
   render: (args) => html`
-    <div style="width:100%;height:420px;background:#fff;">
+    <div style="width:100%;height:${args.height}px;background:#fff;">
       <ui9000-parallel-coordinates-chart
         style="display:block;width:100%;height:100%;"
         data=${JSON.stringify(args.data)}
@@ -74,6 +77,12 @@ export const Vertical: Story = {
 export const WithDistribution: Story = {
   name: 'With distribution',
   args: { data: gridDaysParallel, orientation: 'vertical', showDistribution: true },
+};
+
+/** Too short for six axes, even at their closest: the plot scrolls, and fades out where there is more. */
+export const ShortCard: Story = {
+  name: 'Short card',
+  args: { data: gridDaysParallel, orientation: 'horizontal', showDistribution: true, height: 310 },
 };
 
 export const ChatRows: Story = {

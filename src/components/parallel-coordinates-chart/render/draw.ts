@@ -129,8 +129,13 @@ export function renderParallelCoordinatesChart(
     ? layoutAxisTitles(axes, (plotRight - margin.left) / Math.max(1, lastIndex), width - margin.left - plotRight)
     : null;
   const titleRoom = titles?.rows === 2 ? TITLE_ROW : 0;
-  // Horizontal grows one band per axis and scrolls; vertical fits the frame.
-  const coordinateHeight = FD.parallelAxisSpacing * axes.length;
+  // Horizontal gives each axis a band. Axes that don't all fit move closer together, and only once they are as close as they
+  // can be does the plot outgrow the frame and scroll. Vertical always fits the frame.
+  const closest = FD.parallelAxisMinStep * Math.max(1, lastIndex) + margin.top + margin.bottom;
+  const coordinateHeight = Math.min(
+    FD.parallelAxisSpacing * axes.length,
+    Math.max(closest, height - margin.top - margin.bottom * 2),
+  );
   const innerHeight = height - margin.top - margin.bottom - titleRoom;
   const plotBottom = vertical
     ? innerHeight - margin.bottom - FD.parallelColorScaleHeight

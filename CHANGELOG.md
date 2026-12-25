@@ -14,6 +14,7 @@
 
 ### Fixed
 
+- **parallel-coordinates-chart**: horizontal axes no longer run out of the card with nothing to show for it. When they don't all fit at their usual spacing they move closer together, down to 48 px apart; only past that does the plot scroll, and it then fades out where there is more, with an arrow while there is more below.
 - **parallel-coordinates-chart**: the titles of vertical axes no longer run into each other. The last title ends at its axis, so it shares a gap with the one before; where the two do not fit, the titles now take turns on two rows, and a title is cut by its measured width. `show-legend="false"` and `show-tooltip="false"` now turn them off; any value used to read as on.
 
 ## 0.14.0 — 2026-12-24

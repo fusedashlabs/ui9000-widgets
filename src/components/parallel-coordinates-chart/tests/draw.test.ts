@@ -62,13 +62,35 @@ describe('renderParallelCoordinatesChart', () => {
     expect(svg.querySelectorAll('.axis-title')).toHaveLength(4);
   });
 
-  it('sizes the horizontal plot by axis count so it scrolls', () => {
+  it('gives every horizontal axis its full band when they fit', () => {
     const svg = draw({ height: 420 }).querySelector('svg') as SVGSVGElement;
     const { top, bottom } = FD.parallelMargin;
 
     expect(svg.getAttribute('height')).toBe(
       String(FD.parallelAxisSpacing * 4 + top + bottom * 2),
     );
+  });
+
+  it('moves horizontal axes closer to fit the frame, and outgrows it only once they are at their closest', () => {
+    const axes = ['a', 'b', 'c', 'd', 'e', 'f'];
+    const payload = {
+      xAxe: ['id'],
+      yAxe: ['dimensions'],
+      uniqueValues: { dimensions: axes },
+      data: [1, 2, 3].map((n) => ({ id: `row ${n}`, ...Object.fromEntries(axes.map((axis) => [axis, n])) })),
+    } as unknown as ParallelCoordinatesFusePayload;
+    const read = (height: number) => {
+      const svg = draw({ payload, height }).querySelector('svg') as SVGSVGElement;
+      const ys = [...svg.querySelectorAll('.x-axis')].map((g) => Number(/, (.*?)\)/.exec(g.getAttribute('transform') ?? '')?.[1]));
+      return { svg: Number(svg.getAttribute('height')), gap: ys[1] - ys[0] };
+    };
+    const [roomy, snug, short] = [read(520), read(354), read(200)];
+    expect(roomy.svg).toBeLessThan(520);
+    expect(snug.svg).toBe(354);
+    expect(snug.gap).toBeLessThan(roomy.gap);
+    expect(snug.gap).toBeGreaterThan(FD.parallelAxisMinStep);
+    expect(short.gap).toBeCloseTo(FD.parallelAxisMinStep, 6);
+    expect(short.svg).toBeGreaterThan(200);
   });
 
   it('puts the maximum at the top of a vertical axis', () => {

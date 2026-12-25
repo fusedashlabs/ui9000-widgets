@@ -411,8 +411,10 @@ export const FD = {
   /** ParallelCoordinates — client Horizontal/Vertical frames */
   parallelMargin: { top: 10, right: 1, bottom: 8, left: 1 },
   parallelVerticalMargin: { top: 10, right: 1, bottom: 1, left: 1 },
-  /** Horizontal: one 72px band per dimension, so the plot scrolls past ~5 axes */
+  /** Horizontal: the band each axis gets when they all fit */
   parallelAxisSpacing: 72,
+  /** Closest two horizontal axes get before the plot scrolls: one's tick labels just clear the next one's title */
+  parallelAxisMinStep: 48,
   /** Vertical: gutter kept free under the axes for the bottom tick row */
   parallelColorScaleHeight: 44,
   /** Right gutter reserved for the colour ramp + its tick labels */

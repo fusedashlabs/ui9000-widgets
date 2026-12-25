@@ -24,6 +24,7 @@ const parallelCoordinates: ChartConfig = {
       icon: 'parallel-bins',
       data: () => import('../../../../src/stories/fixtures/combined.js').then((m) => m.gridDaysParallel),
       values: { orientation: 'vertical', showDistribution: true },
+      stageHeight: 520,
     },
   ],
   controls: [
